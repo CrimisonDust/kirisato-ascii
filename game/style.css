@@ -148,6 +148,12 @@ body.touch #hint { bottom: calc(118px + env(safe-area-inset-bottom)); }
 .sheet button { color: var(--gold-ink); background: var(--night2); border: 1px solid var(--gold); border-radius: 8px; padding: 8px 14px; font-size: 14px; }
 .sheet button.ghost { background: transparent; color: var(--pink); border-color: var(--line); }
 .sheet button.danger { background: var(--rust); border-color: var(--rust); color: #fff; }
+.kinds { border: 0; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.kinds legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.kinds label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 8px; cursor: pointer; font-size: 14px; }
+.kinds label:has(:checked) { border-color: #b4482c; }
+.kinds input { margin: 4px 0 0; accent-color: #b4482c; flex: none; }
+.kinds b { display: block; font-size: 15px; }
 .grid-new { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 24px; align-items: start; }
 .field { display: grid; gap: 6px; margin-bottom: 16px; font-weight: 700; font-size: 13px; }
 .field input[type=text] { font: 15px var(--sans); background: #fffaf0; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; color: var(--pink); width: 100%; min-width: 0; }

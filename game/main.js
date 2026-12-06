@@ -1035,7 +1035,7 @@
         acts = [act('Status', '', true, 'Return to mood, energy and bond.', 'main'), ...cmds.map(r => act(r.label, r.action + ':' + r.option, r.ok, r.why || 'Confirm this order.'))];
       } else {
         const type = ST.typeForJob(cat.job), broken = type && ST.level(type) < 1;
-        const about = [cat.nap.has_pending_job ? `Next: ${jobLabel(cat.nap.pending_job)} when ${cat.pronoun === 'he' ? 'he' : 'she'} wakes` : '',
+        const about = [cat.nap.has_pending_job ? `Next: ${jobLabel(cat.nap.pending_job)} when ${cat.pronoun === 'they' ? 'they wake' : cat.pronoun === 'he' ? 'he wakes' : 'she wakes'}` : '',
           broken ? `The ${ST.def(type).label} is broken` : type ? `${cat.task_count} ${cat.task_count === 1 ? 'task' : 'tasks'} done` : '',
           coat, `${K.EYE_LABEL[cat.eyes] || ''} eyes`, where].filter(Boolean).join(' · ');
         const sig = C.signatureText(cat);
@@ -1324,6 +1324,19 @@
   // Starts playing a world: a save to pick up from, or none for a new world.
   // A saved spot you can't stand on (an older save, or a map that changed)
   // moves you to the arrival path instead.
+  // A world like the test server's has no building, unless it's turned on for it.
+  function allowBuilding() {
+    B.state.off = !!state.world.server && !state.world.building;
+    $('#btnBuild').hidden = $('#layoutBox').hidden = $('#keyBuild').hidden = B.state.off;
+    $('#devBuildingRow').hidden = !state.world.server;
+    $('#devBuilding').checked = !B.state.off;
+  }
+  $('#devBuilding').addEventListener('change', e => {
+    state.world.building = e.target.checked;
+    if (!e.target.checked) closeBuild();
+    allowBuilding(); keyHint();
+    state.dirty = true; needsDraw = true;
+  });
   function play(world, save) {
     state.world = world;
     closeCard();
@@ -1366,6 +1379,7 @@
     playing = true;
     hideScreens();
     paused = false;
+    allowBuilding();
     syncMenu();
     autosave();
     keyHint();
@@ -1535,7 +1549,7 @@
     const w = recentWorld();
     if (w) loadWorld(w.id);
   });
-  $('#btnNew').addEventListener('click', () => { showScreen('#newGame'); $('#wSeed').value = KA.save.newSeed(); renderCast(); $('#wName').focus(); });
+  $('#btnNew').addEventListener('click', () => { showScreen('#newGame'); $('#wSeed').value = KA.save.newSeed(); showKind(); $('#wName').focus(); });
   $('#btnLoad').addEventListener('click', () => { showScreen('#loadGame'); renderWorlds(); });
   document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', showTitle));
 
@@ -1548,7 +1562,12 @@
   }
 
   // New Game: the world's cast, rolled from its seed, in arrival order.
+  const fromScratch = () => document.querySelector('[name="wKind"]:checked').value === 'scratch';
+  function showKind() { document.querySelectorAll('#newGame .testonly').forEach(el => { el.hidden = fromScratch(); }); renderCast(); }
+  document.querySelectorAll('[name="wKind"]').forEach(el => el.addEventListener('change', showKind));
+  // A scratch world is the test server's: its own cats (cats.js serverCast) and no building.
   function newWorldSettings() {
+    if (fromScratch()) return { seed: 'server', tamed: 0, mockBreeds: false, mugiRoll: false, server: true, building: false };
     return {
       seed: $('#wSeed').value.trim() || 'kirisato',
       tamed: +$('#ngTamed').value,
@@ -1563,6 +1582,7 @@
     return `<span class="mini"><span style="color:${c}">/\\_/\\</span>\n<span style="color:${c}">(</span><span style="color:${eye}">o</span><span style="color:#e8a0a0">.</span><span style="color:${eye}">o</span><span style="color:${c}">)</span></span>`;
   }
   function renderCast() {
+    if (fromScratch()) return;
     const s = newWorldSettings(), K = KA.cast;
     $('#ngTamedV').textContent = s.tamed;
     const cast = C.rollCast(s);
@@ -1601,8 +1621,8 @@
     const list = KA.save.worlds(state.profile);
     $('#worldEmpty').hidden = list.length > 0;
     $('#worldList').innerHTML = list.map(w => `<div class="world" data-id="${esc(w.id)}">
-      <div><b>${esc(w.name)}</b><div class="sum">Day ${w.day || 1} · seed “${esc(w.seed)}” · ${ago(w.lastPlayed)}</div></div>
-      <div class="count">${w.tamed || 0}<small>of 28 cats tamed</small></div>
+      <div><b>${esc(w.name)}</b><div class="sum">Day ${w.day || 1} · ${w.server ? 'from scratch' : `seed “${esc(w.seed)}”`} · ${ago(w.lastPlayed)}</div></div>
+      <div class="count">${w.tamed || 0}<small>${w.server ? `${w.tamed === 1 ? 'cat' : 'cats'} tamed · like :8444` : 'of 28 cats tamed'}</small></div>
       <div class="play"><button data-act="play">Play</button><button class="ghost" data-act="delete">Delete</button></div></div>`).join('');
   }
   $('#worldList').addEventListener('click', e => {
@@ -1669,7 +1689,8 @@
   function syncMenu() {
     if (!state.world) return;
     $('#menuWorld').textContent = state.world.name;
-    $('#menuWorldSub').textContent = `${state.profile}'s world · seed “${state.world.seed}”`;
+    $('#menuWorldSub').textContent = `${state.profile}'s world · ${state.world.server ? 'from scratch, like :8444' : `seed “${state.world.seed}”`}`;
+    $('#devTamed').max = Math.max(28, C.list.length);
     $('#devTamed').value = C.list.length;
     $('#devTamedV').textContent = C.list.length;
     $('#devLabels').checked = state.labels;

@@ -38,7 +38,7 @@ KA.save = (() => {
     return Array.isArray(list) ? list.filter(w => w && typeof w.id === 'string' && PROFILES.includes(w.owner)) : [];
   }
   function writeIndex(list) { return put(INDEX, JSON.stringify(list)); }
-  const META = ['id', 'owner', 'name', 'seed', 'tamed', 'mockBreeds', 'mugiRoll', 'createdAt', 'lastPlayed', 'day', 'playSeconds'];
+  const META = ['id', 'owner', 'name', 'seed', 'tamed', 'mockBreeds', 'mugiRoll', 'server', 'building', 'createdAt', 'lastPlayed', 'day', 'playSeconds'];
   const metaOf = w => Object.fromEntries(META.map(k => [k, w[k]]));
   function worlds(profile) {
     return index().filter(w => w.owner === profile).sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0));
@@ -79,7 +79,7 @@ KA.save = (() => {
     if (data.version === 1) return { ok: true, save: upgrade7(upgrade6(upgrade5(upgrade4(upgrade3(upgrade2(upgrade(data))))))) };
     const w = data.world;
     if (!w || typeof w.id !== 'string' || typeof w.name !== 'string' || typeof w.seed !== 'string' || !w.seed) return { ok: false, why: 'That save has no world.' };
-    if (!Number.isInteger(w.tamed) || w.tamed < 0 || w.tamed > 28) return { ok: false, why: 'That save has a broken cat count.' };
+    if (!Number.isInteger(w.tamed) || w.tamed < 0 || w.tamed > (w.server ? 120 : 28)) return { ok: false, why: 'That save has a broken cat count.' };
     if (data.cats != null && (typeof data.cats !== 'object' || !Array.isArray(data.cats.cats))) return { ok: false, why: "That save's cats can't be read." };
     let save = data;
     for (const [from, step] of [[2, upgrade2], [3, upgrade3], [4, upgrade4], [5, upgrade5], [6, upgrade6], [7, upgrade7]]) if (data.version <= from) save = step(save);

@@ -298,8 +298,40 @@ KA.cats = (() => {
   }
 
   // Mugi keeps her :8444 self (data/cats/authored.json): name, traits and job.
-  let castKey = '', castRows = null;
+  let castKey = '', castRows = null, serverRows = null;
+  // The test server's own cats, for a world that starts from scratch. It doesn't
+  // roll them: cat_record.gd make() gives each number its name, coat, traits and
+  // job, so every new world has the same cats in the same order. How they look is
+  // art_catalog.gd for_cat and cat_art.json: these are its ten painted cats.
+  const ART = {
+    'CAT-001': ['dsh', 'bicolor', ['orange', 'white'], 'gold'], 'CAT-002': ['longhair', 'calico', ['black', 'orange', 'white'], 'hazel'],
+    'CAT-003': ['dsh', 'tuxedo', ['black', 'white'], 'green'], 'CAT-005': ['dsh', 'tabby', ['orange'], 'gold'],
+    'CAT-006': ['dsh', 'solid', ['black'], 'gold'], 'CAT-009': ['longhair', 'solid', ['silver'], 'gold'],
+    'CAT-010': ['longhair', 'solid', ['silver'], 'blue'], 'CAT-028': ['dsh', 'tabby', ['silver'], 'green'],
+    'CAT-051': ['longhair', 'solid', ['black'], 'copper'], 'CAT-052': ['dsh', 'solid', ['black'], 'green'],
+  };
+  const ART_FIRST = ['CAT-002', 'CAT-003', 'CAT-005', 'CAT-001', 'CAT-010', 'CAT-009', 'CAT-006', 'CAT-028', 'CAT-051', 'CAT-052'];
+  const ART_NAMED = { Kohaku: 'CAT-001', Suzu: 'CAT-003', Kumo: 'CAT-009', Hana: 'CAT-010' };
+  const ART_REST = ['CAT-001', 'CAT-002', 'CAT-003', 'CAT-005', 'CAT-006', 'CAT-009', 'CAT-010', 'CAT-028', 'CAT-051', 'CAT-052'];
+  const SERVER_CATS = 120;
+  function serverCast() {
+    if (serverRows) return serverRows;
+    const { names, coats } = D.cats, axes = D.traits.axes, jobs = Object.keys(D.jobs.jobs);
+    serverRows = Array.from({ length: SERVER_CATS }, (_, n) => {
+      const a = n ? null : D.authored.cats.mugi, first = a ? a.name : names[(n - 1) % names.length];
+      const t = a ? a.traits : axes.map((pair, axis) => pair[(n >> axis) % 2]);
+      const [breed, pattern, colors, eyes] = ART[ART_FIRST[n] || ART_NAMED[first] || ART_REST[n % ART_REST.length]];
+      return {
+        id: a ? 'mugi' : 'c' + n, category: a ? 'first' : 'generated', name: n > names.length ? `${first} ${1 + Math.floor((n - 1) / names.length)}` : first,
+        pronoun: a ? 'she' : 'they', breed, coat: { pattern, colors }, eyes, painted: true, coatId: a ? a.coat : coats[n % coats.length],
+        traits: { work: t[0], sociability: t[1], bravery: t[2] }, job: a ? a.aptitude : jobs[n % jobs.length],
+        slot: n + 1, regionLabel: 'Shrine Hollow', level: a ? 0 : 1,
+      };
+    });
+    return serverRows;
+  }
   function rollCast(world) {
+    if (world.server) return serverCast().map(c => ({ ...c }));
     const key = `${world.seed}|${world.mockBreeds !== false}|${!!world.mugiRoll}`;
     if (key === castKey) return castRows.map(c => ({ ...c }));
     const { cast } = KA.cast.buildCast(world.seed, [], { mockBreeds: world.mockBreeds !== false, mugiRandom: !!world.mugiRoll });

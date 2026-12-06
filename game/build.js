@@ -38,7 +38,7 @@ KA.build = (() => {
   };
   const ORDER = Object.keys(PIECES);
   // version goes up with every change, so drawings know when to look again.
-  const S = { pieces: [], next: 1, version: 0, anytime: true };
+  const S = { pieces: [], next: 1, version: 0, anytime: true, off: false };
 
   const G = () => KA.gather, C = () => KA.cats, ST = () => KA.stations;
   const def = type => PIECES[type];

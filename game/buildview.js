@@ -23,6 +23,7 @@ KA.buildView = (() => {
   const who = () => ({ you: host.you(), cats: KA.cats.all().map(c => [c.x, c.y]) });
 
   function open() {
+    if (B.state.off) { host.toast('This world plays like the test server, which has no building. You can turn it on under Developer view in the menu.'); return false; }
     if (!B.unlocked()) { host.toast("Building opens once Odori's shrine reaches level 1."); return false; }
     if (!host.here()) { host.toast('You can build in Shrine Hollow.'); return false; }
     Object.assign(V, { open: true, type: '', sel: 0, moving: false, tile: null, note: '', thing: '', carry: null, over: '', lasso: false, line: null });

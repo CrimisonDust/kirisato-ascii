@@ -2,6 +2,13 @@
 
 Newest first.
 
+## Start from scratch, like :8444 (2026-12-06)
+
+- **New Game asks how the world starts.** "From scratch, like :8444" is picked first: no tamed cats, an empty bag, every station and the shrine broken, and Mugi waiting wild.
+- **The test server's own cats.** It doesn't roll them: each cat's name, coat, traits and job follow from its number. A scratch world uses those rules, so the same cats turn up in the same order (Mugi, Sora, Yuzu, Kohaku, Hana, Kumo...), drawn after the game's ten painted cats.
+- **No building there**, as on the test server. It can be turned on for that world under Developer view in the menu.
+- **"Test sanctuary"** is New Game as it was: rolled cats, some already tamed, and building. Worlds you already have don't change.
+
 ## The giant lantern is the right size (2026-12-06)
 
 - The stone lantern behind the red torii at the shrine stairs is now the size of the other lanterns and stands on the ground beside the torii, as in the game's 0.17 taming + maps build. The :8444 test server still has the giant one; once it's fixed there, this game uses the server's.

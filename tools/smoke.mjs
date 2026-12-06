@@ -25,6 +25,14 @@ const PLAY = `(async () => {
   const until = async (what, fn) => { for (let i = 0; i < 150; i++) { if (fn()) return; await wait(200); } throw new Error('timed out: ' + what); };
   await until('loading', () => window.KA && KA.debug && !$('#btnNew').disabled);
   $('#btnNew').click(); await wait(300);
+  $('#wName').value = 'Smoke test, from scratch';
+  $('#btnStart').click();
+  await until('a world from scratch', () => $('#title').hidden && KA.cats.state.wild.length > 0);
+  const bag = Object.values(KA.gather.state.bag).concat(Object.values(KA.gather.state.shared));
+  if (KA.cats.list.length || bag.some(n => n) || KA.stations.shrineLevel() || KA.cats.state.wild.map(c => c.name).join() !== 'Mugi' || !$('#btnBuild').hidden) throw new Error('a world from scratch does not start like the test server');
+  KA.debug.autosave(); KA.debug.showTitle(); await wait(300);
+  $('#btnNew').click(); await wait(300);
+  $('[name="wKind"][value="test"]').click();
   $('#wName').value = 'Smoke test';
   $('#btnStart').click();
   await until('a new world', () => $('#title').hidden && KA.cats.list.length > 0);

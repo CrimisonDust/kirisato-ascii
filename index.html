@@ -19,7 +19,7 @@
 <canvas id="view" aria-label="The world, drawn in characters"></canvas>
 
 <div id="status"><b id="who">…</b> · <span id="where">Shrine Hollow</span><span class="step"> · Kirisato ASCII</span></div>
-<div id="keys">WASD or arrows: walk · Shift: jog · Wheel: zoom · E: a station, a cat or a pick-up · I: bag · B: build · J: journal · L: log · Click a cat: its card · Esc: menu</div>
+<div id="keys">WASD or arrows: walk · Shift: jog · Wheel: zoom · E: a station, a cat or a pick-up · I: bag<span id="keyBuild"> · B: build</span> · J: journal · L: log · Click a cat: its card · Esc: menu</div>
 <div id="hint" aria-live="polite" hidden></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
@@ -156,10 +156,12 @@
   <div class="row"><button id="saveFile">Save to file</button></div>
   <p id="lastSaved"></p>
 
+  <div id="layoutBox">
   <h3>Layout</h3>
   <p>What you've built and moved in Shrine Hollow, as a file. Share it, open it here, or give it to Claude with the picture and ask for the game's map to match. Opening one uses your own materials. (ASCII only)</p>
   <div class="row"><button id="layoutSave">Save layout</button><button id="layoutPic">Save picture</button><button id="layoutOpen">Open layout…</button><button id="layoutUndo" hidden>Undo</button></div>
   <input type="file" id="layoutFile" accept=".json,application/json" hidden>
+  </div>
 
   <h3>Developer view</h3>
   <div class="devbox open">
@@ -176,6 +178,7 @@
     <p class="hint">How many characters the cats and travelers are drawn with, per map character. Auto picks the finest that stays readable at this zoom.</p>
     <label class="toggle"><input type="checkbox" id="devLabels"> Show what each cat is doing</label>
     <div class="row"><button id="devNap">Everyone naps now</button><button id="devWake">Wake everyone</button></div>
+    <label class="toggle" id="devBuildingRow" hidden><input type="checkbox" id="devBuilding"> Building in this world (the test server has none)</label>
     <label class="toggle"><input type="checkbox" id="devBuild"> Build and move things before the shrine and stations are repaired</label>
     <div class="row"><button id="devFill">Add 10 of each</button></div>
     <div class="row"><button id="devRepair">Repair everything</button><button id="devBreak">Break everything</button></div>
@@ -184,7 +187,7 @@
   </div>
 
   <h3>About</h3>
-  <p>A one-player copy of the game on the :8444 test server, drawn in characters. Mugi waits wild at the shrine steps: cook rations at the repaired Fireplace, then Observe, Offer a ration and Approach when she's ready. Once Odori's shrine is raised, more wild cats turn up one at a time. Pet and feed tamed cats once a day for trust hearts; at two hearts they'll change jobs or follow you. Gather wood, stone and herbs (E by a pick-up) and repair the stations, where tamed cats work. B lets you build in Shrine Hollow: beds and cushions cats nap on, toys, lanterns, fences and more, and move what's on the map (ASCII only, not in the game). J opens the journal, L the Action Log, I your bag; click or tap a cat, or press E near one, for its card.</p>
+  <p>A one-player copy of the game on the :8444 test server, drawn in characters. Mugi waits wild at the shrine steps: cook rations at the repaired Fireplace, then Observe, Offer a ration and Approach when she's ready. Once Odori's shrine is raised, more wild cats turn up one at a time. Pet and feed tamed cats once a day for trust hearts; at two hearts they'll change jobs or follow you. Gather wood, stone and herbs (E by a pick-up) and repair the stations, where tamed cats work. In a test sanctuary, B lets you build in Shrine Hollow: beds and cushions cats nap on, toys, lanterns, fences and more, and move what's on the map (ASCII only, not in the game). J opens the journal, L the Action Log, I your bag; click or tap a cat, or press E near one, for its card.</p>
   <p id="syncNote" class="sync"></p>
   <p>Copied from the game's <span id="mapVersion">loading…</span>. A nightly check compares it with the test server. The cast is rolled with Crim's Cat Maker mock.</p>
   <div class="row"><a href="plan/">Read the plan</a></div>
@@ -218,14 +221,20 @@
       <div>
         <h2>New world</h2>
         <label class="field">World name<input type="text" id="wName" maxlength="28" autocomplete="off" value="Lantern Hollow"></label>
+        <fieldset class="kinds"><legend>How it starts</legend>
+          <label><input type="radio" name="wKind" value="scratch" checked><span><b>From scratch, like :8444</b>No tamed cats, an empty bag and everything broken. The same cats as the test server, in the same order. No building.</span></label>
+          <label><input type="radio" name="wKind" value="test"><span><b>Test sanctuary</b>Cats rolled from a seed, some already tamed, with building on. For trying things out.</span></label>
+        </fieldset>
+        <div class="testonly" hidden>
         <div class="field"><label for="wSeed">World seed</label>
           <div class="row"><input type="text" id="wSeed" maxlength="20" autocomplete="off"><button class="ghost" id="btnReseed">New seed</button></div>
           <span class="hint">The seed decides every rolled cat. Same seed and same picks give the same world.</span></div>
         <div class="field"><span class="label">Your cats in this world</span>
           <div class="empty">Cats you make in the Cat Maker join here. The Cat Maker comes in a later step.</div></div>
+        </div>
         <div class="row"><button class="primary" id="btnStart">Start world</button><span class="status" id="startStatus" role="status"></span></div>
       </div>
-      <div class="dev">
+      <div class="dev testonly" hidden>
         <p class="eyebrow">Developer preview</p>
         <h3>This world's cats, in arrival order</h3>
         <p class="note">Players never see this table. In the game, everything past the coat stays hidden until a cat is tamed.</p>
