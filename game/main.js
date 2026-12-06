@@ -48,7 +48,21 @@
   // view never goes below 0.6 CSS pixels per game pixel before zoom.
   const GAME_VIEW = [1280, 720];
   const ZOOM = { min: 0.4, max: 1.75, step: 0.15, start: 0.7 };
+  // Turning a phone sends a burst of resize events, and on some phones the first
+  // ones still carry the old size. Rebuilding the picture is heavy, so wait for
+  // the next frame, do it once, and check again when the turn has settled.
+  let resizeQueued = false, settleTimer = null, sizeKey = '';
+  const currentSizeKey = () => `${window.innerWidth}x${window.innerHeight}@${window.devicePixelRatio}z${state.zoom}`;
+  function resizeIfChanged() { if (currentSizeKey() !== sizeKey) resize(); }
+  function queueResize() {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(resizeIfChanged, 350);
+    if (resizeQueued) return;
+    resizeQueued = true;
+    requestAnimationFrame(() => { resizeQueued = false; resizeIfChanged(); });
+  }
   function resize() {
+    sizeKey = currentSizeKey();
     const [gw, gh] = W.glyphs ? W.glyphs.cell : [4, 8];
     view.dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(window.innerWidth * view.dpr);
@@ -65,7 +79,7 @@
     view.rows = Math.ceil(canvas.height / view.k / view.ch);
     layer.width = view.cols * view.cw;
     layer.height = view.rows * view.ch;
-    pix = lctx.createImageData(layer.width, layer.height);
+    if (!pix || pix.width !== layer.width || pix.height !== layer.height) pix = lctx.createImageData(layer.width, layer.height);
     if (W.glyphs) W.makeMasks(view.cw, view.ch, `600 ${view.fs}px ${mono}`);
     for (const c of [ctx, lctx]) {
       c.font = `600 ${view.fs}px ${mono}`;
@@ -631,7 +645,9 @@
   $('#previewVersion').textContent = `${R.source.version} (protocol ${R.source.protocol})`;
   let savedZoom = ZOOM.start;
   try { savedZoom = +localStorage.getItem('kirisato-ascii:zoom2') || ZOOM.start; } catch (e) { /* fine */ }
-  addEventListener('resize', resize);
+  addEventListener('resize', queueResize);
+  addEventListener('orientationchange', queueResize);
+  if (window.visualViewport) visualViewport.addEventListener('resize', queueResize);
   setZoom(Number.isFinite(savedZoom) ? savedZoom : ZOOM.start);
   showPick();
   try {

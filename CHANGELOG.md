@@ -2,6 +2,11 @@
 
 Newest first.
 
+## Fix: phones turn sideways again (2026-12-06)
+
+- Turning a phone sends a burst of resize events, and the step 2 update rebuilt the whole picture for each one, which could freeze the page mid-turn. It now rebuilds once per frame and checks again once the turn settles. It also listens for orientation and visual-viewport changes.
+- The installed app may turn either way (`orientation: any`).
+
 ## Step 2, matched to the :8444 test server (2026-12-06)
 - **Follows the :8444 test server**, 0.17.0 MapEA, instead of the 8443 preview server. Its map files are the same, byte for byte, as the ones here. Day and weather (step 3) are skipped for now.
 - **Four times the detail:** one character now covers 4×8 game pixels instead of 8×16, so the paintings read almost as they do in the game.
