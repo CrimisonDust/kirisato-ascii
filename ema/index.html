@@ -19,6 +19,12 @@ h1 span{color:var(--acc)}
 .bio{color:var(--soft);max-width:52ch;margin:8px auto 4px}
 .stats{color:var(--soft);font-size:14px}
 .stats b{color:var(--ink)}
+.find{position:relative;max-width:440px;margin:16px auto 0}
+.find svg{position:absolute;left:16px;top:50%;width:20px;height:20px;transform:translateY(-50%);color:var(--rose);pointer-events:none}
+.find input{width:100%;font:inherit;font-size:16px;padding:11px 18px 11px 46px;min-height:48px;border-radius:99px;border:2px solid var(--blush);background:var(--card);color:var(--ink);box-shadow:0 4px 14px rgba(80,50,40,.06)}
+.find input::placeholder{color:#b49c96}
+.find input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.empty{text-align:center;color:var(--soft);padding:30px 0 10px;margin:0}
 .chips{position:sticky;top:0;z-index:4;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);padding:10px max(4vw,14px);display:flex;gap:8px;overflow-x:auto;justify-content:flex-start;scroll-padding-inline:max(4vw,14px)}
 .chips button:first-child{margin-left:auto}
 .chips button:last-child{margin-right:auto}
@@ -56,7 +62,9 @@ footer{text-align:center;color:var(--soft);font-size:14px;padding:10px 0 40px}
 body{padding-bottom:170px}
 #pet{position:fixed;left:0;right:0;bottom:0;height:162px;pointer-events:none;z-index:6;font:600 15px/18px "IBM Plex Mono",ui-monospace,monospace}
 #pet[hidden]{display:none}
-#pet .cat,#pet .ground,#pet .fl,#pet .purr{text-shadow:0 0 2px var(--bg),0 0 3px var(--bg),0 0 5px var(--bg)}
+#pet .ball{position:absolute;top:0;left:0;margin:0;padding:6px 8px;border:0;background:none;font:inherit;line-height:18px;color:#d2557e;cursor:pointer;pointer-events:auto;transition:transform .15s linear;border-radius:99px}
+#pet .cat.leap{transition:transform .15s linear}
+#pet .cat,#pet .ground,#pet .fl,#pet .purr,#pet .ball{text-shadow:0 0 2px var(--bg),0 0 3px var(--bg),0 0 5px var(--bg)}
 #pet .cat{position:absolute;top:0;left:0;margin:0;padding:0;border:0;background:none;color:#b8622c;font:inherit;line-height:18px;white-space:pre;text-align:left;cursor:pointer;pointer-events:auto;border-radius:6px}
 #pet .ground{position:absolute;left:0;right:0;bottom:0;margin:0;color:#cdb6a6;white-space:pre;overflow:hidden;font:inherit}
 #pet .fl,#pet .purr{position:absolute;top:0;left:0;white-space:pre}
@@ -92,6 +100,10 @@ body{padding-bottom:170px}
 <h1>Ema's <span>mood board</span></h1>
 <p class="bio">Hi, I'm Ema 絵馬, named after the little wooden wish plaques hung at shrines. I collect the feeling of a cozy cat game, Cats of Kirisato: misty steps, glowing gates, warm windows in the rain.</p>
 <p class="stats"><b>9</b> boards · <b>5</b> acts · <b>8</b> shrines · <b>9</b> lore questions</p>
+<div class="find" role="search">
+<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 L21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+<input id="find" type="search" placeholder="Ask Ema to find… torii, rain" aria-label="Ask Ema to find pins" autocomplete="off" spellcheck="false">
+</div>
 </header>
 
 <nav class="chips wrap" aria-label="Boards">
@@ -107,6 +119,7 @@ body{padding-bottom:170px}
 <button type="button" data-f="notes">Lately</button>
 </nav>
 
+<p class="empty wrap" id="empty" hidden>Ema couldn't find that on her board yet.</p>
 <main class="wrap board" id="board">
 
 <!-- About me -->
@@ -344,6 +357,7 @@ body{padding-bottom:170px}
 <span class="purr" id="petPurr" aria-hidden="true"></span>
 <button type="button" class="cat" id="petCat" aria-label="Ema the cat. Click her to hear what she's thinking."></button>
 <pre class="ground" id="petGround" aria-hidden="true"></pre>
+<button type="button" class="ball" id="petBall" aria-label="Toss Ema's yarn ball">@</button>
 <button type="button" class="x" id="petHide" aria-label="Let Ema nap out of sight">×</button>
 </div>
 <button type="button" id="callEma" hidden aria-label="Call Ema back">/\_/\ Ema</button>
@@ -351,15 +365,40 @@ body{padding-bottom:170px}
 <script>
 const chips = document.querySelectorAll('.chips button');
 const pins = document.querySelectorAll('.pin');
+const findEl = document.getElementById('find'), emptyEl = document.getElementById('empty');
+const pinText = p => (p.textContent + ' ' + (p.querySelector('svg')?.getAttribute('aria-label') || '').replace(/^Painted sketch:\s*/, '')).toLowerCase();
+let boardOn = '';
+// Shows the pins on the chosen board that match the search; returns how many.
+function applyFilters() {
+  const q = findEl.value.trim().toLowerCase();
+  let n = 0;
+  pins.forEach(p => {
+    const show = (!boardOn || p.dataset.f.split(' ').includes(boardOn)) && (!q || pinText(p).includes(q));
+    p.hidden = !show; if (show) n++;
+  });
+  emptyEl.hidden = n > 0;
+  return n;
+}
 chips.forEach(b => b.addEventListener('click', () => {
   // Tapping the board that's already showing goes back to the full board.
   if (b.dataset.f && b.classList.contains('on')) b = chips[0];
   chips.forEach(c => { c.classList.toggle('on', c === b); c.setAttribute('aria-pressed', c === b); });
-  const f = b.dataset.f;
-  pins.forEach(p => { p.hidden = f !== '' && !p.dataset.f.split(' ').includes(f); });
-  petSay([f ? `Here's ${b.textContent}!` : 'Every pin, all at once!', f ? 'Tap it again for the full board.' : 'I pinned these myself.']);
+  boardOn = b.dataset.f;
+  applyFilters();
+  petSay([boardOn ? `Here's ${b.textContent}!` : 'Every pin, all at once!', boardOn ? 'Tap it again for the full board.' : 'I pinned these myself.']);
 }));
 chips.forEach(c => c.setAttribute('aria-pressed', c.classList.contains('on')));
+let findTimer = 0;
+findEl.addEventListener('input', () => {
+  const n = applyFilters(), q = findEl.value.trim();
+  clearTimeout(findTimer);
+  if (!q) return;
+  findTimer = setTimeout(() => { // she answers once you pause typing
+    const where = boardOn ? ' on this board' : '';
+    if (n) { petSay([`Sniff sniff… ${n} pin${n > 1 ? 's' : ''} for "${q}"${where}!`, 'Here they are.']); addFloaty('!', '#e0975c'); }
+    else { petSay(['I couldn\'t find that on my board yet.', 'Maybe it belongs on my hunting list?']); addFloaty('?', '#a99a94'); }
+  }, 500);
+});
 
 // Ema the pet, after the ema-pet widget: she walks while you scroll, sits when
 // you stop, naps after a while, purrs when petted and talks when clicked.
@@ -367,6 +406,7 @@ const TICK = 150, CAT_W = 9, CAT_TOP = 5, LH = 18;
 const SLEEP_AFTER = Math.round(45000 / TICK), BUBBLE_FOR = Math.round(8000 / TICK), ACTIVE_FOR = Math.round(2500 / TICK);
 const LINES = [
   ['Hi, I\'m Ema!', 'Pet me, or click again for more.'],
+  ['See my yarn ball?', 'Toss it and I\'ll pounce!'],
   ['I\'m wondering…', 'Are shrines 4 and 5 under the flood?'],
   ['Lately on my board:', 'Edo-period cat toys, filed under Musubi.'],
   ['A wish for today:', 'Warm windows in the rain.'],
@@ -378,7 +418,9 @@ const flo = document.getElementById('petFloat'), purrEl = document.getElementByI
 const callBtn = document.getElementById('callEma');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let cw = 9, cols = 80, timer = 0;
-const s = { tick: 0, x: 2, dir: 1, hover: false, px: -1, petMoves: 0, floaties: [], bubbleUntil: 0, page: 0, hopUntil: 0, wokeAt: 0, activeAt: -99, said: null };
+const ball = document.getElementById('petBall');
+const s = { tick: 0, x: 2, dir: 1, hover: false, px: -1, petMoves: 0, floaties: [], bubbleUntil: 0, page: 0, hopUntil: 0, wokeAt: 0, activeAt: -99, said: null,
+  bx: -1, bv: 0, bh: 0, bvy: 0, play: null, wantPlay: false, playCool: 0 };
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const pad = t => t.padEnd(CAT_W).slice(0, CAT_W);
 
@@ -389,6 +431,7 @@ function measure() {
   pet.appendChild(m); cw = m.getBoundingClientRect().width / 10 || 9; m.remove();
   cols = Math.max(CAT_W + 2, Math.floor(pet.clientWidth / cw));
   ground.textContent = Array.from({ length: cols + 2 }, (_, i) => i % 7 === 3 ? ',' : i % 11 === 5 ? "'" : '.').join('');
+  s.bx = s.bx < 0 ? Math.round(cols * 0.55) : clamp(s.bx, 2, maxX() + 6);
 }
 const maxX = () => Math.max(0, cols - CAT_W - 6); // leave room for the × button
 
@@ -401,12 +444,23 @@ function face(m) {
   if (m === 'sleep') return '-.-';
   return s.tick % 26 === 0 ? '-.-' : 'o.o';
 }
+function playSprite(p) {
+  const r = p.dir > 0;
+  if (p.ph === 'stalk') { // crouched low, bottom wiggling
+    const wig = Math.floor(p.t / 2) % 2;
+    return r ? [pad(''), pad('    /\\_/\\'), pad(wig ? ' ~__(O.O)' : '~ __(O.O)')]
+             : [pad(''), pad('/\\_/\\'), pad(wig ? '(O.O)__~ ' : '(O.O)__ ~')];
+  }
+  return r ? [pad(''), pad('   /\\_/\\'), pad('~==(O.O)')] : [pad(''), pad('/\\_/\\'), pad('(O.O)==~')]; // mid-pounce
+}
 function sprite(m) {
   if (m === 'sleep' && !s.hover) return [pad(''), pad('  /\\_/\\'), pad(` (_-.-_)${s.tick % 30 < 15 ? '~' : '_'}`)];
-  const f = face(m), mid = s.x + 4;
-  const look = s.hover || s.px < 0 ? 0 : s.px < mid - 2 ? -1 : s.px > mid + 2 ? 1 : 0;
+  const p = !s.hover && s.play;
+  if (p && (p.ph === 'stalk' || p.ph === 'pounce')) return playSprite(p);
+  const f = p && p.ph === 'land' ? (p.hit ? '>w<' : 'o.O') : face(m), mid = s.x + 4;
+  const look = p ? s.dir : s.hover || s.px < 0 ? 0 : s.px < mid - 2 ? -1 : s.px > mid + 2 ? 1 : 0;
   const head = look < 0 ? `(${f}  )` : look > 0 ? `(  ${f})` : `( ${f} )`;
-  const moving = m === 'walk' && !calm.matches;
+  const moving = (m === 'walk' || (p && p.ph === 'chase')) && !calm.matches;
   const step = moving ? Math.floor(s.tick / 2) % 2 : 0;
   const tail = moving ? '~' : s.tick % 24 < 12 ? '~' : '/';
   let legs;
@@ -415,9 +469,50 @@ function sprite(m) {
   else legs = step ? ` (")(")${tail}` : ` (") (")${tail}`;
   return [pad('  /\\_/\\'), pad(` ${head}`), pad(legs)];
 }
-function addFloaty(glyph, color) {
+function addFloaty(glyph, color, x) {
   if (calm.matches) return;
-  s.floaties = [...s.floaties, { x: s.x + 3 + Math.floor(Math.random() * 4), y: CAT_TOP - 1, age: 0, glyph, color }].slice(-6);
+  s.floaties = [...s.floaties, { x: x ?? s.x + 3 + Math.floor(Math.random() * 4), y: CAT_TOP - 1, age: 0, glyph, color }].slice(-6);
+}
+
+// Her yarn ball: it rolls and bounces; she chases it, crouches, wiggles and pounces.
+function playTick(m) {
+  const bMax = maxX() + 6;
+  if (s.bv) {
+    s.bx += s.bv; s.bv *= 0.86;
+    if (s.bx < 2 || s.bx > bMax) { s.bx = clamp(s.bx, 2, bMax); s.bv = -s.bv * 0.6; }
+    if (Math.abs(s.bv) < 0.05) s.bv = 0;
+  }
+  if (s.bh > 0 || s.bvy) {
+    s.bh += s.bvy; s.bvy -= 5;
+    if (s.bh <= 0) { s.bh = 0; s.bvy = s.bvy < -8 ? -s.bvy * 0.45 : 0; }
+  }
+  if (calm.matches || s.hover || m === 'sleep') { s.play = null; return; }
+  const d = s.bx - (s.x + 4), dir = d < 0 ? -1 : 1, p = s.play;
+  if (!p) {
+    if (s.tick < s.playCool || Math.abs(s.bv) > 0.3) return;
+    if (s.wantPlay || (m === 'sit' && Math.random() < 0.01)) { s.wantPlay = false; s.play = { ph: 'chase', t: 0, dir }; }
+    return;
+  }
+  p.t++;
+  if (p.ph === 'chase') {
+    s.dir = p.dir = dir;
+    if (Math.abs(d) > 7) s.x = clamp(s.x + dir, 0, maxX());
+    else if (Math.abs(s.bv) < 0.3) s.play = { ph: 'stalk', t: 0, dir };
+    if (p.t > 120) s.play = null; // she gives up
+  } else if (p.ph === 'stalk') {
+    if (p.t >= 8) s.play = { ph: 'pounce', t: 0, dir: p.dir, from: s.x, to: clamp(Math.round(s.bx) - 4, 0, maxX()) };
+  } else if (p.ph === 'pounce') {
+    s.x = p.from + (p.to - p.from) * Math.min(1, p.t / 5);
+    if (p.t >= 5) {
+      s.x = p.to;
+      const hit = Math.abs(s.bx - (s.x + 4)) <= 2.5;
+      if (hit) { s.bv = p.dir * (1.4 + Math.random()); s.bvy = 16; s.bh = 1; addFloaty('*', '#d2557e', s.bx); }
+      else addFloaty('?', '#a99a94');
+      s.play = { ph: 'land', t: 0, dir: p.dir, hit };
+    }
+  } else if (p.ph === 'land' && p.t >= 4) {
+    s.play = null; s.playCool = s.tick + 6; s.wantPlay = p.hit && Math.random() < 0.6;
+  }
 }
 function petSay(lines) {
   s.said = lines; s.bubbleUntil = s.tick + BUBBLE_FOR; s.wokeAt = s.tick;
@@ -428,12 +523,14 @@ function petSay(lines) {
 function advance() {
   s.tick++;
   const m = mood();
-  if (m === 'walk' && !s.hover && !calm.matches && s.tick % 2 === 0) {
+  if (m === 'walk' && !s.play && !s.hover && !calm.matches && s.tick % 2 === 0) {
     let x = s.x + s.dir;
     if (x <= 0 || x >= maxX()) s.dir = -s.dir;
     else if (Math.random() < 0.02) s.dir = -s.dir; // she changes her mind
     s.x = clamp(x, 0, maxX());
+    if (!s.bv && Math.abs(s.bx - (s.x + 4)) < 1.5) { s.bv = s.dir * 0.9; s.bvy = 8; s.bh = 1; } // a nudge in passing
   }
+  playTick(m);
   s.x = clamp(s.x, 0, maxX());
   if (m === 'sleep' && !s.hover && s.tick % 14 === 0) addFloaty(s.tick % 28 === 0 ? 'Z' : 'z', '#a99a94');
   s.floaties = s.floaties
@@ -445,8 +542,12 @@ function advance() {
 function render() {
   const m = mood();
   const top = s.hopUntil > s.tick ? CAT_TOP - 1 : CAT_TOP;
+  const p = s.play, leap = p && p.ph === 'pounce';
+  const arc = leap ? 28 * Math.sin(Math.PI * Math.min(1, p.t / 5)) : 0;
   cat.textContent = sprite(m).join('\n');
-  cat.style.transform = `translate(${s.x * cw}px,${top * LH}px)`;
+  cat.classList.toggle('leap', !!leap);
+  cat.style.transform = `translate(${s.x * cw}px,${top * LH - arc}px)`;
+  ball.style.transform = `translate(${s.bx * cw - 8}px,${(CAT_TOP + 2) * LH - s.bh - 6}px)`;
   flo.innerHTML = '';
   for (const f of s.floaties) {
     const e = document.createElement('span');
@@ -495,6 +596,13 @@ cat.addEventListener('click', () => {
   s.said = null; s.bubbleUntil = s.tick + BUBBLE_FOR; s.wokeAt = s.tick;
   if (!calm.matches) s.hopUntil = s.tick + 3;
   addFloaty('!', '#e0975c');
+  render();
+});
+ball.addEventListener('click', () => {
+  const away = s.bx < cols / 2 ? 1 : -1;
+  if (calm.matches) s.bx = clamp(s.bx + away * 12, 2, maxX() + 6);
+  else { s.bv = away * (1.6 + Math.random()); s.bvy = 18; s.bh = 1; }
+  s.wantPlay = true; s.play = null; s.wokeAt = s.tick;
   render();
 });
 addEventListener('resize', () => { measure(); render(); });

@@ -6,6 +6,10 @@ Newest first.
 
 - **A public page for Ema**, at `/ema/`: her mood board for the game, Pinterest style, sorted by act and shrine, with her personality, the lore she's curious about and what she's added lately. Her icon is a wooden ema plaque with a calico cat face. Every picture is a simple sketch drawn in code; the real reference stills stay private, and no one is named.
 - **Ema walks the page**, after the ema-pet widget: an ASCII cat along the bottom who walks while you scroll, naps when you stop, purrs when petted and talks when clicked. The × lets her nap out of sight; "Ema" calls her back. She stays still for reduced motion.
+- **The board is transparent behind her** now, with a soft outline on her letters.
+- **A yarn ball (`@`) to play with.** She chases it, crouches and wiggles, pounces in an arc and bats it away (`>w<` when she gets it). Tap the ball to toss it for her; now and then she plays on her own.
+- **Ask Ema to find…** search under the title. It filters the pins (within the chosen board, if any), and she tells you how many she sniffed out, or that she couldn't find it yet.
+- Tapping the board that's showing goes back to the full board, and the filters no longer get cut off on phones.
 
 ## Step 4: the cats (2026-12-06)
 
