@@ -3,7 +3,8 @@
 // the roadmap's M10 "Comfort you build" is the idea behind it: beds and cushions
 // you place yourself, so you choose where the cats nap. Players build, cats
 // don't, and it's a home for the cats, not a village.
-//   - Opens once Odori's shrine reaches level 1. Pieces go on a grid of tiles
+//   - Open from the start while it's being tested (S.anytime). With that off
+//     (Dev in the menu), it opens once Odori's shrine reaches level 1. Pieces go on a grid of tiles
 //     (32 plane units, the same grid cats find their way on) in Shrine Hollow.
 //   - A piece costs wood, stone or herbs: your bag first, then shared storage.
 //     Taking it back puts everything it cost in your bag. Moving is free.
@@ -37,7 +38,7 @@ KA.build = (() => {
   };
   const ORDER = Object.keys(PIECES);
   // version goes up with every change, so drawings know when to look again.
-  const S = { pieces: [], next: 1, version: 0, anytime: false };
+  const S = { pieces: [], next: 1, version: 0, anytime: true };
 
   const G = () => KA.gather, C = () => KA.cats, ST = () => KA.stations;
   const def = type => PIECES[type];
@@ -187,6 +188,7 @@ KA.build = (() => {
   function rooted(id) {
     const t = TH.get(id);
     if (!t) return "It's gone.";
+    if (S.anytime) return '';
     if (t.station && ST().level(t.station) < 1) return `Repair the ${t.name.toLowerCase()} first.`;
     if (t.shrine && ST().shrineLevel() < 1) return "Raise Odori's shrine to level 1 first.";
     return '';

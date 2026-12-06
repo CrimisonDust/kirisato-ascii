@@ -2,6 +2,10 @@
 
 Newest first.
 
+## Build mode opens right away (2026-12-06)
+
+- While it's being tested, building and moving work from the start of a world, broken stations and the shrine included. Pieces still cost materials; Dev in the menu has "Add 10 of each". To go back to repairing first, turn off the Build switch under Dev.
+
 ## Move the whole map (2026-12-06)
 
 ASCII only, like building. The game's own map isn't changed.

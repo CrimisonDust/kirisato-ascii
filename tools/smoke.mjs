@@ -42,7 +42,7 @@ const PLAY = `(async () => {
   $('#btnJournal').click(); await wait(200);
   if (!$('#btnLog').hidden) { $('#btnLog').click(); await wait(300); if ($('#actionLog').hidden) throw new Error('the log did not open'); }
   const B = KA.build, me = KA.debug.state.player, stock = () => JSON.stringify(['wood', 'stone', 'herbs'].map(B.have));
-  B.state.anytime = true;
+  if (!B.unlocked() || B.rooted('fireplace') || B.rooted('shrine')) throw new Error('build mode is not open from the start');
   for (const item of ['wood', 'stone', 'herbs']) KA.gather.state.bag[item] += 60;
   const before = stock();
   $('#btnBuild').click(); await wait(300);
