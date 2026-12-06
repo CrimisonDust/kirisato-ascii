@@ -352,11 +352,14 @@ body{padding-bottom:170px}
 const chips = document.querySelectorAll('.chips button');
 const pins = document.querySelectorAll('.pin');
 chips.forEach(b => b.addEventListener('click', () => {
-  chips.forEach(c => c.classList.toggle('on', c === b));
+  // Tapping the board that's already showing goes back to the full board.
+  if (b.dataset.f && b.classList.contains('on')) b = chips[0];
+  chips.forEach(c => { c.classList.toggle('on', c === b); c.setAttribute('aria-pressed', c === b); });
   const f = b.dataset.f;
   pins.forEach(p => { p.hidden = f !== '' && !p.dataset.f.split(' ').includes(f); });
-  petSay([f ? `Here's ${b.textContent}!` : 'Every pin, all at once!', 'I pinned these myself.']);
+  petSay([f ? `Here's ${b.textContent}!` : 'Every pin, all at once!', f ? 'Tap it again for the full board.' : 'I pinned these myself.']);
 }));
+chips.forEach(c => c.setAttribute('aria-pressed', c.classList.contains('on')));
 
 // Ema the pet, after the ema-pet widget: she walks while you scroll, sits when
 // you stop, naps after a while, purrs when petted and talks when clicked.
