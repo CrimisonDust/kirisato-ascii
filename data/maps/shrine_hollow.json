@@ -1,0 +1,81 @@
+{
+  "id": "shrine_hollow",
+  "name": "Shrine Hollow",
+  "image": {
+    "path": "res://assets/maps/placeholder/backgrounds/shrine_hollow.png",
+    "size": [1672, 941],
+    "scale": 2.5,
+    "space": "screen",
+    "origin": [0, 0]
+  },
+  "regions": [
+    {"id": "shrine", "name": "Shrine Hollow", "polygon": [[250, 100], [1672, 100], [1672, 941], [250, 941]]},
+    {"id": "work_yard", "name": "Work Yard", "polygon": [[420, 400], [1300, 400], [1300, 720], [420, 720]]},
+    {"id": "woodland", "name": "Cedar Whisperwood", "polygon": [[1300, 100], [1672, 100], [1672, 941], [1300, 941]]},
+    {"id": "river", "name": "Hollow Stream", "polygon": [[250, 100], [420, 100], [420, 941], [250, 941]]}
+  ],
+  "walkable": [
+    [[250, 100], [1672, 100], [1672, 941], [250, 941]]
+  ],
+  "blocked": [
+    {"id": "water_left", "polygon": [[0, 0], [250, 0], [250, 941], [0, 941]]},
+    {"id": "cliff_west", "polygon": [[250, 288], [520, 288], [520, 328], [250, 328]]},
+    {"id": "cliff_east", "polygon": [[660, 288], [1672, 288], [1672, 328], [660, 328]]},
+    {"id": "forest_ne", "polygon": [[1600, 100], [1672, 100], [1672, 380], [1600, 380]]},
+    {"id": "forest_se", "polygon": [[1600, 540], [1672, 540], [1672, 941], [1600, 941]]},
+    {"id": "forest_s", "polygon": [[250, 880], [480, 880], [480, 941], [250, 941]]},
+    {"id": "forest_sw", "polygon": [[660, 920], [1672, 920], [1672, 941], [660, 941]]},
+    {"id": "building_shrine", "polygon": [[340, 120], [490, 120], [490, 240], [340, 240]]}
+  ],
+  "props": [
+    {"id": "shrine", "kind": "shrine", "sprite": "shrine_ruined", "states": {"restored": "shrine_restored"}, "point": [410, 225], "collision": {"radius": 65}, "draw_scale": 1.0, "painted": true, "map_id": "shrine_hollow"},
+    {"id": "torii-1", "kind": "torii", "sprite": "torii_red_repaired", "point": [1220, 690], "collision": {"radius": 0}, "draw_scale": 1.0, "painted": true, "map_id": "shrine_hollow"},
+    {"id": "torii-1-left", "kind": "post", "sprite": "torii_red_repaired", "point": [1160, 690], "collision": {"radius": 13}, "draw_scale": 1.0, "painted": true, "map_id": "shrine_hollow"},
+    {"id": "torii-1-right", "kind": "post", "sprite": "torii_red_repaired", "point": [1280, 690], "collision": {"radius": 13}, "draw_scale": 1.0, "painted": true, "map_id": "shrine_hollow"},
+    {"id": "torii-2", "kind": "torii", "sprite": "torii_weathered", "point": [675, 440], "collision": {"radius": 0}, "draw_scale": 1.0, "painted": true, "map_id": "shrine_hollow"},
+    {"id": "spring", "kind": "spring", "sprite": "", "point": [360, 500], "collision": {"radius": 55}, "draw_scale": 1.0, "painted": true, "map_id": "shrine_hollow"},
+    {"id": "north_tree", "kind": "blocker", "sprite": "fallen_tree_blocker", "point": [1150, 225], "collision": {"radius": 60}, "draw_scale": 1.0, "painted": true, "map_id": "shrine_hollow"},
+    {"id": "sanctuary", "kind": "marker", "sprite": "", "point": [760, 180], "collision": {"radius": 0}, "draw_scale": 1.0, "painted": true, "map_id": "shrine_hollow"},
+    {"id": "cedar-a", "kind": "cedar", "sprite": "tree_cedar_a", "point": [1350, 300], "collision": {"radius": 22}, "draw_scale": 1.0, "painted": false, "map_id": "shrine_hollow"},
+    {"id": "cedar-b", "kind": "cedar", "sprite": "tree_cedar_b", "point": [1420, 620], "collision": {"radius": 22}, "draw_scale": 1.0, "painted": false, "map_id": "shrine_hollow"},
+    {"id": "cedar-c", "kind": "cedar", "sprite": "tree_cedar_a", "point": [1100, 580], "collision": {"radius": 22}, "draw_scale": 1.0, "painted": false, "map_id": "shrine_hollow"},
+    {"id": "birch-a", "kind": "birch", "sprite": "tree_maple_red", "point": [1300, 760], "collision": {"radius": 18}, "draw_scale": 1.0, "painted": false, "map_id": "shrine_hollow"},
+    {"id": "rock-a", "kind": "rock", "sprite": "", "point": [470, 620], "collision": {"radius": 31}, "draw_scale": 1.0, "painted": true, "map_id": "shrine_hollow"},
+    {"id": "rock-b", "kind": "rock", "sprite": "", "point": [1480, 540], "collision": {"radius": 35}, "draw_scale": 1.0, "painted": true, "map_id": "shrine_hollow"},
+    {"id": "lantern-a", "kind": "lantern", "sprite": "stone_lantern", "point": [700, 350], "collision": {"radius": 14}, "draw_scale": 1.0, "painted": false, "map_id": "shrine_hollow"},
+    {"id": "chopping-stump", "kind": "stump", "sprite": "", "point": [600, 555], "collision": {"radius": 20}, "draw_scale": 1.0, "painted": true, "map_id": "shrine_hollow"}
+  ],
+  "spawns": {
+    "arrival_p1": [1540, 880],
+    "arrival_p2": [1590, 880],
+    "east_return": [1520, 460],
+    "south_return": [545, 850]
+  },
+  "exits": [
+    {"id": "east", "polygon": [[1600, 420], [1672, 420], [1672, 500], [1600, 500]], "target_map": "east_wilds", "target_spawn": "west_return", "gate": ""},
+    {"id": "south", "polygon": [[500, 900], [600, 900], [600, 941], [500, 941]], "target_map": "south_wilds", "target_spawn": "north_return", "gate": ""}
+  ],
+  "gates": [
+    {"id": "north_path", "polygon": [[1060, 130], [1240, 130], [1240, 300], [1060, 300]], "open": false}
+  ],
+  "sites": [
+    {"id": "hollow-wood", "kind": "wood", "amount": 2, "point": [470, 600], "map_id": "shrine_hollow"},
+    {"id": "hollow-stone", "kind": "stone", "amount": 2, "point": [1250, 545], "map_id": "shrine_hollow"},
+    {"id": "west-wood", "kind": "wood", "amount": 2, "point": [600, 640], "map_id": "shrine_hollow"},
+    {"id": "south-stone", "kind": "stone", "amount": 2, "point": [900, 650], "map_id": "shrine_hollow"},
+    {"id": "trail-wood", "kind": "wood", "amount": 3, "point": [1160, 650], "map_id": "shrine_hollow"},
+    {"id": "hollow-herbs", "kind": "herbs", "amount": 2, "point": [760, 650], "map_id": "shrine_hollow"}
+  ],
+  "stations": [
+    {"type": "fireplace", "point": [835, 595]},
+    {"type": "wood_pile", "point": [500, 530]},
+    {"type": "mining_pile", "point": [1210, 500]},
+    {"type": "supply_cache", "point": [920, 440]},
+    {"type": "map_stand", "point": [1030, 595]}
+  ],
+  "discovery_areas": [
+    {"id": "arrival", "polygon": [[1280, 760], [1672, 760], [1672, 941], [1280, 941]], "journal_area": "arrival"},
+    {"id": "work_yard", "polygon": [[420, 400], [1300, 400], [1300, 720], [420, 720]], "journal_area": "work_yard"},
+    {"id": "shrine_terrace", "polygon": [[250, 100], [1040, 100], [1040, 292], [250, 292]], "journal_area": "shrine_terrace"}
+  ]
+}

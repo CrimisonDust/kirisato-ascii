@@ -3,13 +3,17 @@
 window.KA = window.KA || {};
 
 KA.rules = {
-  // The preview-server build these rules were copied from.
+  // The preview-server build these rules were copied from. The maps come from
+  // Yasu's 0.16m map work instead (see data/glyphs.json "source"), where these
+  // numbers are the same.
   source: { version: '0.16.0', protocol: 16, commit: 'fc0b3b5' },
 
   walkSpeed: 130,   // scripts/network/session.gd  WALK_SPEED
   jogSpeed: 190,    // scripts/network/session.gd  JOG_SPEED
   accel: 1100,      // scripts/network/session.gd  velocity.move_toward(input * speed, 1100.0 * delta)
-  spawns: [[-35, 0], [35, 0]], // data/regions/shrine_hollow.json  "spawns"
+  playerRadius: 12, // scripts/world/clearing.gd  PLAYER_RADIUS
+  // Where each player arrives: scripts/network/session.gd _joined, slot 0 and 1.
+  arrival: { Yasu: ['shrine_hollow', 'arrival_p1'], Crim: ['shrine_hollow', 'arrival_p2'] },
 };
 
 // The game's isometric projection (scripts/world/projection.gd).

@@ -2,6 +2,16 @@
 
 Newest first.
 
+## Step 2: the map (2026-12-06)
+- **The maps are Yasu's 0.16m painted maps** (branch `codex/map-ea-wip`, 0.17.0 at ca96d97): Shrine Hollow, the South Wilds and the East Wilds, with the trees and lanterns the game draws on top. These are newer than the preview server's art, at Crim's request.
+- **Drawn like the Autumn Trail glyph demo:** brightness picks the character, edges become strokes, and each cell keeps the painting's colour. Open ground stays calm with dots, so paths read as paths.
+- **It moves:** water ripples with a glint, and a slow gust rolls over leaves and grass. Reduced motion turns this off.
+- **The game's collision and exits:** walls, water, the closed north path, the shrine, trees and the torii posts stop you, and walking into the east or south path takes you to the next map, as the game does.
+- The top-left shows where you are (Work Yard, Cedar Whisperwood, South Wilds…). Behind a tree or lantern your `@` shows faintly.
+- You're a gold cell with a dark `@`, easy to find on a phone. On a computer, Normal zoom matches the game's own scale.
+- Saves keep the same format. A save whose spot is off the new map starts you at the arrival path, and says so.
+- E no longer opens Firefox's quick find.
+
 ## Step 1: the shell (2026-12-06)
 - The front page is now the game. You walk on a blank grid as a glowing `@` with your name above it.
 - **Who's playing?** Pick Yasu or Crim. Each name keeps its own progress in this browser and shows "Continue" when there is some.

@@ -1,0 +1,53 @@
+{
+  "id": "south_wilds",
+  "name": "South Wilds",
+  "image": {
+    "path": "res://assets/maps/placeholder/backgrounds/south_wilds.png",
+    "size": [1672, 941],
+    "scale": 1.6,
+    "space": "screen",
+    "origin": [0, 2600]
+  },
+  "regions": [
+    {"id": "south_wilds", "name": "South Wilds", "polygon": [[300, 100], [1500, 100], [1500, 720], [300, 720]]}
+  ],
+  "walkable": [
+    [[300, 150], [1500, 150], [1500, 720], [300, 720]],
+    [[800, 100], [880, 100], [880, 220], [800, 220]]
+  ],
+  "blocked": [
+    {"id": "water_left", "polygon": [[0, 0], [300, 0], [300, 941], [0, 941]]},
+    {"id": "forest_n", "polygon": [[300, 100], [800, 100], [800, 150], [300, 150]]},
+    {"id": "forest_n2", "polygon": [[880, 100], [1672, 100], [1672, 150], [880, 150]]},
+    {"id": "forest_e", "polygon": [[1500, 150], [1672, 150], [1672, 720], [1500, 720]]},
+    {"id": "forest_s", "polygon": [[0, 720], [1672, 720], [1672, 941], [0, 941]]}
+  ],
+  "gates": [],
+  "props": [
+    {"id": "entry-torii", "kind": "torii", "sprite": "torii_weathered", "point": [840, 145], "collision": {"radius": 0}, "draw_scale": 1.0, "painted": true, "map_id": "south_wilds"},
+    {"id": "branch-a", "kind": "fallen_tree", "sprite": "fallen_tree_blocker", "point": [520, 400], "collision": {"radius": 0}, "draw_scale": 1.0, "painted": true, "map_id": "south_wilds"},
+    {"id": "berry-bush", "kind": "bush", "sprite": "", "point": [1100, 300], "collision": {"radius": 0}, "draw_scale": 1.0, "painted": true, "map_id": "south_wilds"},
+    {"id": "herb-patch", "kind": "bush", "sprite": "", "point": [770, 580], "collision": {"radius": 0}, "draw_scale": 1.0, "painted": true, "map_id": "south_wilds"},
+    {"id": "rock-a", "kind": "rock", "sprite": "", "point": [1290, 560], "collision": {"radius": 0}, "draw_scale": 1.0, "painted": true, "map_id": "south_wilds"},
+    {"id": "sunk-lantern", "kind": "lantern", "sprite": "lantern_sunk", "point": [115, 455], "collision": {"radius": 0}, "draw_scale": 1.0, "painted": false, "map_id": "south_wilds"},
+    {"id": "pine-a", "kind": "pine", "sprite": "tree_pine_a", "point": [400, 250], "collision": {"radius": 22}, "draw_scale": 1.0, "painted": false, "map_id": "south_wilds"},
+    {"id": "pine-b", "kind": "pine", "sprite": "tree_pine_b", "point": [1400, 650], "collision": {"radius": 22}, "draw_scale": 1.0, "painted": false, "map_id": "south_wilds"},
+    {"id": "maple-a", "kind": "maple", "sprite": "tree_maple_orange", "point": [950, 480], "collision": {"radius": 18}, "draw_scale": 1.0, "painted": false, "map_id": "south_wilds"}
+  ],
+  "spawns": {
+    "north_return": [845, 160]
+  },
+  "exits": [
+    {"id": "north", "polygon": [[820, 110], [870, 110], [870, 145], [820, 145]], "target_map": "shrine_hollow", "target_spawn": "south_return", "gate": ""}
+  ],
+  "sites": [
+    {"id": "woodland-wood", "kind": "wood", "amount": 3, "point": [520, 400], "map_id": "south_wilds"},
+    {"id": "woodland-stone", "kind": "stone", "amount": 2, "point": [1290, 560], "map_id": "south_wilds"},
+    {"id": "woodland-herbs", "kind": "herbs", "amount": 3, "point": [770, 580], "map_id": "south_wilds"},
+    {"id": "south-wilds-berries", "kind": "herbs", "amount": 3, "point": [1100, 300], "map_id": "south_wilds"}
+  ],
+  "stations": [],
+  "discovery_areas": [
+    {"id": "south_wilds", "polygon": [[300, 100], [1500, 100], [1500, 720], [300, 720]], "journal_area": "south_wilds"}
+  ]
+}

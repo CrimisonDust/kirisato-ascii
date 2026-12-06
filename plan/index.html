@@ -20,7 +20,7 @@
     <p class="kicker">Cats of Kirisato · side project</p>
     <h1>Kirisato ASCII</h1>
     <p class="lede">A one-player copy of the game on the preview server, drawn entirely in coloured characters. It's a toy to play while the art is in progress, and a test bench for trying ideas quickly.</p>
-    <p><span class="status">Plan</span><span class="kicker" style="display:inline">Updated 6 December 2026 · step 1 of 7 built</span></p>
+    <p><span class="status">Plan</span><span class="kicker" style="display:inline">Updated 6 December 2026 · step 2 of 7 built</span></p>
   </div>
 </header>
 
@@ -60,11 +60,11 @@
 
 <section id="look">
   <h2>The look</h2>
-  <p>The map is redrawn from the game's own picture of the world, so every path, tree and shrine sits exactly where it does in the game. The game's ground isn't one painting: it blends three ground textures (meadow, forest floor, packed dirt), then places trees, boundary art, shrines and stations from its data.</p>
+  <p>The maps are Yasu's painted maps from the 0.16m map work: Shrine Hollow, the South Wilds and the East Wilds. Each painting is turned into characters the way the Autumn Trail glyph demo does it, so every path, tree and shrine sits exactly where it does in the game.</p>
   <ol>
-    <li><b>Capture.</b> The sync renders the whole map once from the preview build itself, as one large picture. If that proves awkward, the page rebuilds the same blend from the same textures and placement data.</li>
-    <li><b>Sort each cell.</b> Each character cell is tagged by what's there: meadow, forest floor, dirt path, tree, rock, building, water. Its colour comes from the picture underneath.</li>
-    <li><b>Draw in the clip's style.</b> Meadow becomes dense green strokes that sway in the wind. Forest floor gets darker, sparser marks, and paths become fine dots. Trees and buildings use a brightness ladder, as in Glyph Tank. Water, wherever the map has any, reflects what stands beside it.</li>
+    <li><b>The paintings.</b> The sync reads each map file and its painting from Yasu's branch, adds the trees and lanterns the game draws on top, and turns each 8×16 patch of the game's screen into one character cell.</li>
+    <li><b>Choose each character.</b> Like Autumn Trail: brightness picks a character from <code>.,:-=+*oxO#@</code>, and an edge in the painting becomes a stroke along it (<code>/  | -</code>). Open ground stays calm, with dots on plain ground and light marks where it's textured. Each cell keeps the painting's colour: a dim fill with a brighter character.</li>
+    <li><b>Movement.</b> Water ripples with <code>~</code> and <code>-</code> and a glint on the crest. A slow gust rolls across leaves and grass, lighting and leaning what it passes. Reduced motion turns both off.</li>
     <li><b>Cats.</b> Each cat is drawn from its own sprite, turned into glyphs, so coats and markings stay recognisable. Name tags float above them. Sleeping cats use the game's sleep poses.</li>
     <li><b>Day and weather.</b> The game's day clock and weather cycle. Dawn, dusk and night tint the glyphs.</li>
   </ol>
@@ -110,7 +110,7 @@
   <p>The first version is everything on the preview server today, 0.16.0 Shrine Stations, starting the way a New Game starts there. Each step ends with something playable.</p>
   <ol class="steps">
     <li><b>Shell.</b> <span class="done">✓ Built 6 December.</span> Page, full-screen phone layout, thumb stick, E, Jog, menu, Yasu/Crim pick, autosave and save/load file. You walk on a blank grid.</li>
-    <li><b>Map.</b> Capture the preview map, sort it into glyph kinds and draw it in the clip's style with the calm camera. Walking uses the game's collision.</li>
+    <li><b>Map.</b> <span class="done">✓ Built 6 December.</span> The three 0.16m painted maps in glyphs, with the calm camera. Walking uses the 0.16m collision, the paths between maps work, and the top-left shows where you are.</li>
     <li><b>Day and weather.</b> The game's day clock, dawn and dusk tint, and weather.</li>
     <li><b>Cats.</b> Cats drawn from their sprites with name tags. They wander, nap on their schedules at the nap spots, and notice you. Tap a cat for its card.</li>
     <li><b>Gathering and the bag.</b> Pick-ups, items and the bag, with a New Game's starting stock.</li>
@@ -123,7 +123,7 @@
 <section id="questions">
   <h2>Open questions</h2>
   <ul>
-    <li>The preview server reports its version but not yet its exact branch or commit (that waits on the preview-deploy brief). Until then the sync uses <code>main</code> at 0.16.0. Is that the right source?</li>
+    <li><span class="done">✓ Decided.</span> The maps come from Yasu's 0.16m map work (branch <code>codex/map-ea-wip</code>), ahead of the preview server, because that's the newest art (Crim, 6 December 2026). Speeds and other rules still follow the preview build, 0.16.0.</li>
     <li>New Game start only, or also a copy of an existing world's progress?</li>
     <li>Should the nightly task only flag "rules behind", or also try copying rule changes itself for a human to check?</li>
   </ul>

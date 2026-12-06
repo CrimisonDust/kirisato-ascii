@@ -1,0 +1,220 @@
+// Turns the game's painted maps into glyph maps, the way Yasu's Autumn Trail
+// glyph demo turns art into characters: each cell takes the painting's colour,
+// a character from a brightness ramp, and a stroke where the painting has an edge.
+//
+//   node tools/sync-maps.mjs [--repo ../catsofkirisato] [--commit origin/codex/map-ea-wip]
+//
+// It only reads the game repo (with `git show`), never writes to it.
+// Output:
+//   data/maps/*.json      the game's own map files, copied as they are
+//   data/glyphs.json      the glyph grid for each map, and where it came from
+//   data/glyphs/<id>.bin  the cells (deflated): colour, character, kind, standing sprite
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+import { decodePng, usedRect, encodePngRgb } from './png.mjs';
+import { NATURE, NATURE_SOURCE } from './art-rules.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) => {
+  if (a.startsWith('--')) acc.push([a.slice(2), all[i + 1] && !all[i + 1].startsWith('--') ? all[i + 1] : true]);
+  return acc;
+}, []));
+const repo = path.resolve(ROOT, args.repo || '../catsofkirisato');
+const commit = args.commit || 'origin/codex/map-ea-wip';
+
+const show = p => execFileSync('git', ['-C', repo, 'show', `${commit}:${p.replace(/^res:\/\//, '')}`], { maxBuffer: 1 << 30 });
+const text = p => show(p).toString('utf8').replace(/^﻿/, '');
+const json = p => JSON.parse(text(p));
+const fullCommit = execFileSync('git', ['-C', repo, 'rev-parse', commit]).toString().trim();
+const version = (text('project.godot').match(/config\/version="([^"]+)"/) || [])[1] || '?';
+const protocol = +((text('scripts/network/session.gd').match(/const PROTOCOL(?:_VERSION)?\s*:?=\s*(\d+)/) || [])[1] || 0);
+
+// Files whose rules the page copies by hand. If one changes, the sync says "rules behind".
+const RULE_FILES = ['scripts/world/clearing.gd', 'scripts/world/projection.gd', 'scripts/world/nature.gd', 'scripts/network/session.gd'];
+const ruleHashes = Object.fromEntries(RULE_FILES.map(f => [f, execFileSync('git', ['-C', repo, 'rev-parse', `${commit}:${f}`]).toString().trim()]));
+
+// One character cell, in game screen pixels. A monospace cell is about twice as tall as wide.
+const CW = 8, CH = 16;
+const CHARSET = '.,:-=+*oxO#@/\\|~ ';
+const RAMP = 12; // the first 12 are the brightness ramp
+const SYM = { slash: 12, back: 13, bar: 14, dash: 3, blank: 16 }; // 16: the blank after the charset
+const KINDS = { void: 0, ground: 1, foliage: 2, water: 3 };
+
+const iso = (x, y) => [x - y, (x + y) / 2];
+const lum = (r, g, b) => (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+function hash(x, y) {
+  let h = (x * 374761393 + y * 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+function inPoly(x, y, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+const index = json('data/maps/index.json');
+const manifest = json('assets/maps/placeholder/props/props_manifest.json');
+const env = json('data/environment_art.json');
+const images = new Map();
+const img = p => { if (!images.has(p)) images.set(p, decodePng(show(p))); return images.get(p); };
+
+fs.mkdirSync(path.join(ROOT, 'data/maps'), { recursive: true });
+fs.mkdirSync(path.join(ROOT, 'data/glyphs'), { recursive: true });
+// The step-2 draft (old art) is replaced by this.
+for (const old of ['data/map.json', 'data/map.bin']) fs.rmSync(path.join(ROOT, old), { force: true });
+
+console.log(`Game ${version} (protocol ${protocol}) at ${fullCommit.slice(0, 7)}`);
+const out = {
+  source: { version, protocol, commit: fullCommit, ref: commit, ruleFiles: ruleHashes, natureFrom: NATURE_SOURCE },
+  cell: [CW, CH], charset: CHARSET, kinds: KINDS, maps: {},
+};
+fs.writeFileSync(path.join(ROOT, 'data/maps/index.json'), text('data/maps/index.json'));
+
+for (const id of index) {
+  const raw = text(`data/maps/${id}.json`);
+  fs.writeFileSync(path.join(ROOT, `data/maps/${id}.json`), raw);
+  const map = JSON.parse(raw);
+  const bg = img(map.image.path);
+  const W = bg.width, H = bg.height, scale = +map.image.scale, [ox, oy] = map.image.origin.map(Number);
+
+  // The picture the game shows: the painting, then sprites standing on it.
+  const col = new Float32Array(W * H * 3);
+  for (let i = 0; i < W * H; i++) { col[i * 3] = bg.data[i * 4]; col[i * 3 + 1] = bg.data[i * 4 + 1]; col[i * 3 + 2] = bg.data[i * 4 + 2]; }
+  const stampAt = new Uint8Array(W * H);
+  const stamps = [];
+
+  // Paint a sprite: t is the image, rect the part used, (x, y) its top-left in map pixels, s its scale.
+  function paint(t, rect, x, y, s, opacity, stamp) {
+    const x0 = Math.max(0, Math.floor(x)), y0 = Math.max(0, Math.floor(y));
+    const x1 = Math.min(W, Math.ceil(x + rect.w * s)), y1 = Math.min(H, Math.ceil(y + rect.h * s));
+    for (let py = y0; py < y1; py++) {
+      for (let px = x0; px < x1; px++) {
+        // Average the source pixels that fall in this map pixel.
+        const sx0 = (px - x) / s, sy0 = (py - y) / s, step = Math.max(1, Math.round(1 / s));
+        let r = 0, g = 0, b = 0, a = 0, n = 0;
+        for (let j = 0; j < step; j++) for (let i = 0; i < step; i++) {
+          const u = Math.floor(rect.x + sx0 + i * (1 / s) / step), v = Math.floor(rect.y + sy0 + j * (1 / s) / step);
+          n++;
+          if (u < rect.x || v < rect.y || u >= rect.x + rect.w || v >= rect.y + rect.h) continue;
+          const o = (v * t.width + u) * 4, al = t.data[o + 3] / 255;
+          r += t.data[o] * al; g += t.data[o + 1] * al; b += t.data[o + 2] * al; a += al;
+        }
+        if (a <= 0) continue;
+        const k = py * W + px, cov = (a / n) * opacity;
+        col[k * 3] = col[k * 3] * (1 - cov) + (r / a) * cov;
+        col[k * 3 + 1] = col[k * 3 + 1] * (1 - cov) + (g / a) * cov;
+        col[k * 3 + 2] = col[k * 3 + 2] * (1 - cov) + (b / a) * cov;
+        if (stamp && cov > 0.5) stampAt[k] = stamp;
+      }
+    }
+  }
+
+  // bootstrap.gd: props the painting doesn't include are sprites from props_manifest.json,
+  // anchored at base_point and scaled by draw_scale (in this map's pixels).
+  const standing = [];
+  for (const p of map.props || []) {
+    if (p.painted !== false || !manifest[p.sprite]) continue;
+    standing.push({ y: p.point[1], id: p.id, draw() {
+      const def = manifest[p.sprite], t = img(`assets/maps/placeholder/${def.file}`);
+      const s = +(p.draw_scale ?? 1);
+      stamps.push({ id: p.id, baseY: oy + p.point[1] * scale });
+      paint(t, { x: 0, y: 0, w: t.width, h: t.height }, p.point[0] - def.base_point[0] * s, p.point[1] - def.base_point[1] * s, s, 1, stamps.length);
+    } });
+  }
+  // environment_art.json decorations that land on this map (nature.gd: cropped, scaled to height, anchored at the foot).
+  const ground = [];
+  for (const d of env.decorations || []) {
+    const [sx, sy] = iso(d.point[0], d.point[1]);
+    const mx = (sx - ox) / scale, my = (sy - oy) / scale;
+    if (mx < 0 || my < 0 || mx >= W || my >= H) continue;
+    const draw = stamp => {
+      const [file, ax, ay] = NATURE[d.art];
+      const t = img(file);
+      if (!t.used) t.used = usedRect(t);
+      const s = d.height / t.used.h / scale;
+      if (stamp) stamps.push({ id: `decor-${d.art}`, baseY: sy });
+      paint(t, t.used, mx + (t.used.x - ax * t.width) * s, my + (t.used.y - ay * t.height) * s, s, d.opacity ?? 1, stamp ? stamps.length : 0);
+    };
+    if (d.ground) ground.push({ y: my, draw: () => draw(false) });
+    else standing.push({ y: my, draw: () => draw(true) });
+  }
+  for (const g of ground.sort((a, b) => a.y - b.y)) g.draw();
+  for (const s of standing.sort((a, b) => a.y - b.y)) s.draw();
+  if (stamps.length > 255) throw new Error(`${id}: too many standing sprites`);
+
+  // Where you can stand (for choosing ground or foliage strokes).
+  const walk = map.walkable || [];
+  const walls = [...(map.blocked || []).map(b => b.polygon), ...(map.gates || []).filter(g => g.open === false).map(g => g.polygon)];
+  const standable = (x, y) => walk.some(p => inPoly(x, y, p)) && !walls.some(p => inPoly(x, y, p));
+
+  // ---------- glyph cells ----------
+  const cols = Math.ceil((W * scale) / CW), rows = Math.ceil((H * scale) / CH), n = cols * rows;
+  const rgb = new Uint8Array(n * 3), chr = new Uint8Array(n), kind = new Uint8Array(n), stamp = new Uint8Array(n);
+  const counts = [0, 0, 0, 0];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c;
+      // This cell's area in map pixels.
+      const ax = (c * CW) / scale, ay = (r * CH) / scale, bw = CW / scale, bh = CH / scale;
+      if (ax >= W || ay >= H) continue;
+      const SX = 4, SY = 6;
+      let R = 0, G = 0, B = 0, cnt = 0, L = 0, Rt = 0, Tp = 0, Bt = 0, sum2 = 0;
+      const votes = new Map();
+      for (let j = 0; j < SY; j++) {
+        for (let k = 0; k < SX; k++) {
+          const px = Math.min(W - 1, Math.floor(ax + ((k + 0.5) / SX) * bw)), py = Math.min(H - 1, Math.floor(ay + ((j + 0.5) / SY) * bh));
+          const o = (py * W + px) * 3, l = lum(col[o], col[o + 1], col[o + 2]);
+          R += col[o]; G += col[o + 1]; B += col[o + 2]; cnt++; sum2 += l * l;
+          if (k < SX / 2) L += l; else Rt += l;
+          if (j < SY / 2) Tp += l; else Bt += l;
+          const s = stampAt[py * W + px];
+          if (s) votes.set(s, (votes.get(s) || 0) + 1);
+        }
+      }
+      R /= cnt; G /= cnt; B /= cnt;
+      const half = cnt / 2;
+      const dx = (Rt - L) / half, dy = (Bt - Tp) / half;
+      const value = lum(R, G, B), grain = hash(c, r);
+      const detail = Math.sqrt(Math.max(0, sum2 / cnt - ((L + Rt) / cnt) ** 2)); // how busy the painting is here
+      const cx = ax + bw / 2, cy = ay + bh / 2;
+      const water = G > R + 45 && B > R + 45 && G + B > 250 && !standable(cx, cy);
+      const k = water ? KINDS.water : standable(cx, cy) ? KINDS.ground : KINDS.foliage;
+      // The Autumn Trail rule: brightness picks from the ramp, with a little grain;
+      // an edge in the painting becomes a stroke along it. Open ground stays calm,
+      // like the clip's paths: plain ground gets dots, textured ground light marks.
+      let sym = Math.floor(Math.min(RAMP - 1, Math.max(0, value * 12.6 + (grain - 0.45) * 2.6)));
+      if (k === KINDS.ground) {
+        sym = detail < 0.045 ? [0, 1, 2, SYM.blank, SYM.blank][Math.floor(grain * 5)]
+          : Math.floor(Math.min(6, Math.max(0, detail * 40 + (grain - 0.5) * 2.5)));
+      }
+      if (Math.abs(dx) + Math.abs(dy) > 0.22) {
+        sym = Math.abs(dx) > Math.abs(dy) * 2.2 ? SYM.bar : Math.abs(dy) > Math.abs(dx) * 2.2 ? SYM.dash : dx * dy > 0 ? SYM.slash : SYM.back;
+      } else if (k === KINDS.foliage && grain > 0.62 && value > 0.21 && G >= R * 0.8) {
+        sym = grain > 0.84 ? SYM.bar : grain > 0.69 ? SYM.slash : SYM.back; // grass and leaves
+      }
+      rgb[i * 3] = Math.round(R); rgb[i * 3 + 1] = Math.round(G); rgb[i * 3 + 2] = Math.round(B);
+      chr[i] = sym; kind[i] = k; counts[k]++;
+      let best = 0, most = cnt / 3;
+      for (const [s, v] of votes) if (v > most) { best = s; most = v; }
+      stamp[i] = best;
+    }
+  }
+  const body = zlib.deflateSync(Buffer.concat([rgb, chr, kind, stamp]), { level: 9 });
+  fs.writeFileSync(path.join(ROOT, `data/glyphs/${id}.bin`), body);
+  out.maps[id] = { cols, rows, stamps };
+  console.log(`  ${id}: ${cols}×${rows} cells, ${stamps.length} standing sprites, ${(body.length / 1024).toFixed(0)} KB` +
+    ` (ground ${counts[1]}, foliage ${counts[2]}, water ${counts[3]})`);
+  if (args.preview) {
+    fs.mkdirSync(path.resolve(args.preview), { recursive: true });
+    fs.writeFileSync(path.resolve(args.preview, `${id}.png`), encodePngRgb(cols, rows, rgb));
+  }
+}
+fs.writeFileSync(path.join(ROOT, 'data/glyphs.json'), JSON.stringify(out, null, 1) + '\n');
+console.log('Wrote data/maps/, data/glyphs.json and data/glyphs/.');

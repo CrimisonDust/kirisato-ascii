@@ -1,0 +1,51 @@
+{
+  "id": "east_wilds",
+  "name": "East Wilds",
+  "image": {
+    "path": "res://assets/maps/placeholder/backgrounds/east_wilds.png",
+    "size": [1671, 941],
+    "scale": 1.6,
+    "space": "screen",
+    "origin": [4400, 0]
+  },
+  "regions": [
+    {"id": "east_wilds", "name": "East Wilds", "polygon": [[120, 330], [1300, 330], [1300, 720], [120, 720]]}
+  ],
+  "walkable": [
+    [[250, 330], [1300, 330], [1300, 720], [250, 720]],
+    [[120, 440], [270, 440], [270, 500], [120, 500]]
+  ],
+  "blocked": [
+    {"id": "water_right", "polygon": [[1450, 0], [1671, 0], [1671, 941], [1450, 941]]},
+    {"id": "forest_n", "polygon": [[0, 0], [1450, 0], [1450, 330], [0, 330]]},
+    {"id": "forest_w", "polygon": [[0, 330], [120, 330], [120, 720], [0, 720]]},
+    {"id": "forest_e", "polygon": [[1300, 330], [1450, 330], [1450, 720], [1300, 720]]},
+    {"id": "forest_s", "polygon": [[0, 720], [1671, 720], [1671, 941], [0, 941]]}
+  ],
+  "gates": [],
+  "props": [
+    {"id": "entry-torii", "kind": "torii", "sprite": "torii_weathered", "point": [175, 500], "collision": {"radius": 0}, "draw_scale": 1.0, "painted": true, "map_id": "east_wilds"},
+    {"id": "fallen-cedar", "kind": "fallen_tree", "sprite": "fallen_tree_blocker", "point": [720, 290], "collision": {"radius": 0}, "draw_scale": 1.0, "painted": true, "map_id": "east_wilds"},
+    {"id": "rock-a", "kind": "rock", "sprite": "", "point": [480, 580], "collision": {"radius": 0}, "draw_scale": 1.0, "painted": true, "map_id": "east_wilds"},
+    {"id": "mushroom-patch", "kind": "bush", "sprite": "", "point": [1060, 610], "collision": {"radius": 0}, "draw_scale": 1.0, "painted": true, "map_id": "east_wilds"},
+    {"id": "cedar-a", "kind": "cedar", "sprite": "tree_cedar_a", "point": [400, 420], "collision": {"radius": 22}, "draw_scale": 1.0, "painted": false, "map_id": "east_wilds"},
+    {"id": "cedar-b", "kind": "cedar", "sprite": "tree_cedar_b", "point": [900, 400], "collision": {"radius": 22}, "draw_scale": 1.0, "painted": false, "map_id": "east_wilds"},
+    {"id": "bamboo-a", "kind": "bamboo", "sprite": "bamboo_a", "point": [1200, 500], "collision": {"radius": 14}, "draw_scale": 1.0, "painted": false, "map_id": "east_wilds"},
+    {"id": "bamboo-b", "kind": "bamboo", "sprite": "bamboo_b", "point": [600, 680], "collision": {"radius": 14}, "draw_scale": 1.0, "painted": false, "map_id": "east_wilds"}
+  ],
+  "spawns": {
+    "west_return": [260, 470]
+  },
+  "exits": [
+    {"id": "west", "polygon": [[120, 450], [150, 450], [150, 520], [120, 520]], "target_map": "shrine_hollow", "target_spawn": "east_return", "gate": ""}
+  ],
+  "sites": [
+    {"id": "east-wilds-wood", "kind": "wood", "amount": 3, "point": [720, 350], "map_id": "east_wilds"},
+    {"id": "east-wilds-stone", "kind": "stone", "amount": 2, "point": [480, 580], "map_id": "east_wilds"},
+    {"id": "east-wilds-herbs", "kind": "herbs", "amount": 3, "point": [1060, 610], "map_id": "east_wilds"}
+  ],
+  "stations": [],
+  "discovery_areas": [
+    {"id": "east_wilds", "polygon": [[120, 330], [1300, 330], [1300, 720], [120, 720]], "journal_area": "east_wilds"}
+  ]
+}

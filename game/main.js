@@ -1,9 +1,11 @@
-// Kirisato ASCII, step 1: the shell.
-// Walking on a blank grid with the game's own speeds, phone and keyboard controls,
-// a Yasu/Crim pick, autosave and save/load as a file.
+// Kirisato ASCII, step 2: the map.
+// Walking the game's painted maps, turned into glyphs, with the game's own
+// speeds, collision and exits; phone and keyboard controls; a Yasu/Crim pick,
+// autosave and save/load as a file.
 (() => {
   const $ = s => document.querySelector(s);
   const R = KA.rules;
+  const W = KA.world;
 
   // ---------- state ----------
   const state = {
@@ -16,104 +18,169 @@
     lastSaved: null,
   };
   let paused = true; // true while the pick screen or the menu is open
+  let loaded = false;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   // ---------- drawing ----------
+  // Everything on the canvas is in device pixels. One character cell covers
+  // 8×16 game pixels; on screen it is cw×ch device pixels, always 1:2, so the
+  // map keeps the painting's proportions.
   const canvas = $('#view');
-  const ctx = canvas.getContext('2d');
-  const view = { w: 0, h: 0, dpr: 1, fs: 15, cw: 9, ch: 18, cols: 0, rows: 0 };
-  const cam = { c: 0, r: 0, ready: false };
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const layer = document.createElement('canvas'); // the still map, redrawn only when the camera moves
+  const lctx = layer.getContext('2d', { alpha: false });
+  const view = { dpr: 1, cw: 8, ch: 16, cols: 0, rows: 0, fs: 13 };
+  const cam = { c: 0, r: 0, map: '', ready: false };
+  let laid = null;      // what the layer holds: { map, c, r, cw }
+  let moving = [];      // animated cells in view: col, row, kind (0 water, 1 leaf), flattened
   let needsDraw = true;
   let lastCell = '';
+  let lastAnim = 0;
 
-  // Game pixels covered by one character column at Normal zoom.
-  const GAME_PX_PER_COL = 12;
+  // Character width at Normal zoom, in CSS pixels. On a computer, Normal shows
+  // the map at the game's own scale (8 CSS px for 8 game px).
+  const baseCell = () => (window.innerWidth < 600 ? 6 : 8);
+  const mono = 'ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace';
 
   function resize() {
     view.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    view.w = window.innerWidth;
-    view.h = window.innerHeight;
-    canvas.width = Math.round(view.w * view.dpr);
-    canvas.height = Math.round(view.h * view.dpr);
-    view.fs = view.w < 600 ? 14 : 16;
-    ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
-    ctx.font = font();
-    view.cw = ctx.measureText('M').width;
-    view.ch = Math.round(view.fs * 1.2);
-    view.cols = Math.ceil(view.w / view.cw);
-    view.rows = Math.ceil(view.h / view.ch);
+    canvas.width = Math.round(window.innerWidth * view.dpr);
+    canvas.height = Math.round(window.innerHeight * view.dpr);
+    view.cw = Math.max(3, Math.round(baseCell() * state.zoom * view.dpr));
+    view.ch = view.cw * 2;
+    view.fs = Math.round(view.cw / 0.6);
+    view.cols = Math.ceil(canvas.width / view.cw);
+    view.rows = Math.ceil(canvas.height / view.ch);
+    layer.width = view.cols * view.cw;
+    layer.height = view.rows * view.ch;
+    for (const c of [ctx, lctx]) {
+      c.font = `600 ${view.fs}px ${mono}`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+    }
     cam.ready = false;
+    laid = null;
     needsDraw = true;
   }
-  const font = (weight = 400) => `${weight} ${view.fs}px ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace`;
 
-  // Where the player stands, in whole character cells.
+  const currentMap = () => W.maps[W.mapAt(state.player.x, state.player.y)] || W.maps.shrine_hollow;
+
+  // Where the player stands, in whole character cells of the current map.
   function playerCell() {
     const [sx, sy] = KA.iso.toScreen(state.player.x, state.player.y);
-    const gx = GAME_PX_PER_COL / state.zoom;
-    const gy = gx * (view.ch / view.cw);
-    return [Math.floor(sx / gx), Math.floor(sy / gy)];
+    return W.cellOf(currentMap().id, sx, sy);
   }
 
   // Glyph Tank camera: hold still while the player is near the middle, and move
   // a whole character at a time only when the player heads for the edge.
+  // Like the game's camera, it stops at the map's edge.
   function updateCamera(pc, pr) {
-    if (!cam.ready) {
+    const row = currentMap(), cells = row.cells;
+    const before = cam.c + ',' + cam.r + ',' + cam.map;
+    if (!cam.ready || cam.map !== row.id) {
       cam.c = pc - Math.floor(view.cols / 2);
       cam.r = pr - Math.floor(view.rows / 2);
+      cam.map = row.id;
       cam.ready = true;
-      return true;
+    } else {
+      const mx = Math.floor(view.cols * 0.3), my = Math.floor(view.rows * 0.3);
+      const lc = pc - cam.c, lr = pr - cam.r;
+      if (lc < mx) cam.c = pc - mx;
+      if (lc > view.cols - 1 - mx) cam.c = pc - (view.cols - 1 - mx);
+      if (lr < my) cam.r = pr - my;
+      if (lr > view.rows - 1 - my) cam.r = pr - (view.rows - 1 - my);
     }
-    const mx = Math.floor(view.cols * 0.3), my = Math.floor(view.rows * 0.3);
-    let moved = false;
-    const lc = pc - cam.c, lr = pr - cam.r;
-    if (lc < mx) { cam.c = pc - mx; moved = true; }
-    if (lc > view.cols - 1 - mx) { cam.c = pc - (view.cols - 1 - mx); moved = true; }
-    if (lr < my) { cam.r = pr - my; moved = true; }
-    if (lr > view.rows - 1 - my) { cam.r = pr - (view.rows - 1 - my); moved = true; }
-    return moved;
+    const clamp = (v, size, span) => size <= span ? Math.floor((size - span) / 2) : Math.max(0, Math.min(size - span, v));
+    cam.c = clamp(cam.c, cells.cols, view.cols);
+    cam.r = clamp(cam.r, cells.rows, view.rows);
+    return before !== cam.c + ',' + cam.r + ',' + cam.map;
   }
 
-  // Repeatable noise, so the same ground cell always shows the same mark.
-  function hash(x, y) {
-    let h = (x * 374761393 + y * 668265263) | 0;
-    h = (h ^ (h >>> 13)) * 1274126177;
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  // Paints view cells [c0, c1) × [r0, r1) onto the layer.
+  function paintCells(c0, c1, r0, r1) {
+    const row = currentMap(), cw = view.cw, ch = view.ch;
+    lctx.fillStyle = '#0b100e';
+    lctx.fillRect(c0 * cw, r0 * ch, (c1 - c0) * cw, (r1 - r0) * ch);
+    for (let r = r0; r < r1; r++) {
+      for (let c = c0; c < c1; c++) W.drawCell(lctx, row, cam.c + c, cam.r + r, c * cw, r * ch, cw, ch);
+    }
   }
 
-  function draw() {
-    ctx.fillStyle = '#0b100e';
-    ctx.fillRect(0, 0, view.w, view.h);
-    ctx.font = font();
-    ctx.textBaseline = 'top';
-
-    // The blank grid: sparse marks fixed to the ground, so walking shows.
+  // Brings the layer up to date with the camera. When the camera moved a little,
+  // the old picture slides over and only the new edge is painted.
+  function paintLayer() {
+    const row = currentMap();
+    if (laid && laid.map === row.id && laid.cw === view.cw) {
+      const dc = cam.c - laid.c, dr = cam.r - laid.r;
+      if (!dc && !dr) return false;
+      if (Math.abs(dc) < view.cols / 2 && Math.abs(dr) < view.rows / 2) {
+        lctx.drawImage(layer, -dc * view.cw, -dr * view.ch);
+        if (dc > 0) paintCells(view.cols - dc, view.cols, 0, view.rows);
+        if (dc < 0) paintCells(0, -dc, 0, view.rows);
+        if (dr > 0) paintCells(0, view.cols, view.rows - dr, view.rows);
+        if (dr < 0) paintCells(0, view.cols, 0, -dr);
+      } else paintCells(0, view.cols, 0, view.rows);
+    } else paintCells(0, view.cols, 0, view.rows);
+    laid = { map: row.id, c: cam.c, r: cam.r, cw: view.cw };
+    // The cells that move: water ripples, and leaves and grass the gust passes over.
+    moving = [];
     for (let r = 0; r < view.rows; r++) {
-      const wr = cam.r + r;
       for (let c = 0; c < view.cols; c++) {
-        const wc = cam.c + c;
-        const h = hash(wc, wr);
-        let ch = null;
-        if (h < 0.045) ch = '.';
-        else if (h < 0.06) ch = ',';
-        else if (h < 0.066) ch = "'";
-        else if ((wc % 12 === 0) && (wr % 6 === 0)) ch = '+';
-        if (!ch) continue;
-        ctx.fillStyle = ch === '+' ? '#2c4434' : (h < 0.02 ? '#4f8559' : '#36593f');
-        ctx.fillText(ch, c * view.cw, r * view.ch);
+        const m = W.motionOf(row, cam.c + c, cam.r + r);
+        if (m) moving.push(c, r, m === 'water' ? 0 : 1);
+      }
+    }
+    return true;
+  }
+
+  function draw(t) {
+    const row = currentMap(), cw = view.cw, ch = view.ch;
+    paintLayer();
+    ctx.drawImage(layer, 0, 0);
+
+    if (!reducedMotion.matches) {
+      // Water: ripples drift along, with a glint on the crest. Leaves and grass:
+      // a slow gust rolls across, leaning and lighting what it passes.
+      const s = t / 1000;
+      for (let i = 0; i < moving.length; i += 3) {
+        const c = moving[i], r = moving[i + 1], mc = cam.c + c, mr = cam.r + r;
+        if (moving[i + 2] === 0) {
+          W.drawCell(ctx, row, mc, mr, c * cw, r * ch, cw, ch, 0,
+            Math.sin(mc * 0.55 + mr * 0.8 - s * 2.6) * 0.8 + Math.sin(mc * 0.17 - mr * 0.3 - s * 1.1) * 0.35);
+        } else {
+          const g = Math.sin(mc * 0.07 + mr * 0.05 - s * 1.7) * Math.sin(mc * 0.019 - mr * 0.011 - s * 0.45);
+          if (g > 0.5) W.drawCell(ctx, row, mc, mr, c * cw, r * ch, cw, ch, (g - 0.5) * 2);
+        }
       }
     }
 
-    // The player, with a name tag floating above, like the clip.
+    // The player, with a name tag floating above, like the clip. Behind a tree
+    // or a lantern the @ shows through faintly, as the game hides you behind them.
     const [pc, pr] = playerCell();
-    const x = (pc - cam.c) * view.cw, y = (pr - cam.r) * view.ch;
-    ctx.font = font(700);
+    const x = (pc - cam.c) * cw, y = (pr - cam.r) * ch;
+    const [, sy] = KA.iso.toScreen(state.player.x, state.player.y);
+    const hidden = W.inFront(row, pc, pr, sy);
+    // A gold cell with a dark @, so you can find yourself among the glyphs on a phone.
+    ctx.font = `800 ${view.fs}px ${mono}`;
+    ctx.globalAlpha = hidden ? 0.4 : 1;
     ctx.fillStyle = '#ffd56a';
-    ctx.fillText('@', x, y);
-    ctx.font = `600 ${Math.round(view.fs * 0.75)}px ${'system-ui, sans-serif'}`;
-    ctx.textAlign = 'center';
+    ctx.fillRect(x, y, cw, ch);
+    ctx.fillStyle = '#1a1208';
+    ctx.fillText('@', x + cw / 2, y + ch / 2);
+    ctx.globalAlpha = 1;
+    ctx.font = `600 ${Math.round(Math.max(11 * view.dpr, view.fs * 0.85))}px system-ui, sans-serif`;
+    ctx.lineWidth = 3 * view.dpr;
+    ctx.strokeStyle = 'rgba(8,10,8,0.85)';
+    ctx.strokeText(state.profile || '', x + cw / 2, y - ch * 0.55);
     ctx.fillStyle = '#f4ecdc';
-    ctx.fillText(state.profile || '', x + view.cw / 2, y - view.ch * 0.9);
-    ctx.textAlign = 'left';
+    ctx.fillText(state.profile || '', x + cw / 2, y - ch * 0.55);
+    ctx.font = `600 ${view.fs}px ${mono}`;
+  }
+
+  let shownPlace = '';
+  function showPlace() {
+    const place = W.regionName(state.player.x, state.player.y) || currentMap().name;
+    if (place !== shownPlace) { $('#where').textContent = place; shownPlace = place; }
   }
 
   // ---------- input ----------
@@ -136,7 +203,8 @@
     if (paused) return;
     if (KEYMAP[e.code]) { keys.add(KEYMAP[e.code]); tapped.add(KEYMAP[e.code]); e.preventDefault(); }
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.add('jog');
-    if (e.code === 'KeyE' && !e.repeat) use();
+    // preventDefault keeps Firefox's quick find from opening on E.
+    if (e.code === 'KeyE') { e.preventDefault(); if (!e.repeat) use(); }
     hideKeyHintSoon();
   });
   addEventListener('keyup', e => {
@@ -200,7 +268,7 @@
 
   // ---------- simulation ----------
   // The same movement as the game's host: input turned onto the ground,
-  // velocity eased toward it by 1100 per second.
+  // velocity eased toward it by 1100 per second, then the map's collision.
   function step(dt) {
     const [ix, iy] = inputVector();
     const [px, py] = KA.iso.toPlane(ix, iy);
@@ -209,12 +277,25 @@
     const p = state.player;
     [p.vx, p.vy] = KA.moveToward(p.vx, p.vy, px * speed, py * speed, R.accel * dt);
     if (p.vx || p.vy) {
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      state.dirty = true;
+      const [nx, ny] = W.move(p.x, p.y, p.vx * dt, p.vy * dt);
+      if (nx !== p.x || ny !== p.y) state.dirty = true;
+      p.x = nx; p.y = ny;
+      takeExit();
     }
     state.playSeconds += dt;
     tapped.clear();
+  }
+
+  // session.gd _handle_exit: standing in an exit carries you to its spawn on the next map.
+  function takeExit() {
+    const p = state.player, exit = W.exitAt(p.x, p.y);
+    if (!exit) return;
+    const to = W.spawn(exit.targetMap, exit.targetSpawn);
+    if (!to) return;
+    p.x = to[0]; p.y = to[1]; p.vx = p.vy = 0;
+    cam.ready = false;
+    state.dirty = true;
+    toast(W.maps[exit.targetMap].name);
   }
 
   // Fixed 60 steps a second, so speed stays right on slow or busy screens.
@@ -224,16 +305,18 @@
     behind = Math.min(0.25, behind + (now - last) / 1000);
     last = now;
     while (behind >= STEP) {
-      if (!paused && state.profile) step(STEP);
+      if (!paused && state.profile && loaded) step(STEP);
       behind -= STEP;
     }
-    {
+    if (loaded && state.profile) {
       const [pc, pr] = playerCell();
       const key = pc + ',' + pr;
       if (updateCamera(pc, pr) || key !== lastCell) needsDraw = true;
       lastCell = key;
+      // Water and wind move about 20 times a second.
+      if (!reducedMotion.matches && now - lastAnim > 50) needsDraw = true;
+      if (needsDraw) { draw(now); needsDraw = false; lastAnim = now; showPlace(); }
     }
-    if (needsDraw) { draw(); needsDraw = false; }
     requestAnimationFrame(frame);
   }
 
@@ -258,6 +341,16 @@
       : '';
   }
 
+  function toArrival() {
+    const [mapId, key] = R.arrival[state.profile] || R.arrival.Yasu;
+    const at = W.spawn(mapId, key);
+    state.player.x = at[0];
+    state.player.y = at[1];
+    state.player.vx = state.player.vy = 0;
+  }
+
+  // A saved spot you can't stand on (an older save, or a map that changed)
+  // moves you to the arrival path instead. Returns true when it did.
   function applySave(save) {
     state.player.x = save.player.x;
     state.player.y = save.player.y;
@@ -265,13 +358,14 @@
     state.playSeconds = save.playSeconds || 0;
     cam.ready = false;
     needsDraw = true;
+    if (W.canStand(state.player.x, state.player.y)) return false;
+    toArrival();
+    state.dirty = true;
+    return true;
   }
 
   function startFresh() {
-    const spawn = R.spawns[state.profile === 'Crim' ? 1 : 0];
-    state.player.x = spawn[0];
-    state.player.y = spawn[1];
-    state.player.vx = state.player.vy = 0;
+    toArrival();
     state.playSeconds = 0;
     state.dirty = true;
     cam.ready = false;
@@ -291,11 +385,12 @@
     if (!result.ok) { toast(result.why); return; }
     const save = result.save;
     if (save.profile !== state.profile) { autosave(); setProfile(save.profile); }
-    applySave(save);
+    const moved = applySave(save);
     state.dirty = true;
     autosave();
     const when = new Date(save.savedAt);
-    toast(`Loaded ${save.profile}'s save${isNaN(when) ? '' : ' from ' + when.toLocaleDateString()}.`);
+    toast(`Loaded ${save.profile}'s save${isNaN(when) ? '' : ' from ' + when.toLocaleDateString()}.` +
+      (moved ? ' That spot is off the map now, so you start at the arrival path.' : ''));
     closeMenu();
   });
 
@@ -324,12 +419,16 @@
     try { localStorage.setItem('kirisato-ascii:lastProfile', profile); } catch (e) { /* fine */ }
   }
 
-  function choose(profile) {
+  async function choose(profile) {
+    if (!loaded) {
+      $('#pickNote').textContent = 'Loading the map…';
+      try { await W.load(); } catch (err) { return; }
+    }
     setProfile(profile);
     const save = KA.save.read(profile);
     if (save && !save.broken) {
-      applySave(save);
-      toast(`Welcome back, ${profile}.`);
+      const moved = applySave(save);
+      toast(moved ? `Welcome back, ${profile}. The map has changed, so you start at the arrival path.` : `Welcome back, ${profile}.`);
     } else {
       startFresh();
       if (save && save.broken) toast("Your last save couldn't be read, so this is a fresh start. The old one is kept in this browser.");
@@ -366,8 +465,7 @@
     state.zoom = z;
     document.querySelectorAll('[data-zoom]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.zoom === z)));
     try { localStorage.setItem('kirisato-ascii:zoom', String(z)); } catch (e) { /* fine */ }
-    cam.ready = false;
-    needsDraw = true;
+    resize();
   }
   document.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => setZoom(+b.dataset.zoom)));
 
@@ -397,17 +495,25 @@
   $('#previewVersion').textContent = `${R.source.version} (protocol ${R.source.protocol})`;
   let savedZoom = 1;
   try { savedZoom = +localStorage.getItem('kirisato-ascii:zoom') || 1; } catch (e) { /* fine */ }
-  setZoom([0.75, 1, 1.5].includes(savedZoom) ? savedZoom : 1);
   addEventListener('resize', resize);
-  resize();
+  setZoom([0.75, 1, 1.5].includes(savedZoom) ? savedZoom : 1);
   showPick();
   try {
     const lastProfile = localStorage.getItem('kirisato-ascii:lastProfile');
     const b = lastProfile && document.querySelector(`#pick [data-profile="${lastProfile}"]`);
     if (b) b.focus();
   } catch (e) { /* fine */ }
+  W.load().then(g => {
+    loaded = true;
+    $('#pickNote').textContent = '';
+    const s = g.source;
+    $('#mapVersion').textContent = `${s.version} work in progress (${s.commit.slice(0, 7)})`;
+  }).catch(err => {
+    $('#pickNote').textContent = "The map couldn't load. Check your connection and reload the page.";
+    console.error(err);
+  });
   requestAnimationFrame(frame);
 
   // A small window for testing in the browser console.
-  KA.debug = { state, cam, view, step, keys };
+  KA.debug = { state, cam, view, step, keys, draw: () => { needsDraw = true; } };
 })();

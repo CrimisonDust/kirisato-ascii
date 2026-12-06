@@ -77,3 +77,8 @@ body.touch .touchonly { display: block; }
 #pick .foot { font-size: 13px; }
 
 [hidden] { display: none !important; }
+
+/* Step 2 */
+#pickNote:empty { display: none; }
+#pickNote { color: #ffd56a; }
+@media (max-width: 600px) { #status .step { display: none; } }
