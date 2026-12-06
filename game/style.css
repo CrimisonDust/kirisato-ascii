@@ -417,6 +417,28 @@ body.touch #station { bottom: calc(120px + env(safe-area-inset-bottom)); }
 .st-unlocks p { margin: 6px 0 0; color: var(--moss); font-weight: 700; font-size: 13.5px; }
 .st-unlocks p.hint { font-weight: 400; color: var(--ink-soft); }
 #station .row { margin-top: 8px; }
+.st-dev { margin: 8px 0 12px; padding: 8px 12px 10px; border: 1px dashed #9c7a40; border-radius: 8px; }
+#station .st-dev h3 { margin: 0 0 6px; font-size: 14px; color: var(--ink-soft); }
+.st-dev p { margin: 6px 0 0; font-size: 12px; color: var(--ink-soft); }
+
+/* The ~ console, after the game's web/console.css. */
+#console { position: fixed; z-index: 13; left: 50%; top: calc(56px + env(safe-area-inset-top)); transform: translateX(-50%); width: min(420px, calc(100vw - 24px));
+  padding: 9px 11px; border: 2px solid #bd944b; border-radius: 8px; background: #182d47f5; color: #f9e7c8; box-shadow: 0 3px 18px #07162888; font-size: 14px; touch-action: pan-y; }
+#console header, #conForm { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+#console h2 { font: 700 16px var(--display); margin: 0; }
+#console form { margin: 6px 0 0; }
+#console button { font-size: 13px; padding: 5px 10px; color: #fff2d0; background: #24405f; border: 1px solid #a38652; border-radius: 4px; }
+#conInput { flex: 1; min-width: 0; padding: 5px 7px; border: 1px solid #a38652; border-radius: 4px; background: #102037; color: #fff2d0; font: 14px var(--mono); }
+body.touch #conInput { font-size: 16px; } /* smaller, and an iPhone zooms in to it */
+#conMore { margin-top: 7px; }
+#conOptions { margin-top: 5px; max-height: min(300px, 40vh); overflow: auto; overscroll-behavior: contain; border: 1px solid #a38652; border-radius: 4px; background: #102037; }
+#console #conOptions button { display: flex; flex-wrap: wrap; gap: 2px 12px; justify-content: space-between; width: 100%; padding: 7px 9px; border: 0; border-radius: 0; background: none; text-align: left; }
+#conOptions b { font: 14px var(--mono); }
+#conOptions span { color: #c2cddb; }
+#console button:hover { background: #35577d; }
+#conLines { max-height: 9em; overflow: auto; overscroll-behavior: contain; }
+#conLines p { margin: 5px 0 0; overflow-wrap: anywhere; }
+#conLines .sent { color: #c2cddb; font: 13px var(--mono); }
 
 /* ---------- Step 7: the card's meeting and bond, the journal, the Action Log ---------- */
 .hearts { display: inline-flex; gap: 3px; }

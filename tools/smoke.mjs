@@ -30,6 +30,17 @@ const PLAY = `(async () => {
   await until('a world from scratch', () => $('#title').hidden && KA.cats.state.wild.length > 0);
   const bag = Object.values(KA.gather.state.bag).concat(Object.values(KA.gather.state.shared));
   if (KA.cats.list.length || bag.some(n => n) || KA.stations.shrineLevel() || KA.cats.state.wild.map(c => c.name).join() !== 'Mugi' || !$('#btnBuild').hidden) throw new Error('a world from scratch does not start like the test server');
+  // The ~ console: rations and repairs, as in the taming build.
+  const key = (el, k, code) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, code, bubbles: true, cancelable: true }));
+  const say = text => { $('#conInput').value = text; $('#conForm').requestSubmit(); return $('#conLines').lastElementChild.textContent; };
+  key(document.body, '~', 'Backquote');
+  if ($('#console').hidden) throw new Error('~ does not open the console');
+  if (say('/RATIONS 5') !== 'Added 5 Rations to your bag.' || KA.gather.state.bag.rations !== 5) throw new Error('the console does not add rations');
+  if (!['rations 0', 'rations 1000', 'rations x', 'rations -1'].every(t => say(t) === 'Choose an amount from 1 to 999.') || KA.gather.state.bag.rations !== 5) throw new Error('the console takes a bad amount');
+  if (say('repair wood_pile') !== 'Wood pile repaired.' || KA.stations.level('wood_pile') !== 1 || say('repair woodpile') !== 'Wood pile is already repaired.') throw new Error('the console does not repair a station');
+  if (!say('repair').startsWith('Choose a station') || !say('toString').startsWith('Unknown command')) throw new Error('the console takes an unknown line');
+  key($('#conInput'), 'Escape', 'Escape');
+  if (!$('#console').hidden || !$('#menu').hidden) throw new Error('Escape does not just close the console');
   KA.debug.autosave(); KA.debug.showTitle(); await wait(300);
   $('#btnNew').click(); await wait(300);
   $('[name="wKind"][value="test"]').click();

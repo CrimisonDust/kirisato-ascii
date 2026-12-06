@@ -2,6 +2,12 @@
 
 Newest first.
 
+## The ~ console (2026-12-06)
+
+- **Press ` (or ~) to open it.** `rations 20` puts rations in your bag (1 to 999), and `repair fireplace` fixes a broken station for free. Options lists every command, and `help` explains them. On a phone, open it from Developer view in the menu.
+- **Each station's panel has "Repair this station"** under Dev controls.
+- Both follow the game's 0.17 taming build, with its rules and words, and show in the Action Log. The :8444 test server doesn't have them yet.
+
 ## Keys no longer open the browser's search (2026-12-06)
 
 - Pressing ` (or any other letter or symbol key) in the game doesn't open Firefox's quick search any more. Typing in text boxes and Ctrl+F still work.

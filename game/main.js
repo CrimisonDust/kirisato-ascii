@@ -773,6 +773,13 @@
   // alone (` for one). Only text boxes and lists need those keys; browser
   // shortcuts and Space on a button still work.
   const TYPING = 'textarea, select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"])';
+  // The ~ console comes first, so its keys never reach the game.
+  const changed = () => { state.dirty = true; needsDraw = true; fillStation(); if (state.bag) fillBag(); if (state.card) fillCard(); };
+  KA.console.init({
+    typing: TYPING, changed,
+    canOpen: () => playing && loaded && $('#menu').hidden && $('#title').hidden,
+    opening: () => { keys.clear(); tapped.clear(); },
+  });
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.key === ' ') return;
     if (e.key.length !== 1 && e.key !== 'Dead') return;
@@ -1491,7 +1498,7 @@
     keys.clear(); tapped.clear();
   }
   function showTitle() {
-    if (playing) { autosave(); playing = false; closeCard(); closeBag(); closeStation(); closeJournal(); KA.logView.toggle(false); }
+    if (playing) { autosave(); playing = false; closeCard(); closeBag(); closeStation(); closeJournal(); KA.logView.toggle(false); KA.console.clear(); }
     showHint();
     closeMenu();
     showScreen('#title');
@@ -1663,6 +1670,7 @@
     if (!playing) return;
     syncMenu();
     closeBuild();
+    KA.console.toggle(false);
     $('#menu').hidden = false;
     $('#btnMenu').setAttribute('aria-expanded', 'true');
     paused = true;
@@ -1732,6 +1740,7 @@
   $('#devBuild').addEventListener('change', e => { B.state.anytime = e.target.checked; });
   $('#devNap').addEventListener('click', () => { C.napNow(); toast('Every awake cat heads for a nap spot.'); });
   $('#devWake').addEventListener('click', () => { C.wakeAll(); toast('Every napping cat wakes gently.'); });
+  $('#devConsole').addEventListener('click', () => { closeMenu(); KA.console.toggle(true); });
   $('#devFill').addEventListener('click', () => { G.fill(10); state.dirty = true; if (state.bag) fillBag(); toast('Added 10 of each item to your bag.'); });
   $('#devRepair').addEventListener('click', () => { ST.repairAll(); state.dirty = true; needsDraw = true; if (state.station) fillStation(); toast('Every station and the shrine are at level 1.'); });
   $('#devBreak').addEventListener('click', () => { ST.breakAll(); state.dirty = true; needsDraw = true; if (state.station) fillStation(); toast('Every station and the shrine are broken again.'); });
@@ -1806,6 +1815,10 @@
     if (!state.station) return;
     const v = ST.panel(state.station.kind, state.station.id, G.state.bag, G.state.shared, C.list), ui = v.ui;
     let html = '';
+    if (v.kind === 'station') {
+      const dev = KA.console.stationView(v.id);
+      html += `<section class="st-dev"><h3>${esc(dev.title)}</h3>${btn(dev.label, 'dev', dev.available, dev.reason)}${dev.reason ? `<p>${esc(dev.reason)}</p>` : ''}</section>`;
+    }
     if (v.stations) html += `<div class="st-list">${v.stations.map(r => `<p class="${r.ready ? 'ready' : ''}">${esc(r.label)} · ${esc(ui.level_label.replace('%d', r.level))}${r.ready ? ' ✓' : ''}</p>`).join('')}</div>`;
     if (v.assigned && v.assigned.length) html += `<p class="st-assigned"><span>${esc(ui.assigned_label)}:</span> ${v.assigned.map(n => `<span class="chip">${esc(n)}</span>`).join(' ')}</p>`;
     if (v.cost.length || v.cook) {
@@ -1848,6 +1861,7 @@
     if (!b || b.disabled || !state.station) return;
     const [act, a, c, d] = b.dataset.act.split(':'), { kind, id } = state.station;
     const bag = G.state.bag, stock = source === 'bag' ? bag : G.state.shared;
+    if (act === 'dev') { const res = KA.console.run(KA.console.stationView(id).line); stationNote = ''; toast(res.message); changed(); return; }
     let msg = '';
     const label = ST.panel(kind, id, bag, G.state.shared, C.list).label, from = source === 'bag' ? 'bag' : 'shared storage';
     const before = { bag: { ...bag }, shared: { ...G.state.shared } };

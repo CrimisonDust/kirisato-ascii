@@ -349,6 +349,15 @@ KA.stations = (() => {
     return Object.keys(data.cache).length === ids.length && ids.every(id => validAmount(data.cache[id]));
   }
 
+  // stations.gd repair, from the 0.17 taming build: the ~ console fixes a broken station for free.
+  function repair(type) {
+    if (working(type)) return { ok: false, reason: 'working' };
+    const g = gate('station', type);
+    if (!g.ok) return g;
+    Object.assign(station(regionForType(type), type), { level: 1, progress: {} });
+    return { ok: true, reason: '', level: 1 };
+  }
+
   // Developer view only: every station and the shrine as far as they go now, or back to broken.
   function repairAll() {
     const top = maxEnabled();
@@ -359,7 +368,7 @@ KA.stations = (() => {
 
   return {
     load, start, restore, save, check, panel, target, inRange, contribute, cook, transfer, collect, markers,
-    jobStationReady, typeForJob, level, shrineLevel, wildCatsUnlocked, unlockLevel, hearthLit, cacheTotal, repairAll, breakAll, reasonText,
+    jobStationReady, typeForJob, level, shrineLevel, wildCatsUnlocked, unlockLevel, hearthLit, cacheTotal, repair, requiredTypes, repairAll, breakAll, reasonText,
     position: type => position(regionForType(type), type), def,
     get data() { return D; }, state: S,
   };
