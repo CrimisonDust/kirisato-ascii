@@ -10,6 +10,7 @@
 //   data/glyphs.json      the glyph grid for each map, and where it came from
 //   data/glyphs/<id>.bin  the cells (deflated): colour, character, kind, standing sprite
 //   data/glyphs/title.bin the title painting, as glyphs
+//   data/glyphs/portrait-mugi.bin  Mugi's portrait, as colours (needs ffmpeg)
 //   data/game/*.json      the game's cat, item and gathering data (cats, rhythm, nap spots, items, bag…), copied as it is
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -330,6 +331,47 @@ for (const id of index) {
   out.journalMap = { cols, rows, size: [W, H], scale: 0.5 };
   console.log(`  journal map: ${cols}×${rows} cells, ${(body.length / 1024).toFixed(0)} KB`);
   if (args.preview) fs.writeFileSync(path.resolve(args.preview, 'journal-map.png'), encodePngRgb(cols, rows, rgb));
+}
+
+// ---------- Mugi's portrait ----------
+// The portrait on the game's cat overlay (data/portrait_rigs.json), eyes open and
+// shut, as a small grid of colours; game/portrait.js picks the characters. It's a
+// webp, which Node can't read, so ffmpeg does; without ffmpeg the last one is kept.
+{
+  const rig = json('data/portrait_rigs.json').rigs.p001, W = rig.width, H = rig.height, COLS = 60, ROWS = Math.round(COLS * H / W / 1.45);
+  const file = path.join(ROOT, 'data/glyphs/portrait-mugi.bin');
+  let open = null;
+  try { open = execFileSync('ffmpeg', ['-v', 'error', '-i', 'pipe:0', '-f', 'rawvideo', '-pix_fmt', 'rgba', 'pipe:1'], { input: show('web/' + rig.sources.idle), maxBuffer: 1 << 30 }); }
+  catch (e) { console.log('  portrait: kept as it was (ffmpeg is needed to read it)'); }
+  if (open && open.length !== W * H * 4) throw new Error('portrait: unexpected size');
+  if (open) {
+    const shut = Buffer.from(open);
+    for (const fix of rig.closed_eye_repairs) {
+      const lid = decodePng(show('web/' + fix.file)), [x0, y0, w, h] = fix.region;
+      for (let y = 0; y < Math.min(h, lid.height); y++) for (let x = 0; x < Math.min(w, lid.width); x++) {
+        const a = (y * lid.width + x) * 4, b = ((y0 + y) * W + x0 + x) * 4, k = lid.data[a + 3] / 255;
+        for (let i = 0; i < 3; i++) shut[b + i] = lid.data[a + i] * k + shut[b + i] * (1 - k);
+      }
+    }
+    const body = Buffer.alloc(COLS * ROWS * 4 * 2);
+    [open, shut].forEach((src, f) => {
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        let R = 0, G = 0, B = 0, A = 0, cover = 0, n = 0;
+        for (let y = Math.floor(r * H / ROWS); y < Math.floor((r + 1) * H / ROWS); y++) for (let x = Math.floor(c * W / COLS); x < Math.floor((c + 1) * W / COLS); x++) {
+          // Round the eyes the dark lines count for more, so lids and pupils survive the shrinking.
+          const o = (y * W + x) * 4, eye = rig.eye_regions.some(([x0, y0, x1, y1]) => x >= x0 && x < x1 && y >= y0 && y < y1);
+          const a = src[o + 3] * (eye ? 1 + 8 * (1 - lum(src[o], src[o + 1], src[o + 2])) ** 3 : 1);
+          R += src[o] * a; G += src[o + 1] * a; B += src[o + 2] * a; A += a; cover += src[o + 3]; n++;
+        }
+        const o = (f * ROWS * COLS + r * COLS + c) * 4;
+        if (A) { body[o] = R / A; body[o + 1] = G / A; body[o + 2] = B / A; }
+        body[o + 3] = cover / n;
+      }
+    });
+    fs.writeFileSync(file, body);
+    console.log(`  portrait: ${COLS}×${ROWS} cells, ${(body.length / 1024).toFixed(0)} KB`);
+  }
+  if (fs.existsSync(file)) out.portraitMugi = { cols: COLS, rows: ROWS };
 }
 
 // ---------- the cats' data ----------

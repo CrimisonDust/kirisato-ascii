@@ -191,6 +191,11 @@ KA.fig = (() => {
         ? { g: '-', L: 0.2, fg: [58, 36, 24], bg: cells[j * W + i].bg }
         : { g: 'o', L: 1, fg: eye.col || [40, 28, 20], bg: [24, 16, 10] };
     }
+    return finish(cells, W, H);
+  }
+
+  // Outlines and the dark rim, for a finished grid of cells.
+  function finish(cells, W, H) {
     // Outline characters on the silhouette, by which side is open (ASCII-art edges).
     const solid = cells.map(Boolean);
     const open = (x, y) => (x < 0 || x >= W || y < 0 || y >= H || !solid[y * W + x] ? 1 : 0);
@@ -224,11 +229,11 @@ KA.fig = (() => {
   // backing behind the figure (a terminal's black, so it reads over the map),
   // then each cell's character in its colour. Dark fur is lifted enough to show.
   const INK = [14, 11, 9];
-  function paintCanvas(art, pxW, pxH, font) {
+  function paintCanvas(art, pxW, pxH, font, back = 0.34, tall = 0.95) {
     const cv = document.createElement('canvas');
     cv.width = Math.max(1, Math.round(pxW)); cv.height = Math.max(1, Math.round(pxH));
     const g = cv.getContext('2d'), cw = cv.width / art.w, ch = cv.height / art.h;
-    const fs = Math.min(ch * 0.95, cw / 0.56);
+    const fs = Math.min(ch * tall, cw / 0.56);
     g.font = `800 ${Math.max(3, Math.round(fs))}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     const css = ([r, gg, b], a) => (a == null ? `rgb(${r | 0},${gg | 0},${b | 0})` : `rgba(${r | 0},${gg | 0},${b | 0},${a})`);
     const lift = c => { const y = lum(c); return y >= 0.42 ? c : mix(c, [176, 168, 160], (0.42 - y) / 0.42 * 0.75); };
@@ -236,7 +241,7 @@ KA.fig = (() => {
       const cell = art.cells[j * art.w + i];
       if (!cell) continue;
       const x = Math.floor(i * cw), y = Math.floor(j * ch), w = Math.floor((i + 1) * cw) - x, h = Math.floor((j + 1) * ch) - y;
-      g.fillStyle = cell.fg ? css(mix(INK, cell.fg, 0.34), 0.9) : css(INK, cell.a * 0.7);
+      g.fillStyle = cell.fg ? css(mix(INK, cell.fg, back), 0.9) : css(INK, cell.a * 0.7);
       g.fillRect(x, y, w, h);
       if (!cell.fg) continue;
       g.fillStyle = css(cell.edge ? mix(lift(cell.fg), [255, 244, 220], 0.15) : lift(cell.fg));
@@ -245,5 +250,5 @@ KA.fig = (() => {
     return cv;
   }
 
-  return { clamp, KZ, project, ellipsoid, capsule, chain, shape, hex, mix, shade, lum, rand, patch, render, paintCanvas };
+  return { clamp, KZ, project, ellipsoid, capsule, chain, shape, hex, mix, shade, lum, rand, patch, scene, glyphFor, finish, render, paintCanvas };
 })();

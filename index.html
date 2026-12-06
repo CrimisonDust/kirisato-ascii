@@ -39,17 +39,68 @@
   <button id="btnMenu" aria-label="Menu" aria-expanded="false">☰</button>
 </div>
 
-<!-- A cat's card: what the game's overlay shows (web/overlay.js): meeting a wild cat, or a tamed cat's bond and orders -->
+<!-- The ornaments of the game's cat overlay, redrawn as shapes: cherry blossom, leaf, paw, waves -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="sakura">
+      <path transform="rotate(0)" d="M0 0C-15 -10 -16 -30 -6 -37L0 -31L6 -37C16 -30 15 -10 0 0Z"/><path transform="rotate(72)" d="M0 0C-15 -10 -16 -30 -6 -37L0 -31L6 -37C16 -30 15 -10 0 0Z"/><path transform="rotate(144)" d="M0 0C-15 -10 -16 -30 -6 -37L0 -31L6 -37C16 -30 15 -10 0 0Z"/><path transform="rotate(216)" d="M0 0C-15 -10 -16 -30 -6 -37L0 -31L6 -37C16 -30 15 -10 0 0Z"/><path transform="rotate(288)" d="M0 0C-15 -10 -16 -30 -6 -37L0 -31L6 -37C16 -30 15 -10 0 0Z"/>
+      <path class="st" transform="rotate(0)" d="M0 -3V-14M0 -15.5V-15"/><path class="st" transform="rotate(72)" d="M0 -3V-14M0 -15.5V-15"/><path class="st" transform="rotate(144)" d="M0 -3V-14M0 -15.5V-15"/><path class="st" transform="rotate(216)" d="M0 -3V-14M0 -15.5V-15"/><path class="st" transform="rotate(288)" d="M0 -3V-14M0 -15.5V-15"/>
+    </g>
+    <path id="leaf" d="M0 0C10 -14 30 -16 44 -8C32 4 14 8 0 0Z"/>
+    <path id="paw" d="M0 2C9 2 14 10 12 16C9 22 4 18 0 18C-4 18 -9 22 -12 16C-14 10 -9 2 0 2ZM-13 -6a4.5 6 -20 1 0 .1 0ZM-5 -14a4.5 6.5 0 1 0 .1 0ZM5 -14a4.5 6.5 0 1 0 .1 0ZM13 -6a4.5 6 20 1 0 .1 0Z"/>
+    <pattern id="waves" width="56" height="28" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="#4d628c" stroke-width="3.4">
+        <circle cx="0" cy="28" r="8"/><circle cx="0" cy="28" r="15"/><circle cx="0" cy="28" r="22"/><circle cx="56" cy="28" r="8"/><circle cx="56" cy="28" r="15"/><circle cx="56" cy="28" r="22"/><circle cx="28" cy="42" r="8"/><circle cx="28" cy="42" r="15"/><circle cx="28" cy="42" r="22"/>
+      </g>
+    </pattern>
+    <clipPath id="frameClip"><path d="M12 462V168Q12 150 34 148Q34 124 52 124H76A163 163 0 0 1 388 188V208Q404 210 404 224V428Q416 432 416 446V502Q402 506 400 522H106Q100 506 48 508V500Q48 464 12 462Z"/></clipPath>
+  </defs>
+</svg>
+
+<!-- A cat's card, laid out like the game's overlay (web/overlay.js, overlay.css): portrait, nameplate, parchment, numbered choices -->
 <aside id="catCard" hidden aria-label="Cat card">
-  <div class="cc-head">
-    <div><h2 id="ccName">…</h2><p id="ccSub"></p></div>
-    <button id="ccClose" aria-label="Close the card">✕</button>
+  <div class="cc-portrait">
+    <svg class="cc-frame" viewBox="4 16 420 514" aria-hidden="true">
+      <path d="M12 462V168Q12 150 34 148Q34 124 52 124H76A163 163 0 0 1 388 188V208Q404 210 404 224V428Q416 432 416 446V502Q402 506 400 522H106Q100 506 48 508V500Q48 464 12 462Z" fill="#1b2e49" stroke="#171310" stroke-width="11"/>
+      <g clip-path="url(#frameClip)">
+        <path d="M150 522V470Q200 400 300 415T424 380V530H150Z" fill="url(#waves)" opacity=".75"/>
+        <use href="#leaf" class="lf" transform="translate(96 372) rotate(-20) scale(1.7)"/><use href="#leaf" class="lf" transform="translate(150 395) rotate(15) scale(1.5)"/><use href="#leaf" class="lf" transform="translate(70 262) rotate(-50) scale(0.9)"/><use href="#leaf" class="lf" transform="translate(52 480) rotate(-100) scale(1)"/>
+        <use href="#sakura" class="fl" transform="translate(44 180) rotate(10) scale(0.62)"/><use href="#sakura" class="fl" transform="translate(38 228) rotate(40) scale(0.42)"/><use href="#sakura" class="fl" transform="translate(42 274) rotate(-10) scale(0.82)"/><use href="#sakura" class="fl" transform="translate(90 350) rotate(8) scale(1.15)"/><use href="#sakura" class="fl" transform="translate(44 402) rotate(30) scale(0.92)"/><use href="#sakura" class="fl" transform="translate(92 448) rotate(-14) scale(0.95)"/><use href="#sakura" class="fl" transform="translate(384 312) rotate(0) scale(0.3)"/>
+        <use href="#paw" class="lf" transform="translate(136 500) rotate(-12) scale(1.05)"/><use href="#paw" class="lf" transform="translate(366 340) rotate(10) scale(0.8)"/>
+      </g>
+      <path d="M12 462V168Q12 150 34 148Q34 124 52 124H76A163 163 0 0 1 388 188V208Q404 210 404 224V428Q416 432 416 446V502Q402 506 400 522H106Q100 506 48 508V500Q48 464 12 462Z" fill="none" stroke="#d5ab67" stroke-width="5"/>
+      <circle cx="228" cy="190" r="134" fill="#142540" stroke="#171310" stroke-width="25"/>
+      <circle cx="228" cy="190" r="134" fill="none" stroke="#dfc59c" stroke-width="20"/>
+    </svg>
+    <canvas id="ccPortrait" role="img" aria-label="Cat portrait"></canvas>
   </div>
-  <p id="ccLine" class="cc-line" hidden></p>
-  <p id="ccNote" role="status" hidden></p>
-  <div id="ccBody"></div>
-  <dl id="ccFacts"></dl>
-  <details id="ccDev" class="devbox"><summary>Developer view</summary><dl id="ccDevFacts"></dl></details>
+  <div class="cc-center">
+    <div class="cc-plate">
+      <svg class="cc-crest" viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M100 22H82A30 30 0 0 0 28 24A28 28 0 0 0 18 74A22 22 0 0 0 58 88Q62 80 72 78H100Z" fill="#1b2e49" stroke="#171310" stroke-width="8"/>
+        <path d="M100 22H82A30 30 0 0 0 28 24A28 28 0 0 0 18 74A22 22 0 0 0 58 88Q62 80 72 78H100" fill="#1b2e49" stroke="#d5ab67" stroke-width="3.5"/>
+        <use href="#leaf" class="lf" transform="translate(60 40) rotate(-35) scale(0.5)"/><use href="#sakura" class="fl" transform="translate(48 54) rotate(10) scale(0.62)"/><use href="#sakura" class="fl" transform="translate(64 26) rotate(30) scale(0.34)"/><use href="#sakura" class="fl" transform="translate(26 66) rotate(-10) scale(0.32)"/><use href="#sakura" class="fl" transform="translate(84 42) rotate(0) scale(0.2)"/>
+      </svg>
+      <div class="cc-names"><h2 id="ccName">…</h2><p class="cc-sub"><span id="ccRole"></span><span id="ccApt"></span><span id="ccPips" class="pips"></span></p></div>
+    </div>
+    <div class="cc-paper">
+      <svg class="cc-corner left" viewBox="0 0 120 130" aria-hidden="true"><use href="#leaf" class="lf" transform="translate(52 80) rotate(-30) scale(0.9)"/><use href="#leaf" class="lf" transform="translate(66 102) rotate(-5) scale(0.9)"/><use href="#leaf" class="lf" transform="translate(22 44) rotate(-60) scale(0.6)"/><use href="#paw" class="lf" transform="translate(104 112) rotate(10) scale(0.6)"/><use href="#sakura" class="fl" transform="translate(22 66) rotate(20) scale(0.5)"/><use href="#sakura" class="fl" transform="translate(26 28) rotate(0) scale(0.3)"/><use href="#sakura" class="fl" transform="translate(58 104) rotate(-8) scale(0.66)"/><use href="#sakura" class="fl" transform="translate(20 108) rotate(30) scale(0.42)"/></svg>
+      <svg class="cc-corner right" viewBox="0 0 120 130" aria-hidden="true"><use href="#leaf" class="lf" transform="translate(62 86) rotate(-160) scale(0.8)"/><use href="#leaf" class="lf" transform="translate(88 50) rotate(-120) scale(0.6)"/><use href="#paw" class="lf" transform="translate(52 72) rotate(-10) scale(0.65)"/><use href="#sakura" class="fl" transform="translate(94 92) rotate(12) scale(0.66)"/><use href="#sakura" class="fl" transform="translate(56 112) rotate(-10) scale(0.42)"/><use href="#sakura" class="fl" transform="translate(104 48) rotate(0) scale(0.34)"/><use href="#sakura" class="fl" transform="translate(22 118) rotate(0) scale(0.28)"/></svg>
+      <div class="cc-scroll">
+        <p id="ccLine" class="cc-line" role="status"></p>
+        <div id="ccBody"></div>
+      </div>
+    </div>
+  </div>
+  <div class="cc-choices">
+    <div id="ccActs"></div>
+    <div class="cc-foot">
+      <button id="ccDev" data-view="dev" aria-pressed="false" title="Developer view">Dev</button>
+      <button id="ccJournal"><kbd>J</kbd> Journal</button>
+      <button id="ccBack" data-view="main" hidden><kbd>Esc</kbd> Back</button>
+      <button id="ccClose"><kbd>E</kbd> Leave</button>
+    </div>
+  </div>
 </aside>
 
 <!-- The bag: what the game's bag view shows (web/inventory.js), read only -->
@@ -193,6 +244,7 @@
 <script src="game/cats.js"></script>
 <script src="game/figure.js"></script>
 <script src="game/catart.js"></script>
+<script src="game/portrait.js"></script>
 <script src="game/travelers.js"></script>
 <script src="game/gather.js"></script>
 <script src="game/stations.js"></script>

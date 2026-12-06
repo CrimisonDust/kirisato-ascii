@@ -2,6 +2,15 @@
 
 Newest first.
 
+## The cat card looks like the game's (2026-12-06)
+
+- **Clicking a cat opens the game's portrait view.** It sits along the bottom with the world in view above: the cat in its arched navy and gold frame, the nameplate with its blossom crest, the parchment with Bond, Pets, Mood, Energy and Traits, and the numbered plaques at the right. The frame, blossoms, waves and plaques are redrawn as shapes; no game art is copied.
+- **Mugi's portrait is her own from the game**, printed in characters. Every other cat gets a close-up in the same pose, in its own coat and eye colour, also in characters. They breathe and blink, and close their eyes when asleep.
+- **Orders works like the game's:** job tiles with levels and "Prefers", the forager's choices one step in, and follow and nap at the side. Keys 1 to 4 press the plaques, Esc goes back, E leaves.
+- **On narrower screens and phones** it uses the game's smaller layouts. The thumb stick, Jog and E step aside while a cat's card is open; Leave brings them back. The camera keeps you in view above the card.
+- Favorites are now set in the journal only, as in the game. The developer view is the Dev button on the card.
+- The sync reads Mugi's portrait with ffmpeg; without ffmpeg it keeps the last one.
+
 ## Step 7: taming, the journal and the Action Log (2026-12-06)
 
 - **Wild cats, from the :8444 test server.** A New Game starts with Mugi wild at the shrine steps. Once Odori's shrine reaches level 1, the next cat of your world's cast turns up at the game's sighting spots, one at a time. Walk within about 300 steps and it's logged: until it's tamed you know only its coat and where you first saw it ("Ginger tabby · Shrine Hollow"); its name, job and traits stay hidden, as in the game.

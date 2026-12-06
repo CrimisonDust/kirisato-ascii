@@ -121,25 +121,27 @@
   // a whole character at a time only when the player heads for the edge.
   // Like the game's camera, it stops 80 game pixels past the map's edge
   // (bootstrap.gd _apply_map: screen_rect.grow(80)).
+  let cardCover = 0; // CSS pixels of the view's bottom under an open cat card
   function updateCamera(pc, pr) {
     const row = currentMap(), cells = row.cells, [gw, gh] = W.glyphs.cell;
+    const under = Math.min(Math.round(view.rows * 0.7), Math.round(cardCover / Math.max(1, window.innerHeight) * view.rows)), open = view.rows - under;
     const before = cam.c + ',' + cam.r + ',' + cam.map;
     if (!cam.ready || cam.map !== row.id) {
       cam.c = pc - Math.floor(view.cols / 2);
-      cam.r = pr - Math.floor(view.rows / 2);
+      cam.r = pr - Math.floor(open / 2);
       cam.map = row.id;
       cam.ready = true;
     } else {
-      const mx = Math.floor(view.cols * 0.3), my = Math.floor(view.rows * 0.3);
+      const mx = Math.floor(view.cols * 0.3), my = Math.floor(open * 0.3);
       const lc = pc - cam.c, lr = pr - cam.r;
       if (lc < mx) cam.c = pc - mx;
       if (lc > view.cols - 1 - mx) cam.c = pc - (view.cols - 1 - mx);
       if (lr < my) cam.r = pr - my;
-      if (lr > view.rows - 1 - my) cam.r = pr - (view.rows - 1 - my);
+      if (lr > open - 1 - my) cam.r = pr - (open - 1 - my);
     }
     const clamp = (v, size, span, m) => size + 2 * m <= span ? Math.floor((size - span) / 2) : Math.max(-m, Math.min(size - span + m, v));
     cam.c = clamp(cam.c, cells.cols, view.cols, Math.round(80 / gw));
-    cam.r = clamp(cam.r, cells.rows, view.rows, Math.round(80 / gh));
+    cam.r = under ? Math.max(-Math.round(80 / gh), Math.min(cells.rows - open + Math.round(80 / gh), cam.r)) : clamp(cam.r, cells.rows, view.rows, Math.round(80 / gh));
     return before !== cam.c + ',' + cam.r + ',' + cam.map;
   }
 
@@ -677,6 +679,9 @@
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.add('jog');
     // preventDefault keeps Firefox's quick find from opening on E.
     if (e.code === 'KeyE') { e.preventDefault(); if (!e.repeat) use(); }
+    // 1 to 4 choose from an open card, as in the game.
+    const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
+    if (n && state.card) { e.preventDefault(); const b = $('#ccActs').querySelectorAll('button')[n[1] - 1]; if (b && !e.repeat) b.click(); }
     if (e.code === 'KeyI') { e.preventDefault(); if (!e.repeat) toggleBag(); }
     hideKeyHintSoon();
   });
@@ -819,7 +824,7 @@
   function openCard(id) {
     if (state.bag) closeBag();
     if (state.station) closeStation();
-    if (state.card !== id) cardNote = '';
+    if (state.card !== id) { cardNote = ''; cardView = 'main'; }
     state.card = id;
     C.attend(id);
     $('#catCard').hidden = false;
@@ -833,6 +838,7 @@
   function closeCard() {
     if (state.card) { const cat = C.get(state.card); if (cat && !cat.rescued && cat.met) C.command(cat.id, 'leave', '', here(), G.state.bag); }
     state.card = '';
+    cardCover = 0;
     cardNote = '';
     C.attend('');
     KA.logView.focusCat('');
@@ -853,79 +859,81 @@
   let cardShown = '', cardNote = '';
   // What the card's buttons may do now, and why not: the game's overlay (web/overlay.js)
   // with cat_encounter_view.gd for a wild cat and cat_knowledge.gd for a tamed one.
-  const act = (label, a, ok, help, extra = '') => `<div class="cc-act${extra}"><button data-act="${esc(a)}"${ok ? '' : ' disabled'} aria-label="${esc(label)}"${ok ? '' : ` aria-description="${esc(help)}"`}>${esc(label)}</button><small>${esc(help)}</small></div>`;
+  // Each choice is one of the game's plaques: its number, its name, what it does.
+  const SPRIG = '<svg class="sprig" viewBox="0 0 60 60" aria-hidden="true"><use href="#leaf" class="lf" transform="translate(30 34) rotate(-150) scale(.5)"/><use href="#leaf" class="lf" transform="translate(22 46) rotate(-175) scale(.42)"/><use href="#sakura" class="fl" transform="translate(40 18) scale(.36)"/><use href="#sakura" class="fl" transform="translate(44 44) rotate(20) scale(.42)"/><use href="#sakura" class="fl" transform="translate(22 32) rotate(-10) scale(.26)"/></svg>';
+  const act = (label, a, ok, help, view) => ({ label, a, ok, help, view });
+  const plaque = (x, i) => `<div class="cc-act"><button ${x.view ? `data-view="${esc(x.view)}"` : `data-act="${esc(x.a)}"`}${x.ok ? '' : ' disabled'} title="${esc(x.help)}" aria-label="${esc(x.label)}" aria-description="${esc(x.help)}"><kbd>${i + 1}</kbd><b>${esc(x.label)}</b><small>${esc(x.help)}</small>${SPRIG}</button><small class="under">${esc(x.help)}</small></div>`;
+  const stat = (head, v, cls = '') => `<div class="stat ${cls}"><h3>${esc(head)}</h3>${v}</div>`;
+  const pips = (n, max) => '◇'.repeat(Math.max(0, max - n)) + '◆'.repeat(Math.max(0, n));
   function hearts(cat) {
     const n = C.trustOf(cat), max = +C.data.cats.trust.maximum, prog = C.bondProgress(cat);
     let h = '';
     for (let i = 0; i < max; i++) h += `<span class="heart"><span style="width:${(i < n ? 1 : i === n ? prog : 0) * 100}%"></span></span>`;
     return `<span class="hearts" role="img" aria-label="${n} of ${max} trust hearts">${h}</span>`;
   }
+  // 'main', 'orders', 'job:<id>' (a job's own options) or 'dev'.
+  let cardView = 'main';
   function fillCard() {
     const cat = C.get(state.card);
     if (!cat) { closeCard(); return; }
-    const K = KA.cast, D = C.data, M = D.cats.overlay_messages;
-    const coat = cat.painted ? `${D.cats.coat_labels[cat.coatId] || 'Painted coat'} · painted art` : K.coatLabel(cat.coat);
-    const where = C.regionLabel(cat.x, cat.y);
-    const line = C.lineOf(cat);
-    let name, sub, body = '', html;
+    const K = KA.cast, D = C.data, M = D.cats.overlay_messages, jobs = D.jobs.jobs;
+    if (!cat.rescued && cardView !== 'dev') cardView = 'main';
+    const coat = cat.painted ? `${D.cats.coat_labels[cat.coatId] || 'Painted coat'}` : K.coatLabel(cat.coat);
+    const where = C.regionLabel(cat.x, cat.y), ordering = cardView === 'orders' || cardView.startsWith('job:');
+    const top = D.jobs.levels.length - 1;
+    let line = cardNote || C.lineOf(cat), name, role, apt = '', level = '', body = '', acts;
     if (!cat.rescued) {
       // A wild cat: its coat and where it was first seen; the rest stays hidden (D-004).
       const v = C.encounterView(cat, G.state.bag);
       name = cat.seen ? C.shortLabel(cat) : 'Wild cat';
-      sub = 'Wild · ' + (cat.first_seen_region || where);
-      body += `<div class="cc-steps" role="list">${v.steps.map(st => `<span role="listitem" class="step ${st.state}"${st.state === 'current' ? ' aria-current="step"' : ''}>${esc(st.label)}</span>`).join('<span class="arrow" aria-hidden="true">→</span>')}</div>`;
-      if (!cat.met) body += `<p class="cc-wait">${esc(Math.hypot(cat.x - state.player.x, cat.y - state.player.y) <= D.cats.interaction_keep_range ? M.meet_first : 'Walk up to this cat to meet it.')}</p>`;
-      body += `<div class="cc-acts">${['observe', 'offer', 'approach'].map(k => act(M.wild_steps[['observe', 'offer', 'approach'].indexOf(k)], k, !v.why[k], v.help[k])).join('')}</div>`;
-      html = facts([
-        ['Coat', esc(coat)],
-        ['Mood', esc(cat.mood)],
-        ['Traits', '<span class="q">? · ? · ?</span> <small>revealed when tamed</small>'],
-        ['Last seen', esc(where)],
-      ]);
+      role = 'Wild · ' + (cat.first_seen_region || where);
+      if (!cat.met && !cardNote) line = Math.hypot(cat.x - state.player.x, cat.y - state.player.y) <= D.cats.interaction_keep_range ? M.meet_first : 'Walk up to this cat to meet it.';
+      body = `<div class="cc-steps" role="list">${v.steps.map(st => `<span role="listitem" class="step ${st.state}"${st.state === 'current' ? ' aria-current="step"' : ''}>${esc(st.label)}</span>`).join('')}</div>` +
+        `<div class="cc-stats">${stat('Traits · revealed when tamed', '<span class="chips"><i>?</i><i>?</i><i>?</i></span>')}${stat('Mood', `<span>${esc(cat.mood)}</span>`, 'mood')}${stat('Coat', esc(coat))}${stat('Last seen', esc(where))}</div>`;
+      acts = ['observe', 'offer', 'approach'].map((k, i) => act(M.wild_steps[i], k, !v.why[k], v.help[k]));
     } else {
-      const bv = C.bondView(cat, G.state.bag, here()), jobs = D.jobs.jobs;
+      const bv = C.bondView(cat, G.state.bag, here()), rows = C.orders(cat);
+      const lv = id => C.jobLevel(cat.xp[id] || 0), jobLabel = id => (jobs[id] ? jobs[id].label : id);
       name = cat.name;
-      sub = `${cat.pronoun === 'he' ? 'He' : 'She'} · ${jobs[cat.job] ? jobs[cat.job].label : cat.job}${cat.aptitude === cat.job ? ' · ★ prefers this job' : cat.aptitude ? ' · prefers ' + (jobs[cat.aptitude] || {}).label : ''}`;
-      const len = +D.world.day_length_seconds, left = len - (((C.state.worldSeconds % len) + len) % len);
-      body += `<div class="cc-bond">${hearts(cat)}<span class="bond-state">${bv.bondedToday ? 'Done today ✓' : 'Today: open'}</span>${cat.favorite ? '<span class="fav" title="Favorite">★</span>' : ''}</div>`;
-      const sig = C.signatureText(cat);
-      if (sig) body += `<p class="cc-gift">${C.signatureState(cat) === 'unlocked' ? '✦ ' : '… '}${esc(sig)}</p>`;
-      body += '<div class="cc-acts">';
-      if (bv.napping) {
-        body += act('Wake', 'wake', bv.wake, bv.wake ? 'Wake gently' : bv.inRange ? (bv.sleeping ? '' : 'Heading for a nap.') : 'Walk closer to wake this cat.');
+      role = jobLabel(cat.job);
+      apt = cat.aptitude ? (cat.aptitude === cat.job ? '★ Prefers this job' : 'Prefers ' + jobLabel(cat.aptitude)) : '';
+      level = pips(lv(cat.job), top);
+      const doing = C.labelOf(cat.activity, cat), len = +D.world.day_length_seconds, left = len - (((C.state.worldSeconds % len) + len) % len);
+      if (ordering) {
+        // Orders: the jobs as tiles (a job with its own options opens them), and the commands at the side.
+        const of = cardView.startsWith('job:') ? cardView.slice(4) : '';
+        const tile = r => {
+          const opts = r.kind === 'job' ? rows.filter(o => o.kind === 'option' && o.job === r.job) : [], ok = opts.length ? opts.some(o => o.ok) : r.ok;
+          const why = ok ? '' : r.why;
+          return `<button class="tile" ${opts.length ? `data-view="job:${esc(r.job)}"` : `data-act="${esc(r.action + ':' + r.option)}"`} aria-pressed="${r.selected}"${ok ? '' : ' disabled'} title="${esc(why || r.label)}">` +
+            `<b>${esc(r.label)}</b>${r.kind === 'job' ? `<span class="pips">${pips(lv(r.job), top)} Lv ${lv(r.job)}</span>${cat.aptitude === r.job ? '<em>★ Prefers</em>' : ''}` : ''}${r.selected ? '<em>Current</em>' : ''}${why && !r.selected ? `<small>${esc(why)}</small>` : ''}</button>`;
+        };
+        body = `<h3 class="cc-orders">Orders${of ? ' › ' + esc(jobLabel(of)) : ''}</h3><div class="tiles">${rows.filter(r => (of ? r.kind === 'option' && r.job === of : r.kind === 'job')).map(tile).join('')}</div>`;
+        const cmds = rows.filter(r => r.kind === 'command');
+        if (cat.rest_requested && !cat.nap.state) cmds.push({ action: 'resume', option: '', label: D.cats.orders.resume, ok: true, why: '' });
+        acts = [act('Status', '', true, 'Return to mood, energy and bond.', 'main'), ...cmds.map(r => act(r.label, r.action + ':' + r.option, r.ok, r.why || 'Confirm this order.'))];
       } else {
-        const feedHelp = !bv.inRange ? 'Walk closer.' : bv.bondedToday ? `${cat.name} is content for today.` : !bv.food ? G.data.inventory.empty_food_reason : 'One meal from your bag';
-        body += act('Offer ' + bv.foodLabel, 'feed', bv.feed, feedHelp);
-        body += act('Pet', 'pet', bv.pet, !bv.inRange ? 'Walk closer.' : bv.bondedToday ? `No bond until tomorrow · ~${Math.max(1, Math.ceil(left / 60 / state.timeScale))} min` : 'Earns today’s bond');
+        const type = ST.typeForJob(cat.job), broken = type && ST.level(type) < 1;
+        const about = [cat.nap.has_pending_job ? `Next: ${jobLabel(cat.nap.pending_job)} when ${cat.pronoun === 'he' ? 'he' : 'she'} wakes` : '',
+          broken ? `The ${ST.def(type).label} is broken` : type ? `${cat.task_count} ${cat.task_count === 1 ? 'task' : 'tasks'} done` : '',
+          coat, `${K.EYE_LABEL[cat.eyes] || ''} eyes`, where].filter(Boolean).join(' · ');
+        const sig = C.signatureText(cat);
+        body = '<div class="cc-stats">' +
+          stat('Bond', `${hearts(cat)}<span>${bv.bondedToday ? 'Done today ✓' : 'Today: open'}</span>`) +
+          stat('Pets', `${bv.petsToday.toLocaleString('en-US')} today · ${cat.pets_total.toLocaleString('en-US')} total`) +
+          stat('Mood', `<span>${esc(cat.mood)}</span>`, 'mood') +
+          stat('Energy', `<span class="energy"><span style="width:${Math.round(cat.energy)}%"></span><i style="width:${C.tiredLine(cat)}%"></i></span><span>${esc(C.energyLabel(cat))}</span>`) +
+          stat('Traits', `<span class="chips">${cat.traits.map(id => `<i>${esc((D.traits.traits[id] || {}).label || id)}</i>`).join('')}</span>`, 'wide') + '</div>' +
+          (sig ? `<p class="cc-gift">${C.signatureState(cat) === 'unlocked' ? '✦ ' : '… '}${esc(sig)}</p>` : '') + `<p class="cc-about">${esc(about)}</p>`;
+        acts = [act('Orders', '', true, doing || 'Choose a job or a command.', 'orders')];
+        if (bv.napping) {
+          acts.push(act('Let them sleep', 'sleep', true, 'The nap continues.'));
+          acts.push(act('Wake gently', 'wake', bv.wake, bv.wake ? 'No food or daily bond spent.' : bv.inRange ? 'Not asleep yet.' : 'Walk closer to wake this cat.'));
+        } else {
+          acts.push(act('Offer ' + bv.foodLabel, 'feed', bv.feed, !bv.inRange ? 'Walk closer.' : bv.bondedToday ? `${cat.name} is content for today.` : !bv.food ? G.data.inventory.empty_food_reason : 'One meal from your bag'));
+          acts.push(act('Pet', 'pet', bv.pet, !bv.inRange ? 'Walk closer.' : bv.bondedToday ? `No bond until tomorrow · ~${Math.max(1, Math.ceil(left / 60 / state.timeScale))} min` : 'Earns today’s bond'));
+        }
       }
-      body += '</div>';
-      const traitLabels = cat.traits.map(id => (D.traits.traits[id] || {}).label || id).join(' · ');
-      const doing = C.labelOf(cat.activity, cat) + (C.markOf(cat.activity) ? ' ' + C.markOf(cat.activity) : '');
-      const type = ST.typeForJob(cat.job), stLabel = type ? ST.def(type).label : '', stLevel = type ? ST.level(type) : -1;
-      const jobNote = !type ? '' : stLevel >= 1 ? `works at the ${stLabel} · ${cat.task_count} ${cat.task_count === 1 ? 'task' : 'tasks'} done` : `the ${stLabel} is broken`;
-      html = facts([
-        ['Doing', esc(doing) + (cat.nap.has_pending_job ? `<br><small>Next: ${esc((jobs[cat.nap.pending_job] || {}).label || '')} when ${cat.pronoun === 'he' ? 'he' : 'she'} wakes</small>` : '')],
-        ['Mood', esc(cat.mood)],
-        ['Energy', esc(C.energyLabel(cat))],
-        ['Job', `${esc(jobs[cat.job] ? jobs[cat.job].label : cat.job)} · level ${C.jobLevel(cat.xp[cat.job] || 0)}${jobNote ? ` <small>(${esc(jobNote)})</small>` : ''}`],
-        ['Personality', esc(traitLabels)],
-        ['Coat', esc(coat) + `<br><small>${esc(K.BREEDS[cat.breed]?.label || '')} · ${esc(K.EYE_LABEL[cat.eyes] || '')} eyes</small>`],
-        ['Pets', `${bv.petsToday.toLocaleString('en-US')} today · ${cat.pets_total.toLocaleString('en-US')} total`],
-        ['Where', esc(where)],
-      ]);
-      // Orders: every job and the forager's focus, follow, rest, and favorite.
-      const rows = C.orders(cat);
-      let ord = '';
-      for (const r of rows.filter(r => r.kind !== 'command')) {
-        ord += `<button class="ord ${r.kind}" data-act="${esc(r.action + ':' + r.option)}" aria-pressed="${r.selected}"${r.ok ? '' : ` disabled title="${esc(r.why)}" aria-description="${esc(r.why)}"`}>${esc(r.label)}</button>`;
-      }
-      const cmds = rows.filter(r => r.kind === 'command');
-      if (cat.rest_requested && !cat.nap.state) cmds.push({ action: 'resume', option: '', label: D.cats.orders.resume, ok: true, why: '' });
-      const firstWhy = rows.find(r => r.kind === 'job' && !r.ok);
-      body += `<details class="cc-orders" id="ccOrders"${ordersOpen ? ' open' : ''}><summary>${esc('Orders')}</summary>` +
-        `<div class="ord-jobs">${ord}</div>${firstWhy ? `<p class="hint">${esc(firstWhy.why)}</p>` : ''}` +
-        `<div class="ord-cmds">${cmds.map(r => `<button data-act="${esc(r.action + ':' + r.option)}"${r.ok ? '' : ` disabled title="${esc(r.why)}" aria-description="${esc(r.why)}"`}>${esc(r.label)}</button>${r.ok ? '' : `<small>${esc(r.why)}</small>`}`).join('')}` +
-        `<button data-act="favorite:${cat.favorite ? 'no' : 'yes'}" aria-pressed="${cat.favorite}">${cat.favorite ? '★ Favorite' : '☆ Favorite'}</button></div></details>`;
     }
     const tm = K.taming({ bravery: cat.traits[2], sociability: cat.traits[1], work: cat.traits[0] }, cat.aptitude);
     const nap = cat.nap, hr = C.hours(1);
@@ -944,25 +952,59 @@
       ['Meeting', `${esc(cat.phase)} · ${cat.phase_time.toFixed(1)} s · ${cat.met ? 'met' : 'not met'}${cat.observed ? ' · observed' : ''}${cat.food_offered ? ' · ration down' : ''}`],
       ['Taming (0.17)', `<span class="x">✗ ${K.OPT_LABEL[tm.fail]}</span> · <span class="d">✓✓ ${K.OPT_LABEL[tm.double]}</span> · ✓ ${K.OPT_LABEL[tm.success]} <small>(D-102, not on :8444 yet)</small>`],
     ]);
-    const note = cardNote;
-    const key = name + sub + line + body + html + devHtml + note;
-    if (key === cardShown) return;
-    cardShown = key;
-    const focused = document.activeElement && $('#catCard').contains(document.activeElement) ? document.activeElement.dataset.act : '';
-    $('#catCard').dataset.state = cat.rescued ? 'tamed' : 'wild';
-    $('#ccName').textContent = name;
-    $('#ccSub').textContent = sub;
-    $('#ccLine').textContent = line ? `“${line}”` : '';
-    $('#ccLine').hidden = !line;
-    $('#ccNote').textContent = note;
-    $('#ccNote').hidden = !note;
-    $('#ccBody').innerHTML = body;
-    $('#ccFacts').innerHTML = html;
-    $('#ccDevFacts').innerHTML = devHtml;
-    if (focused) { const b = $('#catCard').querySelector(`[data-act="${CSS.escape(focused)}"]`); (b && !b.disabled ? b : $('#ccClose')).focus({ preventScroll: true }); }
+    if (cardView === 'dev') { body = `<h3 class="cc-orders">Developer view</h3><dl class="cc-devfacts">${devHtml}</dl>`; line = ''; }
+    const actHtml = acts.map(plaque).join('');
+    const card = $('#catCard'), key = [cat.id, name, role, apt, level, line, body, actHtml, cardView].join('|');
+    if (key !== cardShown) {
+      cardShown = key;
+      const f = document.activeElement && card.contains(document.activeElement) ? document.activeElement : null;
+      const focused = f && (f.dataset.act ? `[data-act="${CSS.escape(f.dataset.act)}"]` : f.dataset.view ? `[data-view="${CSS.escape(f.dataset.view)}"]` : '');
+      card.dataset.state = cat.rescued ? 'tamed' : 'wild';
+      card.dataset.view = cardView;
+      $('#ccName').textContent = name;
+      $('#ccRole').textContent = role;
+      $('#ccApt').textContent = apt;
+      $('#ccPips').textContent = level;
+      $('#ccLine').textContent = line;
+      $('#ccLine').hidden = !line;
+      $('#ccBody').innerHTML = body;
+      $('#ccActs').innerHTML = actHtml;
+      $('#ccBack').hidden = cardView === 'main';
+      $('#ccDev').setAttribute('aria-pressed', String(cardView === 'dev'));
+      $('#ccPortrait').setAttribute('aria-label', cat.rescued ? `${cat.name}: ${coat}` : coat);
+      if (focused) { const b = [...card.querySelectorAll(focused)].find(x => !x.disabled && !x.hidden); (b || card.querySelector('#ccActs button:not(:disabled)') || $('#ccClose')).focus({ preventScroll: true }); }
+    }
+    // How much of the view the card covers, so the camera keeps you above it.
+    cardCover = Math.max(0, window.innerHeight - card.getBoundingClientRect().top);
+    drawPortrait(cat);
   }
-  let ordersOpen = false;
-  $('#catCard').addEventListener('toggle', e => { if (e.target.id === 'ccOrders') ordersOpen = e.target.open; }, true);
+  // Blinks every few seconds (the game's rig: 6 to 15 s); eyes stay shut asleep.
+  let blinkAt = 0, blinkTimer = 0;
+  function drawPortrait(cat) {
+    const t = performance.now(), asleep = cat.nap.state === 'sleep', show = shut => KA.portrait.draw($('#ccPortrait'), cat, shut, mono);
+    $('#ccPortrait').classList.toggle('asleep', asleep);
+    if (blinkTimer && !asleep) return;
+    show(asleep);
+    if (asleep || reducedMotion.matches || t < blinkAt) return;
+    if (blinkAt) { show(true); blinkTimer = setTimeout(() => { blinkTimer = 0; const c = C.get(state.card); if (c) drawPortrait(c); }, 170); }
+    blinkAt = t + (blinkAt ? 6000 + Math.random() * 9000 : 1500 + Math.random() * 2500);
+  }
+  // Esc in Orders or the developer view goes back; the game's Esc Back.
+  function cardBack() {
+    if (!state.card || cardView === 'main') return false;
+    cardView = cardView.startsWith('job:') ? 'orders' : 'main';
+    fillCard();
+    return true;
+  }
+  $('#ccJournal').addEventListener('click', () => toggleJournal());
+  $('#catCard').addEventListener('click', e => {
+    const b = e.target.closest('button[data-view]');
+    if (!b || b.disabled || !state.card) return;
+    if (b.id === 'ccBack') { cardBack(); return; }
+    cardView = b.dataset.view === cardView ? 'main' : b.dataset.view;
+    cardNote = '';
+    fillCard();
+  });
   // The card's buttons send the game's commands (cat_sanctuary.gd command).
   $('#catCard').addEventListener('click', e => {
     const b = e.target.closest('button[data-act]');
@@ -970,6 +1012,7 @@
     const cat = C.get(state.card);
     if (!cat) return;
     const [action, ...rest] = b.dataset.act.split(':'), option = rest.join(':');
+    if (action === 'sleep') { closeCard(); return; }
     const M = C.data.cats.overlay_messages, jobs = C.data.jobs.jobs;
     const why = C.command(cat.id, action, option, here(), G.state.bag);
     if (why) cardNote = C.reasonText(why);
@@ -1401,7 +1444,7 @@
     if (J.isOpen() && $('#menu').hidden) { closeJournal(); return; }
     if (state.station && $('#menu').hidden) { closeStation(); return; }
     if (state.bag && $('#menu').hidden) { closeBag(); return; }
-    if (state.card && $('#menu').hidden) { closeCard(); return; }
+    if (state.card && $('#menu').hidden) { if (!cardBack()) closeCard(); return; }
     $('#menu').hidden ? openMenu() : closeMenu();
   }
   $('#btnMenu').addEventListener('click', toggleMenu);
@@ -1696,6 +1739,7 @@
   showScreen('#title');
   $('#btnContinue').disabled = $('#btnNew').disabled = $('#btnLoad').disabled = true;
   Promise.all([W.load(), C.load(), W.loadTitle(), G.load(), ST.load(), L.load(), J.load()]).then(([g, , title]) => {
+    KA.portrait.load();
     loaded = true;
     titleCells = title;
     resize();

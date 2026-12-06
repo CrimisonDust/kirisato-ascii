@@ -220,6 +220,10 @@
   ],
   "scale": 0.5
  },
+ "portraitMugi": {
+  "cols": 60,
+  "rows": 55
+ },
  "data": {
   "world.json": "data/world.json",
   "cats.json": "data/cats/cats.json",
