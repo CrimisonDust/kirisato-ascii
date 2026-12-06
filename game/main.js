@@ -154,27 +154,86 @@
       }
     }
 
-    // The player, with a name tag floating above, like the clip. Behind a tree
-    // or a lantern the @ shows through faintly, as the game hides you behind them.
+    // The player: a little figure three characters wide, feet on the cell you
+    // stand in, with a name tag floating above, like the clip. Behind a tree or
+    // a lantern it shows through faintly, as the game hides you behind them.
     const [pc, pr] = playerCell();
-    const x = (pc - cam.c) * cw, y = (pr - cam.r) * ch;
     const [, sy] = KA.iso.toScreen(state.player.x, state.player.y);
     const hidden = W.inFront(row, pc, pr, sy);
-    // A gold cell with a dark @, so you can find yourself among the glyphs on a phone.
+    const traveler = TRAVELERS[state.profile] || TRAVELERS.Yasu;
+    const fig = figure(traveler), half = Math.floor(fig[0].length / 2);
     ctx.font = `800 ${view.fs}px ${mono}`;
     ctx.globalAlpha = hidden ? 0.4 : 1;
-    ctx.fillStyle = '#ffd56a';
-    ctx.fillRect(x, y, cw, ch);
-    ctx.fillStyle = '#1a1208';
-    ctx.fillText('@', x + cw / 2, y + ch / 2);
+    for (let j = 0; j < fig.length; j++) {
+      // Back the whole row of the figure, gaps included, so the map doesn't show through it.
+      const a = fig[j].search(/\S/), b = fig[j].length - 1 - [...fig[j]].reverse().join('').search(/\S/);
+      if (a < 0) continue;
+      for (let i = a; i <= b; i++) {
+        const g = fig[j][i];
+        if (g === ' ') {
+          ctx.fillStyle = 'rgba(10,9,8,0.74)';
+          ctx.fillRect((pc - half + i - cam.c) * cw, (pr - fig.length + 1 + j - cam.r) * ch, cw, ch);
+          continue;
+        }
+        const x = (pc - half + i - cam.c) * cw, y = (pr - fig.length + 1 + j - cam.r) * ch;
+        ctx.fillStyle = 'rgba(10,9,8,0.74)';
+        ctx.fillRect(x, y, cw, ch);
+        ctx.fillStyle = traveler.colours[traveler.paint[j]];
+        ctx.fillText(g, x + cw / 2, y + ch / 2);
+      }
+    }
     ctx.globalAlpha = 1;
+    const tx = (pc - cam.c) * cw + cw / 2, ty = (pr - fig.length + 1 - cam.r) * ch - ch * 0.55;
     ctx.font = `600 ${Math.round(Math.max(11 * view.dpr, view.fs * 0.85))}px system-ui, sans-serif`;
     ctx.lineWidth = 3 * view.dpr;
     ctx.strokeStyle = 'rgba(8,10,8,0.85)';
-    ctx.strokeText(state.profile || '', x + cw / 2, y - ch * 0.55);
+    ctx.strokeText(state.profile || '', tx, ty);
     ctx.fillStyle = '#f4ecdc';
-    ctx.fillText(state.profile || '', x + cw / 2, y - ch * 0.55);
+    ctx.fillText(state.profile || '', tx, ty);
     ctx.font = `600 ${view.fs}px ${mono}`;
+  }
+
+  // The travelers, 7 characters wide and 8 tall: about the game's own traveler
+  // sprite at this scale (avatar.gd, 2.2 times a cat's height). Yasu wears a
+  // straw kasa, Crim a kimono with her hair up (D-040: Yasu male, Crim female).
+  // stand is the whole figure; each walking step replaces the rows from `from` down.
+  // paint gives each row a colour from colours.
+  const TRAVELERS = {
+    Yasu: {
+      colours: ['#e8c27a', '#ffd9a8', '#8fc4ff', '#5d86c9'],
+      paint: [0, 0, 1, 2, 2, 2, 3, 3],
+      stand: ['  ___  ', ' /___\\ ', '  (o)  ', ' /|=|\\ ', '/ |=| \\', '  |=|  ', '  | |  ', ' _| |_ '],
+      from: 3,
+      walk: [
+        [' -|=|\\ ', '  |=| \\', '  |=|  ', '  / |  ', ' /  |_ '],
+        [' /|=|\\ ', '/ |=| \\', '  |=|  ', '  | |  ', ' _| |_ '],
+        [' /|=|- ', '/ |=|  ', '  |=|  ', '  | \\  ', ' _|  \\ '],
+        [' /|=|\\ ', '/ |=| \\', '  |=|  ', '  | |  ', ' _| |_ '],
+      ],
+    },
+    Crim: {
+      colours: ['#b07a52', '#ffd9a8', '#ff9e8a', '#c9645a'],
+      paint: [0, 1, 2, 2, 2, 2, 3, 3],
+      stand: ['   @   ', '  (o)  ', ' ./|\\. ', '/ |*| \\', '  |*|  ', ' /|*|\\ ', '/_____\\', '  " "  '],
+      from: 2,
+      walk: [
+        [' -/|\\. ', '  |*| \\', '  |*|  ', ' /|*|\\ ', '/_____\\', ' "   " '],
+        [' ./|\\. ', '/ |*| \\', '  |*|  ', ' /|*|\\ ', '/_____\\', '  " "  '],
+        [' ./|\\- ', '/ |*|  ', '  |*|  ', ' /|*|\\ ', '/_____\\', ' "   " '],
+        [' ./|\\. ', '/ |*| \\', '  |*|  ', ' /|*|\\ ', '/_____\\', '  " "  '],
+      ],
+    },
+  };
+  let stride = 0; // game units walked; a step every 20
+  let facingLeft = false;
+  const figureKey = () => (Math.hypot(state.player.vx, state.player.vy) > 5 ? Math.floor(stride / 20) % 4 : -1);
+  const MIRROR = { '/': '\\', '\\': '/', '(': ')', ')': '(' };
+  const mirror = row => [...row].reverse().map(c => MIRROR[c] || c).join('');
+  function figure(t) {
+    const k = figureKey();
+    if (Math.abs(state.player.vx - state.player.vy) > 5) facingLeft = state.player.vx - state.player.vy < 0; // screen x
+    const rows = k < 0 ? t.stand : [...t.stand.slice(0, t.from), ...t.walk[k]];
+    return facingLeft ? rows.map(mirror) : rows;
   }
 
   let shownPlace = '';
@@ -279,6 +338,7 @@
     if (p.vx || p.vy) {
       const [nx, ny] = W.move(p.x, p.y, p.vx * dt, p.vy * dt);
       if (nx !== p.x || ny !== p.y) state.dirty = true;
+      stride += Math.hypot(nx - p.x, ny - p.y);
       p.x = nx; p.y = ny;
       takeExit();
     }
@@ -310,9 +370,10 @@
     }
     if (loaded && state.profile) {
       const [pc, pr] = playerCell();
-      const key = pc + ',' + pr;
-      if (updateCamera(pc, pr) || key !== lastCell) needsDraw = true;
+      const key = pc + ',' + pr + ',' + figureKey() + ',' + facingLeft;
+      if (updateCamera(pc, pr - 3) || key !== lastCell) needsDraw = true;
       lastCell = key;
+      // (The camera follows the middle of the traveler, 3 rows above the feet.)
       // Water and wind move about 20 times a second.
       if (!reducedMotion.matches && now - lastAnim > 50) needsDraw = true;
       if (needsDraw) { draw(now); needsDraw = false; lastAnim = now; showPlace(); }

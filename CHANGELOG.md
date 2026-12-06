@@ -7,8 +7,8 @@ Newest first.
 - **Drawn like the Autumn Trail glyph demo:** brightness picks the character, edges become strokes, and each cell keeps the painting's colour. Open ground stays calm with dots, so paths read as paths.
 - **It moves:** water ripples with a glint, and a slow gust rolls over leaves and grass. Reduced motion turns this off.
 - **The game's collision and exits:** walls, water, the closed north path, the shrine, trees and the torii posts stop you, and walking into the east or south path takes you to the next map, as the game does.
-- The top-left shows where you are (Work Yard, Cedar Whisperwood, South Wilds…). Behind a tree or lantern your `@` shows faintly.
-- You're a gold cell with a dark `@`, easy to find on a phone. On a computer, Normal zoom matches the game's own scale.
+- **You're an ASCII traveler** instead of an `@`: 7 characters wide and 8 tall, about the size of the game's own traveler sprite. Yasu wears a straw kasa and a blue robe, Crim a rose kimono with her hair up. Legs stride and arms swing as you walk, and the figure turns to face where you're going. Behind a tree or lantern it shows faintly.
+- The top-left shows where you are (Work Yard, Cedar Whisperwood, South Wilds…). On a computer, Normal zoom matches the game's own scale.
 - Saves keep the same format. A save whose spot is off the new map starts you at the arrival path, and says so.
 - E no longer opens Firefox's quick find.
 
