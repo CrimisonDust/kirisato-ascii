@@ -19,7 +19,9 @@ h1 span{color:var(--acc)}
 .bio{color:var(--soft);max-width:52ch;margin:8px auto 4px}
 .stats{color:var(--soft);font-size:14px}
 .stats b{color:var(--ink)}
-.chips{position:sticky;top:0;z-index:4;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);padding:10px 0;display:flex;gap:8px;overflow-x:auto;justify-content:safe center}
+.chips{position:sticky;top:0;z-index:4;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);padding:10px max(4vw,14px);display:flex;gap:8px;overflow-x:auto;justify-content:flex-start;scroll-padding-inline:max(4vw,14px)}
+.chips button:first-child{margin-left:auto}
+.chips button:last-child{margin-right:auto}
 .chips button{flex:none;font:inherit;font-weight:700;font-size:15px;border:0;border-radius:99px;padding:10px 16px;min-height:44px;background:var(--card);color:var(--ink);box-shadow:0 1px 0 var(--line);cursor:pointer}
 .chips button.on{background:var(--ink);color:var(--bg)}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
