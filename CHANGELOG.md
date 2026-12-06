@@ -2,6 +2,10 @@
 
 Newest first.
 
+## Ema's mood board (2026-12-06)
+
+- **A public page for Ema**, at `/ema/`: her mood board for the game, Pinterest style, sorted by act and shrine, with her personality, the lore she's curious about and what she's added lately. Her icon is a wooden ema plaque with a calico cat face. Every picture is a simple sketch drawn in code; the real reference stills stay private, and no one is named.
+
 ## Step 4: the cats (2026-12-06)
 
 - **Title, New Game and Load screens** after Crim's Cat Maker mock. The title shows the game's title painting in glyphs, with Continue Game, New Game and Load Game (Cat Maker and Settings come later).

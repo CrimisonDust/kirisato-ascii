@@ -4,6 +4,7 @@ A one-player version of *Cats of Kirisato* drawn in coloured characters. It foll
 
 - Page: https://crimisondust.github.io/kirisato-ascii/
 - Plan: https://crimisondust.github.io/kirisato-ascii/plan/
+- Ema's mood board: https://crimisondust.github.io/kirisato-ascii/ema/
 
 Plain HTML and JavaScript, no build step. To try it locally, serve the folder with any small web server and open it in a browser.
 
