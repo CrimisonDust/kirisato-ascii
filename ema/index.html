@@ -63,7 +63,9 @@ body{padding-bottom:170px}
 #pet[hidden]{display:none}
 #pet .ball{position:absolute;top:0;left:0;margin:0;padding:6px 8px;border:0;background:none;font:inherit;line-height:18px;color:#d2557e;cursor:pointer;pointer-events:auto;transition:transform .15s linear;border-radius:99px}
 #pet .cat.leap{transition:transform .15s linear}
-#pet .cat,#pet .ground,#pet .fl,#pet .purr,#pet .ball{text-shadow:0 0 2px var(--bg),0 0 3px var(--bg),0 0 5px var(--bg)}
+#pet .ground{text-shadow:0 0 2px var(--bg),0 0 3px var(--bg),0 0 5px var(--bg)}
+/* A thick cream outline plus a soft glow, so she reads over the dark sketches. */
+#pet .cat,#pet .fl,#pet .purr,#pet .ball{text-shadow:2px 0 0 var(--bg),-2px 0 0 var(--bg),0 2px 0 var(--bg),0 -2px 0 var(--bg),2px 2px 0 var(--bg),-2px 2px 0 var(--bg),2px -2px 0 var(--bg),-2px -2px 0 var(--bg),0 0 6px var(--bg),0 0 10px var(--bg),0 0 14px var(--bg),0 0 18px var(--bg)}
 #pet .cat{position:absolute;top:0;left:0;margin:0;padding:0;border:0;background:none;color:#b8622c;font:inherit;line-height:18px;white-space:pre;text-align:left;cursor:pointer;pointer-events:auto;border-radius:6px}
 #pet .ground{position:absolute;left:0;right:0;bottom:0;margin:0;color:#cdb6a6;white-space:pre;overflow:hidden;font:inherit}
 #pet .fl,#pet .purr{position:absolute;top:0;left:0;white-space:pre}
