@@ -2,6 +2,10 @@
 
 Newest first.
 
+## Keys no longer open the browser's search (2026-12-06)
+
+- Pressing ` (or any other letter or symbol key) in the game doesn't open Firefox's quick search any more. Typing in text boxes and Ctrl+F still work.
+
 ## Start from scratch, like :8444 (2026-12-06)
 
 - **New Game asks how the world starts.** "From scratch, like :8444" is picked first: no tamed cats, an empty bag, every station and the shrine broken, and Mugi waiting wild.

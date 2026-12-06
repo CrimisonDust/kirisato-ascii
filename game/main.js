@@ -769,6 +769,15 @@
   };
   let jogToggle = false; // the phone's Jog button
 
+  // Firefox can open its quick find on any letter or symbol key the page leaves
+  // alone (` for one). Only text boxes and lists need those keys; browser
+  // shortcuts and Space on a button still work.
+  const TYPING = 'textarea, select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"])';
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.key === ' ') return;
+    if (e.key.length !== 1 && e.key !== 'Dead') return;
+    if (!(e.target.closest && e.target.closest(TYPING))) e.preventDefault();
+  }, true);
   addEventListener('keydown', e => {
     if (e.code === 'Escape') {
       e.preventDefault();
@@ -787,7 +796,6 @@
     if (paused) return;
     if (KEYMAP[e.code]) { keys.add(KEYMAP[e.code]); tapped.add(KEYMAP[e.code]); e.preventDefault(); }
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.add('jog');
-    // preventDefault keeps Firefox's quick find from opening on E.
     if (e.code === 'KeyE') { e.preventDefault(); if (!e.repeat) use(); }
     // 1 to 4 choose from an open card, as in the game.
     const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
