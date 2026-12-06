@@ -1,0 +1,11 @@
+{
+  "name": "Kirisato ASCII",
+  "short_name": "Kirisato",
+  "description": "Cats of Kirisato, drawn in characters.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#0b100e",
+  "theme_color": "#0b100e",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

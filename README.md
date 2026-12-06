@@ -5,6 +5,6 @@ A one-player version of *Cats of Kirisato* drawn in coloured characters. It foll
 - Page: https://crimisondust.github.io/kirisato-ascii/
 - Plan: https://crimisondust.github.io/kirisato-ascii/plan/
 
-Plain HTML and JavaScript, no build step. To try it locally, open `index.html` in a browser.
+Plain HTML and JavaScript, no build step. To try it locally, serve the folder with any small web server and open it in a browser.
 
-Status: plan only. The game is not built yet.
+Status: step 1 of 7 (the shell): walk around a blank grid with phone or keyboard controls, with saves.

@@ -2,32 +2,80 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b100e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kirisato">
 <title>Kirisato ASCII</title>
-<meta name="description" content="Cats of Kirisato, drawn in characters. Coming soon.">
-<link rel="stylesheet" href="assets/site.css">
-<style>
-  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
-  .hero { flex: 1; min-height: 100vh; min-height: 100dvh; align-items: center; border: 0; }
-</style>
+<meta name="description" content="Cats of Kirisato, drawn in characters.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="game/style.css">
 </head>
 <body>
-<header class="hero">
-  <canvas data-meadow data-cell="13" aria-hidden="true"></canvas>
-  <div class="inner">
-    <pre class="cat" aria-hidden="true">   /\_/\
+
+<canvas id="view" aria-label="The world, drawn in characters"></canvas>
+
+<div id="status"><b id="who">…</b> · Kirisato ASCII · step 1 of 7</div>
+<div id="keys">WASD or arrows: walk · Shift: jog · E: use · Esc: menu</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<!-- Phone controls, laid out like the hub demo -->
+<div id="joyzone" class="touchonly" aria-label="Thumb stick: drag to walk"></div>
+<div id="joy" hidden><div id="knob"></div></div>
+<div id="joyhint" class="touchonly">Thumb stick: drag anywhere down here</div>
+<button id="btnJog" class="touchonly" aria-pressed="false">Jog</button>
+<button id="btnE" class="touchonly" aria-label="Use">E</button>
+<button id="btnMenu" aria-label="Menu" aria-expanded="false">☰</button>
+
+<aside id="menu" hidden aria-label="Menu">
+  <div class="row spread"><h2>Kirisato ASCII</h2><button id="menuClose">Close ✕</button></div>
+
+  <h3>Player</h3>
+  <p>Playing as <b id="menuWho">…</b>. Each name keeps its own progress in this browser.</p>
+  <div class="row"><button id="switchWho">Switch player</button></div>
+
+  <h3>Save</h3>
+  <p>Progress saves on its own. A file keeps a copy you can load on another device.</p>
+  <div class="row">
+    <button id="saveFile">Save to file</button>
+    <button id="loadFile">Load from file</button>
+    <input id="fileInput" type="file" accept=".json,application/json" hidden>
+  </div>
+  <p id="lastSaved"></p>
+
+  <h3>Zoom</h3>
+  <div class="row" id="zoomRow">
+    <button data-zoom="0.75">Far</button>
+    <button data-zoom="1">Normal</button>
+    <button data-zoom="1.5">Near</button>
+  </div>
+
+  <h3>About</h3>
+  <p>A one-player copy of the preview server's game, drawn in characters. This is step 1 of 7: walking on a blank grid. The map, cats and the rest arrive in the next steps.</p>
+  <p>Follows preview <span id="previewVersion"></span>.</p>
+  <div class="row"><a href="plan/">Read the plan</a></div>
+</aside>
+
+<div id="pick">
+  <div class="card">
+    <pre aria-hidden="true">   /\_/\
   ( o.o )
    > ^ &lt;</pre>
-    <p class="kicker">Cats of Kirisato · drawn in characters</p>
     <h1>Kirisato ASCII</h1>
-    <p class="lede">The game isn't here yet. This front page becomes the game once step 1 is built. Until then, read the plan.</p>
-    <p>
-      <a class="button" href="plan/">Read the plan</a>
-      <a class="button ghost" href="https://github.com/CrimisonDust/kirisato-ascii">Repo on GitHub</a>
-    </p>
+    <p>Who's playing?</p>
+    <div class="who">
+      <button data-profile="Yasu">Yasu<small id="pickYasu">New game</small></button>
+      <button data-profile="Crim">Crim<small id="pickCrim">New game</small></button>
+    </div>
+    <p class="foot">Progress saves in this browser. <a href="plan/">Read the plan</a></p>
   </div>
-</header>
-<script src="assets/meadow.js"></script>
+</div>
+
+<script src="game/rules.js"></script>
+<script src="game/save.js"></script>
+<script src="game/main.js"></script>
 </body>
 </html>
