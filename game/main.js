@@ -1963,7 +1963,11 @@
   try { const d = +localStorage.getItem('kirisato-ascii:detail'); if (d >= 0 && d <= 3) state.detail = Math.round(d); } catch (e) { /* fine */ }
   addEventListener('resize', queueResize);
   addEventListener('orientationchange', queueResize);
-  if (window.visualViewport) visualViewport.addEventListener('resize', queueResize);
+  if (window.visualViewport) {
+    const zoomed = () => document.documentElement.classList.toggle('zoomed', visualViewport.scale > 1.02);
+    visualViewport.addEventListener('resize', () => { zoomed(); queueResize(); });
+    zoomed();
+  }
   setZoom(Number.isFinite(savedZoom) ? savedZoom : ZOOM.start);
   // What the nightly check found (tools/check-game.mjs writes data/sync.json).
   async function showSync() {

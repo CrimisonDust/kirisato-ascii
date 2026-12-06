@@ -9,7 +9,10 @@
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-* { box-sizing: border-box; }
+/* manipulation: a double tap never zooms the page */
+* { box-sizing: border-box; touch-action: manipulation; }
+/* If the phone has zoomed the page anyway, a pinch works everywhere, so you can get back out. */
+html.zoomed * { touch-action: manipulation !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--ink);
   font: 15px/1.45 var(--sans); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 #view { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; }

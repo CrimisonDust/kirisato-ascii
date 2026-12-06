@@ -2,6 +2,10 @@
 
 Newest first.
 
+## No more getting stuck zoomed in on a phone (2026-12-06)
+
+- Double-tapping a button no longer zooms the whole page. If the page does get zoomed, a two-finger pinch works anywhere, the map included, so you can zoom back out.
+
 ## Build mode opens right away (2026-12-06)
 
 - While it's being tested, building and moving work from the start of a world, broken stations and the shrine included. Pieces still cost materials; Dev in the menu has "Add 10 of each". To go back to repairing first, turn off the Build switch under Dev.
