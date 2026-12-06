@@ -2,6 +2,13 @@
 
 Newest first.
 
+## Step 8: the sync and the nightly check (2026-12-06)
+
+- **The game says whether it's up to date.** The title screen and the menu show "Matches the test server", or "Rules behind" and what's missing, such as the new taming once it reaches the test server.
+- **A nightly check** compares this game with what the :8444 test server really runs, file by file. Changed maps, art, cat lines and numbers are copied over, tried out in a hidden browser and published. Changed rules are still carried over by hand, so the game stays as it is and the label says so. If an update doesn't work, the game goes back as it was.
+- It only reads the game's repo, and it leaves this one alone while someone is working in it.
+- That was the last step of the plan. Day and weather (step 3) are still skipped for now.
+
 ## The cat card looks like the game's (2026-12-06)
 
 - **Clicking a cat opens the game's portrait view.** It sits along the bottom with the world in view above: the cat in its arched navy and gold frame, the nameplate with its blossom crest, the parchment with Bond, Pets, Mood, Energy and Traits, and the numbered plaques at the right. The frame, blossoms, waves and plaques are redrawn as shapes; no game art is copied.

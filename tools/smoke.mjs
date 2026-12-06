@@ -1,0 +1,98 @@
+// Opens the game in a hidden Edge or Chrome and plays a moment of it, to check
+// that it still works: it loads, a new world starts, the cats move on, and the
+// cat card, journal and log open, all without an error.
+//
+//   node tools/smoke.mjs
+//
+// The browser gets its own empty profile, deleted afterwards, so no real worlds
+// are touched. Needs only Node and an installed browser (or KA_BROWSER=<path>).
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const BROWSERS = [process.env.KA_BROWSER, 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+// What runs in the page. Throws, or gives back a short summary.
+const PLAY = `(async () => {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), $ = s => document.querySelector(s);
+  const until = async (what, fn) => { for (let i = 0; i < 150; i++) { if (fn()) return; await wait(200); } throw new Error('timed out: ' + what); };
+  await until('loading', () => window.KA && KA.debug && !$('#btnNew').disabled);
+  $('#btnNew').click(); await wait(300);
+  $('#wName').value = 'Smoke test';
+  $('#btnStart').click();
+  await until('a new world', () => $('#title').hidden && KA.cats.list.length > 0);
+  const t0 = KA.cats.state.worldSeconds;
+  await until('the clock', () => KA.cats.state.worldSeconds > t0 + 2);
+  const bad = KA.cats.all().filter(c => !Number.isFinite(c.x) || !Number.isFinite(c.y));
+  if (bad.length) throw new Error('cats without a place: ' + bad.map(c => c.id));
+  for (const cat of KA.cats.all().slice(0, 3)) {
+    KA.debug.openCard(cat.id); await wait(300);
+    if ($('#catCard').hidden || !$('#ccActs button')) throw new Error('the card of ' + cat.id + ' is empty');
+  }
+  $('#ccClose').click();
+  $('#btnJournal').click(); await wait(500);
+  if ($('#journal').hidden || !$('#journal').textContent.trim()) throw new Error('the journal is empty');
+  $('#btnJournal').click(); await wait(200);
+  if (!$('#btnLog').hidden) { $('#btnLog').click(); await wait(300); if ($('#actionLog').hidden) throw new Error('the log did not open'); }
+  KA.debug.autosave();
+  return KA.cats.list.length + ' cats, ' + KA.world.sites.length + ' pick-ups, ' + $('#tVer').textContent;
+})()`;
+
+export async function smoke() {
+  const exe = BROWSERS.find(p => p && fs.existsSync(p));
+  if (!exe) throw new Error('no Edge or Chrome to test with');
+  const server = http.createServer((req, res) => {
+    const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname), file = path.join(ROOT, rel.endsWith('/') ? rel + 'index.html' : rel);
+    if (!file.startsWith(ROOT + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' }).end(fs.readFileSync(file));
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'kirisato-smoke-'));
+  const child = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--window-size=1280,800', 'about:blank'], { stdio: 'ignore' });
+  let ws;
+  try {
+    const portFile = path.join(profile, 'DevToolsActivePort');
+    for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) await wait(200);
+    await wait(200);
+    const port = fs.readFileSync(portFile, 'utf8').split('\n')[0].trim();
+    const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
+    ws = new WebSocket(page.webSocketDebuggerUrl);
+    await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = () => no(new Error('no connection to the browser')); });
+    const errors = [], calls = new Map();
+    let id = 0;
+    ws.onmessage = m => {
+      const d = JSON.parse(m.data);
+      if (d.id && calls.has(d.id)) { calls.get(d.id)(d); calls.delete(d.id); }
+      if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);
+      if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push(d.params.args.map(a => a.description || a.value).join(' '));
+      if (d.method === 'Network.responseReceived' && d.params.response.status >= 400 && !/favicon/.test(d.params.response.url)) errors.push(`${d.params.response.status} ${d.params.response.url}`);
+    };
+    const call = (method, params = {}) => new Promise(ok => { calls.set(++id, ok); ws.send(JSON.stringify({ id, method, params })); });
+    await call('Runtime.enable'); await call('Network.enable'); await call('Page.enable');
+    await call('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` });
+    await wait(1500);
+    const run = await Promise.race([call('Runtime.evaluate', { expression: PLAY, awaitPromise: true, returnByValue: true }), wait(120000).then(() => ({ late: true }))]);
+    if (run.late) throw new Error('the game did not answer');
+    if (run.error || run.result.exceptionDetails) throw new Error(run.error ? run.error.message : run.result.exceptionDetails.exception?.description?.split('\n')[0] || 'failed');
+    if (errors.length) throw new Error('errors in the page: ' + errors.slice(0, 3).join(' | '));
+    return run.result.result.value;
+  } finally {
+    try { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ id: 1e6, method: 'Browser.close' })); } catch (e) { /* closing anyway */ }
+    server.close(); server.closeAllConnections();
+    await Promise.race([new Promise(r => child.once('exit', r)), wait(3000)]);
+    if (child.exitCode === null) child.kill();
+    await wait(500);
+    try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch (e) { /* the system clears its temp folder */ }
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  smoke().then(s => { console.log('Works: ' + s); process.exit(0); }, e => { console.error('Broken: ' + e.message); process.exit(1); });
+}

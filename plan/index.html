@@ -20,7 +20,7 @@
     <p class="kicker">Cats of Kirisato · side project</p>
     <h1>Kirisato ASCII</h1>
     <p class="lede">A one-player copy of the game on the :8444 test server, drawn entirely in coloured characters. It's a toy to play while the art is in progress, and a test bench for trying ideas quickly.</p>
-    <p><span class="status">Plan</span><span class="kicker" style="display:inline">Updated 6 December 2026 · step 7 of 8 built: taming, the journal and the Action Log</span></p>
+    <p><span class="status">Plan</span><span class="kicker" style="display:inline">Updated 6 December 2026 · all steps built (day and weather skipped for now)</span></p>
   </div>
 </header>
 
@@ -117,7 +117,7 @@
     <li><b>Gathering and the bag.</b> <span class="done">✓ Built 6 December.</span> Press E by a pick-up to gather it into your bag; it rests for 45 seconds after. The bag shows your items, starting as a New Game does on the test server (empty). The supply cache comes with the stations.</li>
     <li><b>Stations and the shrine.</b> <span class="done">✓ Built 6 December.</span> The five stations in Shrine Hollow and Odori's shrine: repair them with items from your bag or shared storage, cook at the fireplace, move items at the supply cache and collect the trail cache. Once its station is repaired, a tamed cat works its talent job: cooking, foraging, mining, carrying and scouting.</li>
     <li><b>Taming, the journal and the Action Log.</b> <span class="done">✓ Built 6 December.</span> Mugi starts wild; once the shrine reaches level 1, more wild cats turn up one at a time. Tame them in one meeting, as the test server does (Observe, Offer a ration, Approach), then bond for trust hearts, change jobs and ask them to follow. The journal has your cats, the map page in characters and field notes; the Action Log shows what the game logs.</li>
-    <li><b>Sync and nightly.</b> Sync script, "rules behind" tag and the nightly handoff hook.</li>
+    <li><b>Sync and nightly.</b> <span class="done">✓ Built 6 December.</span> Every night the page is compared with what the test server really runs. New maps, art, lines and numbers come over by themselves; new rules are carried over by hand, and until then the title screen says "Rules behind".</li>
   </ol>
   <p class="note">Mugi's tutorial is left out: the test server has it switched off (ruleset 2, <code>tutorial_enabled = false</code>). It comes back if the test server turns it on.</p>
   <p>After that, each change to the test server means a sync, plus a short rules session if the tag appears.</p>

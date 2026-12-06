@@ -119,6 +119,8 @@ body.touch #hint { bottom: calc(118px + env(safe-area-inset-bottom)); }
   padding: 7px 10px; box-shadow: 0 1px 6px #0006; }
 .t-meta { position: absolute; display: grid; gap: 6px; justify-items: start; }
 .t-ver { background: rgba(27, 42, 46, 0.95); color: #e6ece7; font-size: 12px; padding: 2px 8px; border-radius: 4px; }
+.t-ver.behind { background: #6b4a1e; color: #ffe7b0; }
+#menu .sync { color: #a9d6a0; } #menu .sync.behind { color: #f5cf87; }
 .t-player { background: #1b2a2e; border: 1px solid #c9a356; color: #f3e6c6; font: 13px var(--sans); padding: 5px 10px; border-radius: 5px; }
 /* Narrow screens: the painting on top, the menu below it */
 #title.narrow { overflow-y: auto; }

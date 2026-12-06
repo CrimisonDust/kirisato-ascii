@@ -1,5 +1,4 @@
-// Kirisato ASCII, step 7: taming, the journal and the Action Log, on the :8444
-// test server's maps (0.17.0 MapEA).
+// Kirisato ASCII: the :8444 test server's game (0.17.0 MapEA) for one player.
 // Walking the game's painted maps, turned into glyphs, with the game's own
 // speeds, collision and exits; wild cats to meet and tame, and tamed cats living
 // their routine, bonding with you and working at repaired stations (cats.js);
@@ -1724,7 +1723,6 @@
   }
 
   // ---------- start ----------
-  $('#previewVersion').textContent = `${R.source.version} (protocol ${R.source.protocol})`;
   let savedZoom = ZOOM.start;
   try { savedZoom = +localStorage.getItem('kirisato-ascii:zoom2') || ZOOM.start; } catch (e) { /* fine */ }
   try { const d = +localStorage.getItem('kirisato-ascii:detail'); if (d >= 0 && d <= 3) state.detail = Math.round(d); } catch (e) { /* fine */ }
@@ -1732,6 +1730,21 @@
   addEventListener('orientationchange', queueResize);
   if (window.visualViewport) visualViewport.addEventListener('resize', queueResize);
   setZoom(Number.isFinite(savedZoom) ? savedZoom : ZOOM.start);
+  // What the nightly check found (tools/check-game.mjs writes data/sync.json).
+  async function showSync() {
+    try {
+      const res = await fetch('data/sync.json', { cache: 'no-cache' });
+      if (!res.ok) return;
+      const s = await res.json(), behind = s.state === 'behind', short = behind ? `Rules behind: ${s.behind.join(', ')}` : 'Matches the test server';
+      $('#tVer').textContent = `Kirisato ASCII · ${W.glyphs.source.version} · ${behind ? '' : '✓ '}${short}`;
+      $('#tVer').classList.toggle('behind', behind);
+      $('#syncNote').textContent = behind
+        ? `${short}. The test server has moved on to ${s.server.version} ${s.server.milestone} (since ${s.since}); this game still plays by the rules from before.`
+        : `${short}: ${s.server.version} ${s.server.milestone}.`;
+      $('#syncNote').classList.toggle('behind', behind);
+    } catch (e) { /* the label is only a note */ }
+  }
+
   KA.save.migrate();
   let lastProfile = null;
   try { lastProfile = localStorage.getItem('kirisato-ascii:lastProfile'); } catch (e) { /* fine */ }
@@ -1748,8 +1761,9 @@
     drawTitle();
     ($('#btnContinue').disabled ? $('#btnNew') : $('#btnContinue')).focus();
     const s = g.source;
-    $('#mapVersion').textContent = `${s.version} MapEA, maps from ${s.commit.slice(0, 7)}`;
-    $('#tVer').textContent = `Kirisato ASCII · step 7 of 8 · follows ${s.version}`;
+    $('#mapVersion').textContent = `${s.version} build (${s.commit.slice(0, 7)})`;
+    $('#tVer').textContent = `Kirisato ASCII · ${s.version}`;
+    showSync();
     $('#btnLog').hidden = !L.enabled();
   }).catch(err => {
     $('#tStatus').textContent = "The game couldn't load. Check your connection and reload the page.";

@@ -1,0 +1,11 @@
+{
+ "state": "match",
+ "server": {
+  "version": "0.17.0",
+  "milestone": "MapEA",
+  "protocol": 17,
+  "commit": "ca96d97754df384e49091612e35cc9e4a70b825b25019641874350603df3da64"
+ },
+ "behind": [],
+ "since": "2026-12-06"
+}
