@@ -51,6 +51,21 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .log li{margin:8px 0}
 .log time{font-size:12px;font-weight:700;color:var(--acc);display:block}
 footer{text-align:center;color:var(--soft);font-size:14px;padding:10px 0 40px}
+body{padding-bottom:170px}
+#pet{position:fixed;left:0;right:0;bottom:0;height:162px;pointer-events:none;z-index:6;font:600 15px/18px "IBM Plex Mono",ui-monospace,monospace}
+#pet[hidden]{display:none}
+#pet::before{content:"";position:absolute;left:0;right:0;bottom:0;height:86px;background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 0%,transparent),var(--bg) 26%)}
+#pet .cat{position:absolute;top:0;left:0;margin:0;padding:0;border:0;background:none;color:#b8622c;font:inherit;line-height:18px;white-space:pre;text-align:left;cursor:pointer;pointer-events:auto;border-radius:6px}
+#pet .ground{position:absolute;left:0;right:0;bottom:0;margin:0;color:#cdb6a6;white-space:pre;overflow:hidden;font:inherit}
+#pet .fl,#pet .purr{position:absolute;top:0;left:0;white-space:pre}
+#pet .purr{color:#d2557e;font-style:italic}
+#pet .bubble{position:absolute;bottom:90px;left:0;width:max-content;max-width:min(320px,calc(100vw - 24px));background:var(--card);color:var(--ink);border:2px solid #e0975c;border-radius:16px;padding:8px 14px;font:15px/1.45 "Zen Maru Gothic",system-ui,sans-serif;box-shadow:0 6px 18px rgba(80,50,40,.12);pointer-events:auto}
+#pet .bubble b{display:block}
+#pet .bubble[hidden]{display:none}
+#pet .x,#callEma{pointer-events:auto;font:700 14px/1 "Zen Maru Gothic",system-ui,sans-serif;border:0;border-radius:99px;background:var(--card);color:var(--soft);box-shadow:0 1px 4px rgba(80,50,40,.15);cursor:pointer;min-height:44px;min-width:44px}
+#pet .x{position:absolute;right:10px;bottom:24px}
+#callEma{position:fixed;right:14px;bottom:14px;z-index:6;padding:0 16px;color:#b8622c;font-family:"IBM Plex Mono",monospace}
+#callEma[hidden]{display:none}
 @media(max-width:560px){.board{columns:2 150px;column-gap:10px}.pin{margin-bottom:10px;border-radius:14px}.pin .b{padding:10px 12px 12px}.pin h3{font-size:15px}.pin p,.note ul{font-size:14px}.quote{font-size:18px}}
 </style>
 </head>
@@ -321,6 +336,16 @@ footer{text-align:center;color:var(--soft);font-size:14px;padding:10px 0 40px}
 <p>Ema is a Claude-powered helper for a small two-person game project · updated 6 Dec 2026</p>
 </footer>
 
+<div id="pet">
+<div class="bubble" id="petBubble" role="status" aria-live="polite" hidden></div>
+<div id="petFloat" aria-hidden="true"></div>
+<span class="purr" id="petPurr" aria-hidden="true"></span>
+<button type="button" class="cat" id="petCat" aria-label="Ema the cat. Click her to hear what she's thinking."></button>
+<pre class="ground" id="petGround" aria-hidden="true"></pre>
+<button type="button" class="x" id="petHide" aria-label="Let Ema nap out of sight">×</button>
+</div>
+<button type="button" id="callEma" hidden aria-label="Call Ema back">/\_/\ Ema</button>
+
 <script>
 const chips = document.querySelectorAll('.chips button');
 const pins = document.querySelectorAll('.pin');
@@ -328,7 +353,160 @@ chips.forEach(b => b.addEventListener('click', () => {
   chips.forEach(c => c.classList.toggle('on', c === b));
   const f = b.dataset.f;
   pins.forEach(p => { p.hidden = f !== '' && !p.dataset.f.split(' ').includes(f); });
+  petSay([f ? `Here's ${b.textContent}!` : 'Every pin, all at once!', 'I pinned these myself.']);
 }));
+
+// Ema the pet, after the ema-pet widget: she walks while you scroll, sits when
+// you stop, naps after a while, purrs when petted and talks when clicked.
+const TICK = 150, CAT_W = 9, CAT_TOP = 5, LH = 18;
+const SLEEP_AFTER = Math.round(45000 / TICK), BUBBLE_FOR = Math.round(8000 / TICK), ACTIVE_FOR = Math.round(2500 / TICK);
+const LINES = [
+  ['Hi, I\'m Ema!', 'Pet me, or click again for more.'],
+  ['I\'m wondering…', 'Are shrines 4 and 5 under the flood?'],
+  ['Lately on my board:', 'Edo-period cat toys, filed under Musubi.'],
+  ['A wish for today:', 'Warm windows in the rain.'],
+  ['Still hunting for…', 'Rows of little stone cat monuments.'],
+  ['Want me to add this to the board?', '(I say that a lot.)'],
+];
+const pet = document.getElementById('pet'), cat = document.getElementById('petCat'), bub = document.getElementById('petBubble');
+const flo = document.getElementById('petFloat'), purrEl = document.getElementById('petPurr'), ground = document.getElementById('petGround');
+const callBtn = document.getElementById('callEma');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let cw = 9, cols = 80, timer = 0;
+const s = { tick: 0, x: 2, dir: 1, hover: false, px: -1, petMoves: 0, floaties: [], bubbleUntil: 0, page: 0, hopUntil: 0, wokeAt: 0, activeAt: -99, said: null };
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+const pad = t => t.padEnd(CAT_W).slice(0, CAT_W);
+
+function measure() {
+  const m = document.createElement('span');
+  m.textContent = 'MMMMMMMMMM';
+  m.style.cssText = 'position:absolute;visibility:hidden;white-space:pre';
+  pet.appendChild(m); cw = m.getBoundingClientRect().width / 10 || 9; m.remove();
+  cols = Math.max(CAT_W + 2, Math.floor(pet.clientWidth / cw));
+  ground.textContent = Array.from({ length: cols + 2 }, (_, i) => i % 7 === 3 ? ',' : i % 11 === 5 ? "'" : '.').join('');
+}
+const maxX = () => Math.max(0, cols - CAT_W - 6); // leave room for the × button
+
+function mood() {
+  if (s.tick - s.activeAt < ACTIVE_FOR) return 'walk';
+  return s.tick - s.wokeAt > SLEEP_AFTER ? 'sleep' : 'sit';
+}
+function face(m) {
+  if (s.hover) return '^.^';
+  if (m === 'sleep') return '-.-';
+  return s.tick % 26 === 0 ? '-.-' : 'o.o';
+}
+function sprite(m) {
+  if (m === 'sleep' && !s.hover) return [pad(''), pad('  /\\_/\\'), pad(` (_-.-_)${s.tick % 30 < 15 ? '~' : '_'}`)];
+  const f = face(m), mid = s.x + 4;
+  const look = s.hover || s.px < 0 ? 0 : s.px < mid - 2 ? -1 : s.px > mid + 2 ? 1 : 0;
+  const head = look < 0 ? `(${f}  )` : look > 0 ? `(  ${f})` : `( ${f} )`;
+  const moving = m === 'walk' && !calm.matches;
+  const step = moving ? Math.floor(s.tick / 2) % 2 : 0;
+  const tail = moving ? '~' : s.tick % 24 < 12 ? '~' : '/';
+  let legs;
+  if (s.hover) legs = ' (")_(") ';
+  else if (s.dir > 0) legs = step ? `${tail}(")(")` : `${tail}(") (")`;
+  else legs = step ? ` (")(")${tail}` : ` (") (")${tail}`;
+  return [pad('  /\\_/\\'), pad(` ${head}`), pad(legs)];
+}
+function addFloaty(glyph, color) {
+  if (calm.matches) return;
+  s.floaties = [...s.floaties, { x: s.x + 3 + Math.floor(Math.random() * 4), y: CAT_TOP - 1, age: 0, glyph, color }].slice(-6);
+}
+function petSay(lines) {
+  s.said = lines; s.bubbleUntil = s.tick + BUBBLE_FOR; s.wokeAt = s.tick;
+  if (!calm.matches) s.hopUntil = s.tick + 3;
+  render();
+}
+
+function advance() {
+  s.tick++;
+  const m = mood();
+  if (m === 'walk' && !s.hover && !calm.matches && s.tick % 2 === 0) {
+    let x = s.x + s.dir;
+    if (x <= 0 || x >= maxX()) s.dir = -s.dir;
+    else if (Math.random() < 0.02) s.dir = -s.dir; // she changes her mind
+    s.x = clamp(x, 0, maxX());
+  }
+  s.x = clamp(s.x, 0, maxX());
+  if (m === 'sleep' && !s.hover && s.tick % 14 === 0) addFloaty(s.tick % 28 === 0 ? 'Z' : 'z', '#a99a94');
+  s.floaties = s.floaties
+    .map(f => ({ ...f, age: f.age + 1, y: f.age % 3 === 2 ? f.y - 1 : f.y, x: f.glyph === '<3' ? f.x : f.x + (f.age % 4 === 3 ? 1 : 0) }))
+    .filter(f => f.y >= 0 && f.age < 14);
+  render();
+}
+
+function render() {
+  const m = mood();
+  const top = s.hopUntil > s.tick ? CAT_TOP - 1 : CAT_TOP;
+  cat.textContent = sprite(m).join('\n');
+  cat.style.transform = `translate(${s.x * cw}px,${top * LH}px)`;
+  flo.innerHTML = '';
+  for (const f of s.floaties) {
+    const e = document.createElement('span');
+    e.className = 'fl'; e.textContent = f.glyph; e.style.color = f.color;
+    e.style.transform = `translate(${clamp(f.x, 0, cols - 2) * cw}px,${f.y * LH}px)`;
+    flo.appendChild(e);
+  }
+  const purr = s.hover ? (s.tick % 8 < 4 ? 'prrr' : 'prr~') : '';
+  purrEl.textContent = purr;
+  const purrX = s.x + CAT_W + 1 <= cols - 4 ? s.x + CAT_W : Math.max(0, s.x - 5);
+  purrEl.style.transform = `translate(${purrX * cw}px,${(CAT_TOP + 1) * LH}px)`;
+  const show = s.bubbleUntil > s.tick;
+  if (show) {
+    const [a, b] = s.said || (m === 'sleep' ? ['mrrp…? I was napping.', 'Click again for more.'] : LINES[s.page % LINES.length]);
+    const html = `<b></b><span></span>`;
+    if (bub.hidden || bub.dataset.k !== a + b) {
+      bub.innerHTML = html; bub.firstChild.textContent = a; bub.lastChild.textContent = b; bub.dataset.k = a + b;
+    }
+    bub.hidden = false;
+    const w = bub.offsetWidth, mid = (s.x + 4.5) * cw;
+    bub.style.left = clamp(mid - w / 2, 8, pet.clientWidth - w - 8) + 'px';
+  } else if (!bub.hidden) { bub.hidden = true; s.said = null; }
+}
+
+function startPet() {
+  clearInterval(timer);
+  if (pet.hidden) return;
+  measure(); render();
+  if (!document.hidden) timer = setInterval(advance, TICK);
+}
+function wake() { s.activeAt = s.tick; s.wokeAt = s.tick; }
+
+addEventListener('scroll', wake, { passive: true });
+addEventListener('keydown', wake);
+addEventListener('pointermove', e => {
+  s.px = e.clientX / cw;
+  if (e.target === cat) {
+    if (!s.hover) { s.hover = true; s.wokeAt = s.tick; addFloaty('?', '#a99a94'); }
+    if (++s.petMoves % 5 === 0) addFloaty('<3', '#e86a92');
+  } else if (s.hover) s.hover = false;
+}, { passive: true });
+document.addEventListener('pointerleave', () => { s.hover = false; s.px = -1; });
+cat.addEventListener('click', () => {
+  const open = s.bubbleUntil > s.tick && !s.said;
+  s.page = open ? s.page + 1 : 0;
+  s.said = null; s.bubbleUntil = s.tick + BUBBLE_FOR; s.wokeAt = s.tick;
+  if (!calm.matches) s.hopUntil = s.tick + 3;
+  addFloaty('!', '#e0975c');
+  render();
+});
+addEventListener('resize', () => { measure(); render(); });
+document.addEventListener('visibilitychange', startPet); // rest while nobody is looking
+document.fonts && document.fonts.ready.then(() => { measure(); render(); });
+
+const setHidden = h => {
+  pet.hidden = h; callBtn.hidden = !h;
+  try { localStorage.setItem('ema-pet-hidden', h ? '1' : ''); } catch {}
+  if (!h) { startPet(); petSay(['You called?', 'I was just tidying the board.']); }
+  else clearInterval(timer);
+};
+document.getElementById('petHide').addEventListener('click', () => setHidden(true));
+callBtn.addEventListener('click', () => setHidden(false));
+let startHidden = false;
+try { startHidden = localStorage.getItem('ema-pet-hidden') === '1'; } catch {}
+if (startHidden) { pet.hidden = true; callBtn.hidden = false; } else startPet();
 </script>
 </body>
 </html>

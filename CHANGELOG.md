@@ -5,6 +5,7 @@ Newest first.
 ## Ema's mood board (2026-12-06)
 
 - **A public page for Ema**, at `/ema/`: her mood board for the game, Pinterest style, sorted by act and shrine, with her personality, the lore she's curious about and what she's added lately. Her icon is a wooden ema plaque with a calico cat face. Every picture is a simple sketch drawn in code; the real reference stills stay private, and no one is named.
+- **Ema walks the page**, after the ema-pet widget: an ASCII cat along the bottom who walks while you scroll, naps when you stop, purrs when petted and talks when clicked. The × lets her nap out of sight; "Ema" calls her back. She stays still for reduced motion.
 
 ## Step 4: the cats (2026-12-06)
 
