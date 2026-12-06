@@ -1,6 +1,6 @@
 // Opens the game in a hidden Edge or Chrome and plays a moment of it, to check
-// that it still works: it loads, a new world starts, the cats move on, and the
-// cat card, journal and log open, all without an error.
+// that it still works: it loads, a new world starts, the cats move on, the cat
+// card, journal and log open, and every piece can be built, all without an error.
 //
 //   node tools/smoke.mjs
 //
@@ -41,6 +41,24 @@ const PLAY = `(async () => {
   if ($('#journal').hidden || !$('#journal').textContent.trim()) throw new Error('the journal is empty');
   $('#btnJournal').click(); await wait(200);
   if (!$('#btnLog').hidden) { $('#btnLog').click(); await wait(300); if ($('#actionLog').hidden) throw new Error('the log did not open'); }
+  const B = KA.build, me = KA.debug.state.player, stock = () => JSON.stringify(['wood', 'stone', 'herbs'].map(B.have));
+  B.state.anytime = true;
+  for (const item of ['wood', 'stone', 'herbs']) KA.gather.state.bag[item] += 20;
+  const before = stock();
+  $('#btnBuild').click(); await wait(300);
+  if ($('#buildBar').hidden) throw new Error('the build bar did not open');
+  for (const type of B.ORDER) {
+    const [gx, gy] = B.tileFor(type, me.x, me.y);
+    let done = false;
+    for (let i = -12; i <= 12; i++) for (let j = -12; j <= 12; j++) done = done || !B.place(type, gx + i, gy + j, 0, null);
+    if (!done) throw new Error('no room to build a ' + type);
+  }
+  await wait(300);
+  if (!B.check(B.save())) throw new Error('what was built does not save');
+  KA.debug.autosave();
+  for (const p of [...B.state.pieces]) B.takeBack(p.id);
+  if (B.state.pieces.length || stock() !== before) throw new Error('taking pieces back did not return what they cost');
+  $('#bbClose').click();
   KA.debug.autosave();
   return KA.cats.list.length + ' cats, ' + KA.world.sites.length + ' pick-ups, ' + $('#tVer').textContent;
 })()`;

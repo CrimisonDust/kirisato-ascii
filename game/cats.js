@@ -137,7 +137,9 @@ KA.cats = (() => {
 
   // ---------- cat_spots.gd ----------
   const spots = { claims: {}, slots: {} };
-  const allSpots = () => [...D.nap_spots.spots, ...D.nap_spots.fallbacks];
+  // The game's nap spots, and the cushions and beds you've built (build.js, ASCII only).
+  const comfySpots = () => (KA.build ? [...D.nap_spots.spots, ...KA.build.napSpots()] : D.nap_spots.spots);
+  const allSpots = () => [...comfySpots(), ...D.nap_spots.fallbacks];
   const getSpot = id => allSpots().find(r => r.id === id) || null;
   function spotPoint(id, slot = 0) {
     const row = getSpot(id), off = row.slot_offsets ? row.slot_offsets[slot % row.slot_offsets.length] : [0, 0];
@@ -161,7 +163,7 @@ KA.cats = (() => {
     release(cat.id);
     const NS = D.nap_spots, catMap = W.mapAt(cat.x, cat.y);
     let best = '', bestSlot = 0, score = -Infinity;
-    for (const row of NS.spots) {
+    for (const row of comfySpots()) {
       const p = W.resolve(row.position);
       if (!sameMap(catMap, p) || !W.navSafe(p[0], p[1])) continue;
       if (row.id === avoid || claimCount(row.id) >= +row.capacity) continue;
@@ -195,7 +197,14 @@ KA.cats = (() => {
   }
   function restoreSpots() {
     spots.claims = {}; spots.slots = {};
-    for (const cat of S.list) if (['travel', 'sleep'].includes(cat.nap.state)) { spots.claims[cat.id] = cat.nap.spot; spots.slots[cat.id] = cat.nap.slot; }
+    for (const cat of S.list) if (['travel', 'sleep'].includes(cat.nap.state) && getSpot(cat.nap.spot)) { spots.claims[cat.id] = cat.nap.spot; spots.slots[cat.id] = cat.nap.slot; }
+    // Heading for a built bed that no longer fits (the map changed): somewhere else, then.
+    for (const cat of S.list) if (cat.nap.state === 'travel' && !getSpot(cat.nap.spot)) { cat.nap.spot = chooseSpot(cat); cat.nap.travel = 0; }
+  }
+  // build.js: who sleeps on a built bed, and sending cats elsewhere when it's moved or taken back.
+  const asleepAt = id => S.list.filter(c => c.nap.state === 'sleep' && c.nap.spot === id).map(c => c.name);
+  function leaveSpot(id) {
+    for (const cat of S.list) if (cat.nap.state === 'travel' && cat.nap.spot === id) { cat.nap.spot = chooseSpot(cat); cat.nap.travel = 0; }
   }
 
   // ---------- cat_social.gd ----------
@@ -628,7 +637,10 @@ KA.cats = (() => {
       cat.nap.travel += delta;
       const p = spotPoint(cat.nap.spot, cat.nap.slot);
       moveCat(cat, p, delta, +D.cats.routine.speeds.resting);
-      if (Math.hypot(cat.x - p[0], cat.y - p[1]) <= +R.arrival_distance) { cat.nap.state = 'sleep'; cat.activity = 'SLEEP'; }
+      if (Math.hypot(cat.x - p[0], cat.y - p[1]) <= +R.arrival_distance) {
+        cat.nap.state = 'sleep'; cat.activity = 'SLEEP';
+        if (cat.nap.spot.startsWith('built-')) { cat.x = p[0]; cat.y = p[1]; } // settle into the middle of a built bed
+      }
       else if (cat.nap.travel >= +R.travel_timeout_seconds) {
         const previous = cat.nap.spot;
         release(cat.id); cat.nap.spot = chooseSpot(cat, previous); cat.nap.travel = 0;
@@ -1172,7 +1184,7 @@ KA.cats = (() => {
   }
 
   return {
-    load, start, restore, save, advance, setTamed, rollCast, attend, nearest, napNow, wakeAll,
+    load, start, restore, save, advance, setTamed, rollCast, attend, nearest, napNow, wakeAll, asleepAt, leaveSpot,
     labelOf, markOf, energyLabel, hours, tiredLine, workReady, jobLevel, validCat,
     // step 7
     all, get, knowledge, displayLabel, shortLabel, coatWords, command, encounterView, bondView, bondProgress, trustOf, orders,

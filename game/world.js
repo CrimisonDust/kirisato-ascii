@@ -142,7 +142,24 @@ KA.world = (() => {
     return !row.blocked.some(p => inPoly(x, y, p));
   }
   const OFFSETS = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]];
-  function canStand(x, y) {
+  // Solid pieces you've built (build.js), by tile of the cats' grid: 'gx,gy' → radius.
+  let built = new Map();
+  function setBuilt(list) {
+    built = new Map(list.map(([gx, gy, r]) => [gx + ',' + gy, r]));
+    for (const id of Object.keys(navs)) closeBuilt(navs[id]);
+  }
+  function hitsBuilt(x, y) {
+    if (!built.size) return false;
+    const gx = Math.round(x / CELL), gy = Math.round(y / CELL);
+    for (let i = gx - 1; i <= gx + 1; i++) for (let j = gy - 1; j <= gy + 1; j++) {
+      const r = built.get(i + ',' + j);
+      if (r && Math.hypot(x - i * CELL, y - j * CELL) < KA.rules.playerRadius + r) return true;
+    }
+    return false;
+  }
+  const canStand = (x, y) => baseStand(x, y) && !hitsBuilt(x, y);
+  // clearing.gd can_stand: the game's own map, without anything built on it.
+  function baseStand(x, y) {
     const id = mapAt(x, y);
     if (!id) return false;
     const row = maps[id], R = KA.rules.playerRadius;
@@ -345,7 +362,8 @@ KA.world = (() => {
     return value.length >= 2 ? [+value[0], +value[1]] : null;
   }
   // A point a cat can path through: open ground 16 around it, and clear of props.
-  function navSafe(x, y, mapId) {
+  const navSafe = (x, y, mapId) => baseNav(x, y, mapId) && !built.has(Math.round(x / CELL) + ',' + Math.round(y / CELL));
+  function baseNav(x, y, mapId) {
     if (!mapId) mapId = mapAt(x, y);
     if (!mapId) return false;
     const row = maps[mapId];
@@ -366,23 +384,32 @@ KA.world = (() => {
     const corners = [[rx, ry], [rx + rw, ry], [rx, ry + rh], [rx + rw, ry + rh]].map(([a, b]) => fromScreen(a, b));
     const x0 = Math.floor(Math.min(...corners.map(c => c[0])) / CELL), y0 = Math.floor(Math.min(...corners.map(c => c[1])) / CELL);
     const x1 = Math.ceil(Math.max(...corners.map(c => c[0])) / CELL), y1 = Math.ceil(Math.max(...corners.map(c => c[1])) / CELL);
-    const w = x1 - x0, h = y1 - y0, open = new Uint8Array(w * h);
+    const w = x1 - x0, h = y1 - y0, base = new Uint8Array(w * h);
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const cx = (x + x0) * CELL, cy = (y + y0) * CELL;
-        open[y * w + x] = mapAt(cx, cy) === mapId && navSafe(cx, cy, mapId) ? 1 : 0;
+        base[y * w + x] = mapAt(cx, cy) === mapId && baseNav(cx, cy, mapId) ? 1 : 0;
       }
     }
-    return (navs[mapId] = { x0, y0, w, h, open });
+    return (navs[mapId] = closeBuilt({ x0, y0, w, h, base, open: base }));
+  }
+  // The grid with what you've built closed off (base is the map alone).
+  function closeBuilt(nav) {
+    nav.open = nav.base.slice();
+    for (const key of built.keys()) {
+      const [gx, gy] = key.split(',').map(Number), x = gx - nav.x0, y = gy - nav.y0;
+      if (x >= 0 && y >= 0 && x < nav.w && y < nav.h) nav.open[y * nav.w + x] = 0;
+    }
+    return nav;
   }
   // clearing.gd _route_cell: the open cell nearest the point, within two cells.
-  function routeCell(nav, x, y) {
+  function routeCell(nav, x, y, open = nav.open) {
     const cx = Math.round(x / CELL), cy = Math.round(y / CELL);
     let best = null, dist = Infinity;
     for (let gx = cx - 2; gx <= cx + 2; gx++) {
       for (let gy = cy - 2; gy <= cy + 2; gy++) {
         const lx = gx - nav.x0, ly = gy - nav.y0;
-        if (lx < 0 || ly < 0 || lx >= nav.w || ly >= nav.h || !nav.open[ly * nav.w + lx]) continue;
+        if (lx < 0 || ly < 0 || lx >= nav.w || ly >= nav.h || !open[ly * nav.w + lx]) continue;
         const d = (x - gx * CELL) ** 2 + (y - gy * CELL) ** 2;
         if (d < dist) { dist = d; best = [lx, ly]; }
       }
@@ -463,6 +490,7 @@ KA.world = (() => {
   return {
     load, mapAt, canStand, move, spawn, exitAt, regionName, areaAt, cellOf, drawCell, paintCell, makeMasks, motionOf, inFront,
     resolve, navSafe, route, nearestOpen, loadTitle, loadPicture,
+    inPoly, baseStand, baseNav, setBuilt, routeCell, navGrid: navigation, // for build.js
     get glyphs() { return glyphs; }, get maps() { return maps; }, sites, stations, props,
   };
 })();

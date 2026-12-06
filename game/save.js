@@ -15,11 +15,13 @@
 // and the journal's discovered areas and landmarks. A version 4 world's cats
 // are already tamed: they get one trust heart (the game's first heart on
 // taming), no bond yet, and the journal starts with only the arrival path found.
+// Version 6 (building, ASCII only) adds the pieces you've built. A version 5
+// world opens with nothing built.
 window.KA = window.KA || {};
 
 KA.save = (() => {
   const FORMAT = 'kirisato-ascii-save';
-  const VERSION = 5;
+  const VERSION = 6;
   const PROFILES = ['Yasu', 'Crim'];
   const INDEX = 'kirisato-ascii:worlds';
   const worldKey = id => `kirisato-ascii:world:${id}`;
@@ -45,7 +47,7 @@ KA.save = (() => {
   const newSeed = () => Math.random().toString(36).slice(2, 8);
 
   // ---------- one world ----------
-  function pack(state, world, cats, items, shrine, journal) {
+  function pack(state, world, cats, items, shrine, journal, build) {
     return {
       format: FORMAT,
       version: VERSION,
@@ -59,11 +61,12 @@ KA.save = (() => {
       items,
       shrine,
       journal,
+      build,
     };
   }
 
   // Checks a save strictly. Returns { ok, save } or { ok: false, why }.
-  // Older saves come back as version 5: a version 1 save as its player's world.
+  // Older saves come back as version 6: a version 1 save as its player's world.
   function check(data) {
     const bad = { ok: false, why: "That file isn't a Kirisato ASCII save." };
     if (!data || typeof data !== 'object' || data.format !== FORMAT) return bad;
@@ -73,15 +76,17 @@ KA.save = (() => {
     const p = data.player;
     if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return { ok: false, why: 'That save has no position.' };
     if (data.playSeconds != null && !(Number.isFinite(data.playSeconds) && data.playSeconds >= 0)) return { ok: false, why: 'That save has a broken play time.' };
-    if (data.version === 1) return { ok: true, save: upgrade4(upgrade3(upgrade2(upgrade(data)))) };
+    if (data.version === 1) return { ok: true, save: upgrade5(upgrade4(upgrade3(upgrade2(upgrade(data))))) };
     const w = data.world;
     if (!w || typeof w.id !== 'string' || typeof w.name !== 'string' || typeof w.seed !== 'string' || !w.seed) return { ok: false, why: 'That save has no world.' };
     if (!Number.isInteger(w.tamed) || w.tamed < 0 || w.tamed > 28) return { ok: false, why: 'That save has a broken cat count.' };
     if (data.cats != null && (typeof data.cats !== 'object' || !Array.isArray(data.cats.cats))) return { ok: false, why: "That save's cats can't be read." };
-    const save = data.version === 2 ? upgrade4(upgrade3(upgrade2(data))) : data.version === 3 ? upgrade4(upgrade3(data)) : data.version === 4 ? upgrade4(data) : data;
+    let save = data;
+    for (const [from, step] of [[2, upgrade2], [3, upgrade3], [4, upgrade4], [5, upgrade5]]) if (data.version <= from) save = step(save);
     if (!checkItems(save.items)) return { ok: false, why: "That save's bag can't be read." };
     if (!checkShrine(save.shrine)) return { ok: false, why: "That save's stations can't be read." };
     if (!checkJournal(save.journal)) return { ok: false, why: "That save's journal can't be read." };
+    if (!(KA.build ? KA.build.check(save.build) : save.build && Array.isArray(save.build.pieces))) return { ok: false, why: "That save's buildings can't be read." };
     if (save.cats && save.cats.wild != null && !Array.isArray(save.cats.wild)) return { ok: false, why: "That save's cats can't be read." };
     if (save.cats && save.cats.trust != null && (typeof save.cats.trust !== 'object' || Array.isArray(save.cats.trust))) return { ok: false, why: "That save's cats can't be read." };
     return { ok: true, save };
@@ -141,6 +146,8 @@ KA.save = (() => {
     }
     return { ...v4, version: VERSION, cats, journal: { discovered: ['arrival'], discoveries: [] } };
   }
+  // Version 5 → 6: nothing built yet.
+  const upgrade5 = v5 => ({ ...v5, version: VERSION, build: { next: 1, pieces: [] } });
   // The journal must be whole and sound (journal.js check).
   function checkJournal(journal) {
     if (KA.journal && KA.journal.data.page) return KA.journal.check(journal);
@@ -160,8 +167,8 @@ KA.save = (() => {
     return !!items && stock(items.bag) && stock(items.shared) && !!items.rest && typeof items.rest === 'object';
   }
 
-  function store(state, world, cats, items, shrine, journal) {
-    const save = pack(state, world, cats, items, shrine, journal);
+  function store(state, world, ...parts) {
+    const save = pack(state, world, ...parts);
     if (!put(worldKey(world.id), JSON.stringify(save))) return false;
     const list = index().filter(w => w.id !== world.id);
     list.push(metaOf(world));
@@ -221,8 +228,8 @@ KA.save = (() => {
     }
   }
 
-  function download(state, world, cats, items, shrine, journal) {
-    const save = pack(state, world, cats, items, shrine, journal);
+  function download(state, world, ...parts) {
+    const save = pack(state, world, ...parts);
     const blob = new Blob([JSON.stringify(save, null, 1)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);

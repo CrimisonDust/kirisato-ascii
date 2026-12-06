@@ -15,6 +15,8 @@
   const ST = KA.stations;
   const J = KA.journal;
   const L = KA.log;
+  const B = KA.build; // building (ASCII only)
+  const BV = KA.buildView;
 
   // ---------- state ----------
   const state = {
@@ -252,6 +254,7 @@
     ctx.drawImage(layer, 0, 0);
     drawSites(row);
     drawStations(row);
+    drawFlatPieces(row);
 
     // Everyone standing on this map, drawn back to front by where their feet are.
     // Cats and travelers are small 3D models drawn in characters (figure.js,
@@ -268,6 +271,11 @@
       const [c, r] = W.cellOf(row.id, sx, sy);
       figures.push({ y: sy, sx, kind: 'cat', cat, c, r });
     }
+    for (const p of piecesOn(row)) {
+      if (B.def(p.type).flat) continue;
+      const [sx, sy] = KA.iso.toScreen(...B.middle(p.type, p.gx, p.gy)), [c, r] = W.cellOf(row.id, sx, sy);
+      figures.push({ y: sy, sx, kind: 'piece', piece: p, c, r });
+    }
     figures.sort((a, b) => a.y - b.y);
     const tags = [], bowls = [];
     let arc = null;
@@ -278,8 +286,12 @@
         const box = drawSprite(travelerSprite(t), f.sx, f.y, hidden);
         tags.push({ x: box.mid, y: box.top, text: state.profile || '', colour: '#f4ecdc' });
         if (G.state.active) arc = { x: box.mid, y: box.top };
+      } else if (f.kind === 'piece') {
+        drawPiece(f.piece, f.sx, f.y, hidden);
       } else {
-        const cat = f.cat, box = drawSprite(catSprite(cat, t), f.sx, f.y, hidden);
+        // A cat asleep on something you've built lies on top of it.
+        const cat = f.cat, up = cat.nap.state === 'sleep' && cat.nap.spot.startsWith('built-') ? 4 : 0;
+        const box = drawSprite(catSprite(cat, t), f.sx, f.y - up, hidden);
         hits.push({ id: cat.id, x0: box.x0 * view.k / view.dpr, y0: box.top * view.k / view.dpr, x1: box.x1 * view.k / view.dpr, y1: box.bottom * view.k / view.dpr });
         const mark = catMark(cat, t);
         // A wild cat goes by its coat until it's tamed (D-004).
@@ -497,6 +509,75 @@
     }
   }
 
+  // ---------- what you've built (build.js) ----------
+  let pieceHits = []; // where each piece was drawn, in CSS pixels
+  function piecesOn(row) {
+    if (row.id !== B.MAP) return [];
+    const g = BV.ghost();
+    return g ? [...B.state.pieces.filter(p => !BV.hidden(p.id)), g] : B.state.pieces;
+  }
+  function drawPiece(p, sx, sy, hidden) {
+    const box = KA.buildArt.BOXES[p.type], [gw, gh] = W.glyphs.cell, row = currentMap();
+    const x = (sx + box.x0 - row.origin[0]) / gw - cam.c, y = (sy + box.y0 - row.origin[1]) / gh - cam.r;
+    if (x > view.cols || y > view.rows || x + box.w / gw < 0 || y + box.h / gh < 0) return;
+    const joins = p.type === 'fence' ? B.joins(p) : 0, look = joins ? 0 : p.look;
+    const sp = sprite(`#${p.type}|${look}|${joins}`, box, () => KA.buildArt.look(p.type, look, joins, figDetail()));
+    const b = drawSprite(sp, sx, sy, hidden, p.ghost ? (p.bad ? 0.5 : 0.8) : 1), k = view.k / view.dpr;
+    if (!p.ghost) pieceHits.push({ id: p.id, x0: b.x0 * k, y0: b.top * k, x1: b.x1 * k, y1: b.bottom * k });
+  }
+  // A ground point in screen pixels, and the ground under a click (CSS pixels).
+  function groundAt(x, y) {
+    const row = currentMap(), [gw, gh] = W.glyphs.cell, [sx, sy] = KA.iso.toScreen(x, y);
+    return [((sx - row.origin[0]) / gw - cam.c) * view.cw * view.k, ((sy - row.origin[1]) / gh - cam.r) * view.ch * view.k];
+  }
+  function groundUnder(cx, cy) {
+    const row = currentMap(), [gw, gh] = W.glyphs.cell;
+    const sx = (cx * view.dpr / view.k / view.cw + cam.c) * gw + row.origin[0], sy = (cy * view.dpr / view.k / view.ch + cam.r) * gh + row.origin[1];
+    return [sy + sx / 2, sy - sx / 2]; // projection.gd from_screen
+  }
+  // Cushions, beds and stepping stones lie under everyone's feet; then the
+  // lanterns' light on the ground, and the grid while you build.
+  function drawFlatPieces(row) {
+    pieceHits = [];
+    const list = piecesOn(row).map(p => ({ p, s: KA.iso.toScreen(...B.middle(p.type, p.gx, p.gy)) })).sort((a, b) => a.s[1] - b.s[1]);
+    if (!list.length && !BV.isOpen()) return;
+    for (const { p, s } of list) if (B.def(p.type).flat) drawPiece(p, s[0], s[1], W.inFront(row, ...W.cellOf(row.id, s[0], s[1]), s[1]));
+    const rad = 84 * view.cw / W.glyphs.cell[0] * view.k;
+    ctx.globalCompositeOperation = 'lighter';
+    for (const { p } of list) {
+      if (p.type !== 'lantern' || p.bad) continue;
+      const [x, y] = groundAt(...B.middle(p.type, p.gx, p.gy));
+      if (x < -rad || y < -rad || x > canvas.width + rad || y > canvas.height + rad) continue;
+      const a = 0.42 + (reducedMotion.matches ? 0 : 0.04 * Math.sin(performance.now() / 420 + p.gx * 2 + p.gy));
+      ctx.setTransform(1, 0, 0, 0.55, x, y);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rad);
+      g.addColorStop(0, `rgba(255,186,84,${a})`);
+      g.addColorStop(0.5, `rgba(255,160,60,${a * 0.4})`);
+      g.addColorStop(1, 'rgba(255,150,50,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(-rad, -rad, rad * 2, rad * 2);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (BV.isOpen()) BV.drawGround(ctx, groundAt, view.dpr);
+    ctx.setTransform(view.k, 0, 0, view.k, 0, 0);
+    ctx.font = `600 ${view.fs}px ${mono}`;
+  }
+  function openBuild() {
+    if (!playing) return;
+    closeCard(); closeBag(); closeStation();
+    if (BV.open()) $('#btnBuild').setAttribute('aria-expanded', 'true');
+    needsDraw = true;
+  }
+  function closeBuild() {
+    if (!BV.isOpen()) return;
+    BV.close();
+    cardCover = 0;
+    $('#btnBuild').setAttribute('aria-expanded', 'false');
+    needsDraw = true;
+  }
+  const toggleBuild = () => (BV.isOpen() ? closeBuild() : openBuild());
+
   // ---------- figures ----------
   // Each look of a figure (a frame of a pose, turned one of 16 ways) is drawn
   // once into a small canvas at the screen's resolution, then reused until the
@@ -526,12 +607,12 @@
     return sp;
   }
   // Draws a figure with its feet at screen point (sx, sy) of the map; returns its box in layer pixels.
-  function drawSprite(sp, sx, sy, hidden) {
+  function drawSprite(sp, sx, sy, hidden, alpha = 1) {
     const row = currentMap(), [gw, gh] = W.glyphs.cell;
     const left = ((sx + sp.box.x0 - row.origin[0]) / gw - cam.c) * view.cw;
     const top = ((sy + sp.box.y0 - row.origin[1]) / gh - cam.r) * view.ch;
     ctx.setTransform(view.k, 0, 0, view.k, 0, 0);
-    ctx.globalAlpha = hidden ? 0.4 : 1;
+    ctx.globalAlpha = hidden ? 0.4 * alpha : alpha;
     ctx.drawImage(sp.canvas, left, top, sp.w, sp.h);
     ctx.globalAlpha = 1;
     const [a, b, c, d] = sp.ink;
@@ -682,6 +763,8 @@
     const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
     if (n && state.card) { e.preventDefault(); const b = $('#ccActs').querySelectorAll('button')[n[1] - 1]; if (b && !e.repeat) b.click(); }
     if (e.code === 'KeyI') { e.preventDefault(); if (!e.repeat) toggleBag(); }
+    if (e.code === 'KeyB') { e.preventDefault(); if (!e.repeat) toggleBuild(); }
+    else if (BV.isOpen() && BV.key(e)) { e.preventDefault(); needsDraw = true; }
     hideKeyHintSoon();
   });
   addEventListener('keyup', e => {
@@ -692,9 +775,10 @@
 
   // Floating thumb stick: put your thumb down anywhere in the lower left.
   const zone = $('#joyzone'), joy = $('#joy'), knob = $('#knob'), RADIUS = 56;
-  let jid = null, ox = 0, oy = 0, jx = 0, jy = 0;
+  let jid = null, ox = 0, oy = 0, jx = 0, jy = 0, stickAt = 0;
   zone.addEventListener('pointerdown', e => {
     if (tapCat(e)) { e.preventDefault(); return; }
+    stickAt = performance.now();
     jid = e.pointerId;
     ox = e.clientX; oy = e.clientY; jx = jy = 0;
     try { zone.setPointerCapture(jid); } catch (err) { /* the stick still works without capture */ }
@@ -711,7 +795,13 @@
     jx = dx / RADIUS; jy = dy / RADIUS;
     knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
   });
-  const endStick = e => { if (e.pointerId !== jid) return; jid = null; jx = jy = 0; joy.hidden = true; };
+  const endStick = e => {
+    if (e.pointerId !== jid) return;
+    // While you build, a short tap in the thumb-stick area is a tap on the ground.
+    const tap = BV.isOpen() && !paused && e.type === 'pointerup' && performance.now() - stickAt < 350 && Math.hypot(e.clientX - ox, e.clientY - oy) < 10;
+    jid = null; jx = jy = 0; joy.hidden = true;
+    if (tap) { BV.tap(e.clientX, e.clientY, true); needsDraw = true; }
+  };
   zone.addEventListener('pointerup', endStick);
   zone.addEventListener('pointercancel', endStick);
 
@@ -759,6 +849,7 @@
   }
   function use() {
     if (J.isOpen()) { closeJournal(); return; }
+    if (BV.isOpen()) { closeBuild(); return; }
     if (state.station) { closeStation(); return; }
     if (state.bag) { closeBag(); return; }
     if (state.card) { closeCard(); return; }
@@ -784,7 +875,7 @@
   let hintShown = null;
   function showHint() {
     let text = '';
-    if (playing && !paused && !state.card && !state.bag && !state.station && !J.isOpen()) {
+    if (playing && !paused && !state.card && !state.bag && !state.station && !J.isOpen() && !BV.isOpen()) {
       const x = state.player.x, y = state.player.y, cat = C.nearest(x, y), t = stationInReach();
       if (G.state.active) text = `Gathering ${G.label(G.siteById(G.state.active.site).kind).toLowerCase()}…`;
       else if (t) text = t.hint;
@@ -821,6 +912,7 @@
     return best;
   }
   function openCard(id) {
+    closeBuild();
     if (state.bag) closeBag();
     if (state.station) closeStation();
     if (state.card !== id) { cardNote = ''; cardView = 'main'; }
@@ -1032,13 +1124,24 @@
   // Clicking or tapping a cat opens its card (and a tap in the thumb-stick area
   // that lands on a cat does too).
   function tapCat(e) {
-    if (paused || !playing) return false;
+    if (paused || !playing || BV.isOpen()) return false;
     const id = catAt(e.clientX, e.clientY);
     if (!id) return false;
     if (state.card === id) closeCard(); else openCard(id);
     return true;
   }
-  canvas.addEventListener('pointerdown', e => { if (tapCat(e)) e.preventDefault(); });
+  canvas.addEventListener('pointerdown', e => {
+    if (BV.isOpen() && !paused) {
+      if (e.button === 0) BV.tap(e.clientX, e.clientY, e.pointerType !== 'mouse');
+      needsDraw = true;
+      e.preventDefault();
+    } else if (tapCat(e)) e.preventDefault();
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!BV.isOpen() || paused || e.pointerType !== 'mouse') return;
+    if (e.buttons & 1) BV.drag(e.clientX, e.clientY); else BV.hover(e.clientX, e.clientY);
+    needsDraw = true;
+  });
 
   // ---------- simulation ----------
   // The same movement as the game's host: input turned onto the ground,
@@ -1095,6 +1198,7 @@
       if (ev.type === 'sighting') { J.noteSighting(cat); needsDraw = true; }
     }
     J.advance(state.player.x, state.player.y);
+    if (BV.isOpen() && currentMap().id !== B.MAP) closeBuild();
   }
 
   // session.gd _handle_exit: standing in an exit carries you to its spawn on the next map.
@@ -1111,7 +1215,7 @@
 
   // Fixed 60 steps a second, so speed stays right on slow or busy screens.
   const STEP = 1 / 60;
-  let last = performance.now(), behind = 0, lastCard = 0;
+  let last = performance.now(), behind = 0, lastCard = 0, lastBuild = 0;
   function frame(now) {
     behind = Math.min(0.25, behind + (now - last) / 1000);
     last = now;
@@ -1139,6 +1243,7 @@
       if (needsDraw) { draw(now); needsDraw = false; lastAnim = now; showPlace(); }
       showHint();
       if ((state.card || state.station || state.bag || J.isOpen()) && now - lastCard > 250) { if (state.card) fillCard(); if (state.station) fillStation(); if (state.bag) fillBag(); J.render(); lastCard = now; }
+      if (BV.isOpen() && now - lastBuild > 150) { BV.render(); lastBuild = now; }
       if (!$('#menu').hidden && now - lastCard > 240) showClock();
     }
     requestAnimationFrame(frame);
@@ -1155,7 +1260,7 @@
   }
   function autosave() {
     if (!playing || !state.dirty) return;
-    if (KA.save.store(state, worldMeta(), C.save(), G.save(), ST.save(), J.save())) {
+    if (KA.save.store(state, worldMeta(), C.save(), G.save(), ST.save(), J.save(), B.save())) {
       state.dirty = false;
       state.lastSaved = new Date();
       showLastSaved();
@@ -1189,19 +1294,21 @@
     closeCard();
     closeBag();
     closeStation();
+    closeBuild();
     closeJournal();
     KA.logView.toggle(false);
     // The log starts empty each time, as the game's does (it isn't saved).
     L.reset();
-    let moved = false;
+    let moved = false, lost = 0;
     // The stations first: which wild cats are about depends on Odori's shrine.
     if (save) {
       state.player.x = save.player.x;
       state.player.y = save.player.y;
       state.playSeconds = save.playSeconds || 0;
-      if (!W.canStand(state.player.x, state.player.y)) { toArrival(); moved = true; }
       G.restore(save.items);
       ST.restore(save.shrine);
+      lost = B.restore(save.build); // before the cats, who may be asleep on it
+      if (!W.canStand(state.player.x, state.player.y)) { toArrival(); moved = true; }
       C.restore(world, save.cats);
       J.restore(save.journal);
     } else {
@@ -1209,6 +1316,7 @@
       state.playSeconds = 0;
       G.start();
       ST.start();
+      B.start();
       C.start(world);
       J.start();
     }
@@ -1224,11 +1332,12 @@
     syncMenu();
     autosave();
     keyHint();
+    if (lost) toast(`The map changed, so ${plural(lost, 'piece')} you built didn't fit any more. The materials are back in your bag.`);
     return moved;
   }
 
   $('#saveFile').addEventListener('click', () => {
-    KA.save.download(state, worldMeta(), C.save(), G.save(), ST.save(), J.save());
+    KA.save.download(state, worldMeta(), C.save(), G.save(), ST.save(), J.save(), B.save());
     toast('Saved to a file. Check your downloads.');
   });
 
@@ -1426,6 +1535,7 @@
   function openMenu() {
     if (!playing) return;
     syncMenu();
+    closeBuild();
     $('#menu').hidden = false;
     $('#btnMenu').setAttribute('aria-expanded', 'true');
     paused = true;
@@ -1441,6 +1551,7 @@
   function toggleMenu() {
     if (!playing) return;
     if (J.isOpen() && $('#menu').hidden) { closeJournal(); return; }
+    if (BV.isOpen() && $('#menu').hidden) { if (!BV.back()) closeBuild(); needsDraw = true; return; }
     if (state.station && $('#menu').hidden) { closeStation(); return; }
     if (state.bag && $('#menu').hidden) { closeBag(); return; }
     if (state.card && $('#menu').hidden) { if (!cardBack()) closeCard(); return; }
@@ -1463,6 +1574,7 @@
     $('#devTamed').value = C.list.length;
     $('#devTamedV').textContent = C.list.length;
     $('#devLabels').checked = state.labels;
+    $('#devBuild').checked = B.state.anytime;
     document.querySelectorAll('#devDetail button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.detail === state.detail)));
     document.querySelectorAll('#devSpeed button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.speed === state.timeScale)));
     showClock();
@@ -1489,6 +1601,7 @@
     syncMenu(); needsDraw = true;
   });
   $('#devLabels').addEventListener('change', e => { state.labels = e.target.checked; needsDraw = true; });
+  $('#devBuild').addEventListener('change', e => { B.state.anytime = e.target.checked; });
   $('#devNap').addEventListener('click', () => { C.napNow(); toast('Every awake cat heads for a nap spot.'); });
   $('#devWake').addEventListener('click', () => { C.wakeAll(); toast('Every napping cat wakes gently.'); });
   $('#devFill').addEventListener('click', () => { G.fill(10); state.dirty = true; if (state.bag) fillBag(); toast('Added 10 of each item to your bag.'); });
@@ -1502,6 +1615,7 @@
   function openBag() {
     if (!playing) return;
     if (state.card) closeCard();
+    closeBuild();
     state.bag = true;
     fillBag();
     $('#bag').hidden = false;
@@ -1542,6 +1656,7 @@
   let source = 'bag', stationNote = '', stationShown = '';
   function openStation(kind, id) {
     if (!playing) return;
+    closeBuild();
     if (state.card) closeCard();
     if (state.bag) closeBag();
     G.cancel();
@@ -1652,7 +1767,7 @@
   // the side and you can keep walking.
   function openJournal(tab) {
     if (!playing) return;
-    closeCard(); closeBag(); closeStation();
+    closeCard(); closeBag(); closeStation(); closeBuild();
     G.cancel();
     J.open(tab);
     paused = true;
@@ -1676,6 +1791,18 @@
     restoreMasks: () => W.makeMasks(view.cw, view.ch, `600 ${view.fs}px ${mono}`),
   });
   KA.logView.init();
+  $('#btnBuild').addEventListener('click', e => { if (!paused) toggleBuild(); e.currentTarget.blur(); });
+  BV.init({
+    you: () => [state.player.x, state.player.y],
+    here: () => currentMap().id === B.MAP,
+    ground: groundUnder,
+    // The piece drawn under a click, the front one first.
+    pieceAt: (x, y) => { const hit = pieceHits.findLast(p => x >= p.x0 - 3 && x <= p.x1 + 3 && y >= p.y0 - 3 && y <= p.y1 + 3); return hit ? hit.id : 0; },
+    changed: () => { state.dirty = true; needsDraw = true; },
+    resized: () => { cardCover = Math.max(0, window.innerHeight - $('#buildBar').getBoundingClientRect().top); needsDraw = true; },
+    close: closeBuild,
+    toast,
+  });
 
   // World zoom, as the game's HUD does it: − and + step 15%, from 70% to 175%,
   // and the mouse wheel over the world zooms too.

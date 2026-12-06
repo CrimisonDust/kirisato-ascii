@@ -19,7 +19,7 @@
 <canvas id="view" aria-label="The world, drawn in characters"></canvas>
 
 <div id="status"><b id="who">…</b> · <span id="where">Shrine Hollow</span><span class="step"> · Kirisato ASCII</span></div>
-<div id="keys">WASD or arrows: walk · Shift: jog · Wheel: zoom · E: a station, a cat or a pick-up · I: bag · J: journal · L: log · Click a cat: its card · Esc: menu</div>
+<div id="keys">WASD or arrows: walk · Shift: jog · Wheel: zoom · E: a station, a cat or a pick-up · I: bag · B: build · J: journal · L: log · Click a cat: its card · Esc: menu</div>
 <div id="hint" aria-live="polite" hidden></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
@@ -35,6 +35,7 @@
   <div id="zoomBar" role="group" aria-label="World zoom" title="The mouse wheel over the world also zooms">
     <button id="zoomOut" aria-label="Zoom world out">−</button><span id="zoomReadout" aria-label="Current world zoom">100%</span><button id="zoomIn" aria-label="Zoom world in">+</button>
   </div>
+  <button id="btnBuild" aria-label="Build (B)" aria-expanded="false" aria-controls="buildBar">Build</button>
   <button id="btnBag" aria-label="Bag (I)" aria-expanded="false" aria-controls="bag">Bag</button>
   <button id="btnMenu" aria-label="Menu" aria-expanded="false">☰</button>
 </div>
@@ -114,6 +115,18 @@
   <div class="row"><button id="bagCache" disabled>Supply cache</button><span class="hint" id="bagCacheNote"></span></div>
 </aside>
 
+<!-- Build mode (B), ASCII only: not in the game (game/build.js, buildview.js) -->
+<aside id="buildBar" hidden aria-label="Build">
+  <div class="bb-head"><h2>Build <small>ASCII only</small></h2><span id="bbStock"></span><button id="bbClose"><kbd>B</kbd> Done</button></div>
+  <div id="bbPieces" role="group" aria-label="Pieces"></div>
+  <div class="bb-foot">
+    <p id="bbSay" role="status"></p>
+    <div class="bb-acts">
+      <button id="bbPlace" hidden><kbd>Enter</kbd> Place</button><button id="bbTurn" hidden><kbd>R</kbd> Turn</button><button id="bbMove" hidden><kbd>M</kbd> Move</button><button id="bbBack" hidden><kbd>X</kbd> Take back</button>
+    </div>
+  </div>
+</aside>
+
 <!-- A station's or the shrine's panel: what the game's station panel shows (web/station.js) -->
 <aside id="station" hidden aria-labelledby="stTitle">
   <div class="cc-head">
@@ -158,6 +171,7 @@
     <p class="hint">How many characters the cats and travelers are drawn with, per map character. Auto picks the finest that stays readable at this zoom.</p>
     <label class="toggle"><input type="checkbox" id="devLabels"> Show what each cat is doing</label>
     <div class="row"><button id="devNap">Everyone naps now</button><button id="devWake">Wake everyone</button></div>
+    <label class="toggle"><input type="checkbox" id="devBuild"> Build before the shrine is raised</label>
     <div class="row"><button id="devFill">Add 10 of each</button></div>
     <div class="row"><button id="devRepair">Repair everything</button><button id="devBreak">Break everything</button></div>
     <p class="hint">Sets every station and Odori's shrine to level 1 (as far as the game goes now), or back to broken.</p>
@@ -165,7 +179,7 @@
   </div>
 
   <h3>About</h3>
-  <p>A one-player copy of the game on the :8444 test server, drawn in characters. Mugi waits wild at the shrine steps: cook rations at the repaired Fireplace, then Observe, Offer a ration and Approach when she's ready. Once Odori's shrine is raised, more wild cats turn up one at a time. Pet and feed tamed cats once a day for trust hearts; at two hearts they'll change jobs or follow you. Gather wood, stone and herbs (E by a pick-up) and repair the stations, where tamed cats work. J opens the journal, L the Action Log, I your bag; click or tap a cat, or press E near one, for its card.</p>
+  <p>A one-player copy of the game on the :8444 test server, drawn in characters. Mugi waits wild at the shrine steps: cook rations at the repaired Fireplace, then Observe, Offer a ration and Approach when she's ready. Once Odori's shrine is raised, more wild cats turn up one at a time. Pet and feed tamed cats once a day for trust hearts; at two hearts they'll change jobs or follow you. Gather wood, stone and herbs (E by a pick-up) and repair the stations, where tamed cats work. With the shrine raised, B lets you build in Shrine Hollow: beds and cushions cats nap on, lanterns, fences and more (ASCII only, not in the game). J opens the journal, L the Action Log, I your bag; click or tap a cat, or press E near one, for its card.</p>
   <p id="syncNote" class="sync"></p>
   <p>Copied from the game's <span id="mapVersion">loading…</span>. A nightly check compares it with the test server. The cast is rolled with Crim's Cat Maker mock.</p>
   <div class="row"><a href="plan/">Read the plan</a></div>
@@ -249,6 +263,9 @@
 <script src="game/travelers.js"></script>
 <script src="game/gather.js"></script>
 <script src="game/stations.js"></script>
+<script src="game/build.js"></script>
+<script src="game/buildart.js"></script>
+<script src="game/buildview.js"></script>
 <script src="game/log.js"></script>
 <script src="game/journal.js"></script>
 <script src="game/logview.js"></script>

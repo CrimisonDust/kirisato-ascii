@@ -2,6 +2,18 @@
 
 Newest first.
 
+## Building (2026-12-06)
+
+ASCII only: this isn't in the game. Crim asked to try base building here first.
+
+- **Press B, or the Build button, in Shrine Hollow.** It opens once Odori's shrine reaches level 1. To try it right away, turn on "Build before the shrine is raised" under Dev in the menu.
+- **Six pieces:** a straw cushion (a nap spot for one cat), a big cat bed (for three), a stone lantern that glows, a fence that joins up with its neighbours, stepping stones and a flower pot. They're small 3D models printed in characters, like the cats.
+- **Cats choose them.** Cushions and beds are a little comfier than the ground, so sleepy cats nearby tend to nap where you put them.
+- **Placing.** A see-through copy follows the mouse, green where it fits and red where it doesn't, with the reason in the bar. Click to place; drag to draw a line of fences or stones. On a phone, tap the ground to move it, then tap it again or press Place. Keys: 1 to 6 choose, R turns or recolors, M moves, X takes back, Esc goes back a step.
+- **Nothing is lost.** Pieces use wood, stone and herbs from your bag, then shared storage. Taking one back puts everything it cost in your bag, and moving is free. A bed with a cat asleep on it stays put.
+- **You can't block the way** to a station, pick-up, exit, nap spot, cat or yourself. Cats walk round fences.
+- **Saves keep what you've built.** Older worlds open as they were, with nothing built. If a map changes and a piece no longer fits, its materials go back in your bag.
+
 ## Step 8: the sync and the nightly check (2026-12-06)
 
 - **The game says whether it's up to date.** The title screen and the menu show "Matches the test server", or "Rules behind" and what's missing, such as the new taming once it reaches the test server.

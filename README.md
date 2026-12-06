@@ -12,6 +12,8 @@ Status: all the plan's steps are built (day and weather skipped for now). Walk t
 
 The cats and travelers are small 3D models printed in characters (`game/figure.js`, `game/catart.js`, `game/travelers.js`). `tools/cat-preview.html` shows every pose, direction and coat, big.
 
+**Building is ASCII only.** It isn't in the game; it's here to try the idea out. Press B in Shrine Hollow once Odori's shrine is raised and place cushions, beds, lanterns, fences, stepping stones and flower pots. The rules and costs are in `game/build.js`, the models in `game/buildart.js`, the bar in `game/buildview.js`. None of it is in `data/`, so the nightly check leaves it alone.
+
 To update the maps, the journal's map page and the cat, item, station, shrine, dialogue and log data from the game repo (read only): `node tools/sync-maps.mjs --repo ../catsofkirisato --commit origin/codex/map-ea-wip`. It needs only Node (and ffmpeg for Mugi's portrait).
 
 `node tools/check-game.mjs` says whether this game matches what the test server really runs. Crim's nightly task runs it with `--publish`: changed maps, art, lines and numbers are copied over, tried in a hidden browser (`tools/smoke.mjs`) and published; changed rules are ported by hand, so until then the title screen says "Rules behind".
