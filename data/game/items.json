@@ -1,0 +1,59 @@
+{
+  "items": [
+    {
+      "id": "wood",
+      "label": "Wood",
+      "tags": [
+        "material"
+      ],
+      "legacy_start": 0,
+      "hud_order": 1
+    },
+    {
+      "id": "stone",
+      "label": "Stone",
+      "tags": [
+        "material"
+      ],
+      "legacy_start": 0,
+      "hud_order": 2
+    },
+    {
+      "id": "herbs",
+      "label": "Herbs",
+      "tags": [
+        "material"
+      ],
+      "legacy_start": 0,
+      "hud_order": 3
+    },
+    {
+      "id": "rations",
+      "label": "Rations",
+      "tags": [
+        "cat_food"
+      ],
+      "legacy_start": 3,
+      "hud_order": 4
+    },
+    {
+      "id": "gems",
+      "label": "Gems",
+      "tags": [
+        "valuable"
+      ],
+      "legacy_start": 0,
+      "hud_order": 5
+    }
+  ],
+  "food_priority": [
+    "rations"
+  ],
+  "cache_order": [
+    "wood",
+    "herbs",
+    "stone",
+    "gems",
+    "rations"
+  ]
+}

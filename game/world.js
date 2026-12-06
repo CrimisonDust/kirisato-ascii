@@ -10,6 +10,7 @@ KA.world = (() => {
   const order = [];
   const regions = [];
   const props = [];
+  const sites = []; // clearing.gd sites: the pick-ups, on the world plane
   let ready = null;
 
   async function getJson(url) {
@@ -75,6 +76,16 @@ KA.world = (() => {
       const m = motionAt(row.cells, i);
       row.cells.motion[i] = m === 'water' ? 1 : m === 'leaf' ? 2 : 0;
     }
+    // clearing.gd _load_map sites: each pick-up, and the map cells drawn for its
+    // art (its standing sprite in the baked map), so a resting one can fade.
+    const stampOf = new Map((row.cells.stamps || []).map((st, k) => [st.id, k + 1]));
+    row.sites = [];
+    for (const site of data.sites || []) {
+      const s = { id: String(site.id), kind: String(site.kind), amount: +site.amount, point: pt(+site.point[0], +site.point[1]), mapId: id, stamp: stampOf.get(String(site.id)) || 0, cells: [] };
+      row.sites.push(s); sites.push(s);
+    }
+    const byStamp = new Map(row.sites.filter(t => t.stamp).map(t => [t.stamp, t]));
+    for (let i = 0; i < n; i++) { const t = byStamp.get(row.cells.stamp[i]); if (t) t.cells.push(i); }
     maps[id] = row;
     order.push(id);
   }
@@ -440,6 +451,6 @@ KA.world = (() => {
   return {
     load, mapAt, canStand, move, spawn, exitAt, regionName, areaAt, cellOf, drawCell, paintCell, makeMasks, motionOf, inFront,
     resolve, navSafe, route, nearestOpen, loadTitle,
-    get glyphs() { return glyphs; }, get maps() { return maps; },
+    get glyphs() { return glyphs; }, get maps() { return maps; }, sites,
   };
 })();

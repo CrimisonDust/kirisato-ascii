@@ -95,6 +95,8 @@
         }
         const row = section(`${who} · idle`);
         for (const [dir, h] of DIRS) tile(row, T.look(who, { kind: 'idle', frame: 0 }, h, detail), T.BOX, dir);
+        const g = section(`${who} · gather (reach, then hold)`);
+        for (const [dir, h] of [DIRS[0], DIRS[1]]) for (let f = 0; f < 2; f++) tile(g, T.look(who, { kind: 'gather', frame: f }, h, detail), T.BOX, `${dir} ${f + 1}`);
       }
     }
     const p = document.createElement('p'); p.textContent = `Drawn in ${Math.round(performance.now() - t0)} ms.`; $('out').prepend(p);

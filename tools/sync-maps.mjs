@@ -10,7 +10,7 @@
 //   data/glyphs.json      the glyph grid for each map, and where it came from
 //   data/glyphs/<id>.bin  the cells (deflated): colour, character, kind, standing sprite
 //   data/glyphs/title.bin the title painting, as glyphs
-//   data/game/*.json      the game's cat data (cats, rhythm, activities, nap spots…), copied as it is
+//   data/game/*.json      the game's cat, item and gathering data (cats, rhythm, nap spots, items, bag…), copied as it is
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -38,10 +38,15 @@ const protocol = +((text('scripts/network/session.gd').match(/const PROTOCOL(?:_
 const RULE_FILES = ['scripts/world/clearing.gd', 'scripts/world/projection.gd', 'scripts/world/nature.gd', 'scripts/world/scenery.gd', 'scripts/bootstrap.gd', 'scripts/network/session.gd',
   // Step 4: the cats' routine, ported by hand to game/cats.js.
   'scripts/server/cat_sanctuary.gd', 'scripts/server/cats/cat_needs.gd', 'scripts/server/cats/cat_brain.gd', 'scripts/server/cats/cat_spots.gd',
-  'scripts/server/cats/cat_social.gd', 'scripts/server/cats/cat_record.gd', 'scripts/server/cats/cat_rules.gd'];
+  'scripts/server/cats/cat_social.gd', 'scripts/server/cats/cat_record.gd', 'scripts/server/cats/cat_rules.gd',
+  // Step 5: gathering and the bag, ported by hand to game/gather.js.
+  'scripts/server/gathering.gd', 'scripts/server/item_registry.gd', 'scripts/server/player_inventory.gd', 'scripts/server/new_world.gd',
+  'scripts/player/traveler_animation.gd', 'web/inventory.js'];
 // Step 4: the game's own data for the cats, copied as it is into data/game/.
 const DATA_FILES = ['data/world.json', 'data/cats/cats.json', 'data/cats/rhythm.json', 'data/cats/activities.json', 'data/cats/social.json',
-  'data/cats/traits.json', 'data/cats/authored.json', 'data/regions/nap_spots.json'];
+  'data/cats/traits.json', 'data/cats/authored.json', 'data/regions/nap_spots.json',
+  // Step 5: items, gathering, the bag and a new world's starting stock.
+  'data/items.json', 'data/gathering.json', 'data/inventory.json', 'data/new_world.json'];
 const ruleHashes = Object.fromEntries(RULE_FILES.map(f => [f, execFileSync('git', ['-C', repo, 'rev-parse', `${commit}:${f}`]).toString().trim()]));
 
 // One character cell, in game screen pixels. A monospace cell is about twice as tall as wide.

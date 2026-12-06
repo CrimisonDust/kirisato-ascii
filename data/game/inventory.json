@@ -1,0 +1,23 @@
+{
+  "stockpile_facility": "supply_cache",
+  "recovery_code_bytes": 32,
+  "maximum_exact_count": 9007199254740991,
+  "empty_food_reason": "No cat food in your bag. Withdraw some at the supply cache.",
+  "storage_range_reason": "Walk to the supply cache to transfer items.",
+  "cook_success": "Cooked rations into your bag.",
+  "cook_moved_reason": "Cook at the fireplace.",
+  "collect_success": "Collected the trail cache into your bag.",
+  "collect_overflow": "Your bag cannot hold the whole trail cache.",
+  "cook_overflow": "Your bag cannot hold the cooked rations.",
+  "deposit_success": "Deposited into shared storage.",
+  "withdraw_success": "Withdrawn into your bag.",
+  "bag_location": "Your bag",
+  "bag_footer": "Food offers use your bag. Transfers happen at the supply-cache station; cooking happens at the fireplace.",
+  "storage_shortcut_reason": "Walk to the supply-cache station to transfer items.",
+  "bag_label": "Bag",
+  "shared_label": "Shared",
+  "deposit_label": "Deposit",
+  "withdraw_label": "Withdraw",
+  "one_label": "1",
+  "all_label": "All"
+}

@@ -2,11 +2,14 @@
 // save/load as a .json file. Version 2 (step 4) keeps several worlds per player,
 // each with its seed, its cats and where you stood. A version 1 save (steps 1–3,
 // one slot per player) becomes that player's first world; the old slot is kept.
+// Version 3 (step 5) adds the items: your bag, the shared stock and which
+// pick-ups are resting. A version 2 world gets an empty bag (as a new world on
+// the test server starts) and no resting pick-ups.
 window.KA = window.KA || {};
 
 KA.save = (() => {
   const FORMAT = 'kirisato-ascii-save';
-  const VERSION = 2;
+  const VERSION = 3;
   const PROFILES = ['Yasu', 'Crim'];
   const INDEX = 'kirisato-ascii:worlds';
   const worldKey = id => `kirisato-ascii:world:${id}`;
@@ -32,7 +35,7 @@ KA.save = (() => {
   const newSeed = () => Math.random().toString(36).slice(2, 8);
 
   // ---------- one world ----------
-  function pack(state, world, cats) {
+  function pack(state, world, cats, items) {
     return {
       format: FORMAT,
       version: VERSION,
@@ -43,11 +46,12 @@ KA.save = (() => {
       playSeconds: Math.round(state.playSeconds),
       player: { x: round(state.player.x), y: round(state.player.y) },
       cats,
+      items,
     };
   }
 
   // Checks a save strictly. Returns { ok, save } or { ok: false, why }.
-  // A version 1 save comes back as version 2, as its player's world.
+  // Older saves come back as version 3: a version 1 save as its player's world.
   function check(data) {
     const bad = { ok: false, why: "That file isn't a Kirisato ASCII save." };
     if (!data || typeof data !== 'object' || data.format !== FORMAT) return bad;
@@ -57,12 +61,14 @@ KA.save = (() => {
     const p = data.player;
     if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return { ok: false, why: 'That save has no position.' };
     if (data.playSeconds != null && !(Number.isFinite(data.playSeconds) && data.playSeconds >= 0)) return { ok: false, why: 'That save has a broken play time.' };
-    if (data.version === 1) return { ok: true, save: upgrade(data) };
+    if (data.version === 1) return { ok: true, save: upgrade2(upgrade(data)) };
     const w = data.world;
     if (!w || typeof w.id !== 'string' || typeof w.name !== 'string' || typeof w.seed !== 'string' || !w.seed) return { ok: false, why: 'That save has no world.' };
     if (!Number.isInteger(w.tamed) || w.tamed < 0 || w.tamed > 28) return { ok: false, why: 'That save has a broken cat count.' };
     if (data.cats != null && (typeof data.cats !== 'object' || !Array.isArray(data.cats.cats))) return { ok: false, why: "That save's cats can't be read." };
-    return { ok: true, save: data };
+    const save = data.version === 2 ? upgrade2(data) : data;
+    if (!checkItems(save.items)) return { ok: false, why: "That save's bag can't be read." };
+    return { ok: true, save };
   }
 
   // Version 1 → 2: the one slot becomes a world with a new seed and the first
@@ -76,8 +82,23 @@ KA.save = (() => {
     };
   }
 
-  function store(state, world, cats) {
-    const save = pack(state, world, cats);
+  // Version 2 → 3: the bag and shared stock as a new world on the test server
+  // starts them (data/new_world.json at 0.17.0: nothing), and nothing resting.
+  // These are the items as they were at step 5, written out, not read from today's data.
+  function upgrade2(v2) {
+    const none = () => ({ wood: 0, stone: 0, herbs: 0, rations: 0, gems: 0 });
+    return { ...v2, version: VERSION, items: { bag: none(), shared: none(), rest: {} } };
+  }
+  // The items must be whole and sound: every item the game has, counts that are
+  // whole numbers of zero or more, and rests only on pick-ups that exist.
+  function checkItems(items) {
+    if (KA.gather && KA.gather.data.items) return KA.gather.check(items);
+    const stock = v => v && typeof v === 'object' && Object.values(v).every(n => Number.isInteger(n) && n >= 0);
+    return !!items && stock(items.bag) && stock(items.shared) && !!items.rest && typeof items.rest === 'object';
+  }
+
+  function store(state, world, cats, items) {
+    const save = pack(state, world, cats, items);
     if (!put(worldKey(world.id), JSON.stringify(save))) return false;
     const list = index().filter(w => w.id !== world.id);
     list.push(metaOf(world));
@@ -137,8 +158,8 @@ KA.save = (() => {
     }
   }
 
-  function download(state, world, cats) {
-    const save = pack(state, world, cats);
+  function download(state, world, cats, items) {
+    const save = pack(state, world, cats, items);
     const blob = new Blob([JSON.stringify(save, null, 1)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);

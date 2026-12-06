@@ -18,8 +18,9 @@
 
 <canvas id="view" aria-label="The world, drawn in characters"></canvas>
 
-<div id="status"><b id="who">…</b> · <span id="where">Shrine Hollow</span><span class="step"> · Kirisato ASCII · step 4 of 7</span></div>
-<div id="keys">WASD or arrows: walk · Shift: jog · Wheel: zoom · E: look at a cat · Click a cat: its card · Esc: menu</div>
+<div id="status"><b id="who">…</b> · <span id="where">Shrine Hollow</span><span class="step"> · Kirisato ASCII · step 5 of 7</span></div>
+<div id="keys">WASD or arrows: walk · Shift: jog · Wheel: zoom · E: look at a cat, or gather · I: bag · Click a cat: its card · Esc: menu</div>
+<div id="hint" aria-live="polite" hidden></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
 <!-- Phone controls, laid out like the hub demo -->
@@ -27,10 +28,11 @@
 <div id="joy" hidden><div id="knob"></div></div>
 <div id="joyhint" class="touchonly">Thumb stick: drag anywhere down here</div>
 <button id="btnJog" class="touchonly" aria-pressed="false">Jog</button>
-<button id="btnE" class="touchonly" aria-label="Look at the nearest cat">E</button>
+<button id="btnE" class="touchonly" aria-label="Gather, or look at the nearest cat">E</button>
 <div id="zoomBar" role="group" aria-label="World zoom" title="The mouse wheel over the world also zooms">
   <button id="zoomOut" aria-label="Zoom world out">−</button><span id="zoomReadout" aria-label="Current world zoom">100%</span><button id="zoomIn" aria-label="Zoom world in">+</button>
 </div>
+<button id="btnBag" aria-label="Bag (I)" aria-expanded="false" aria-controls="bag">Bag</button>
 <button id="btnMenu" aria-label="Menu" aria-expanded="false">☰</button>
 
 <!-- A cat's card: what the game shows a player about a tamed cat -->
@@ -41,6 +43,17 @@
   </div>
   <dl id="ccFacts"></dl>
   <details id="ccDev" class="devbox"><summary>Developer view</summary><dl id="ccDevFacts"></dl></details>
+</aside>
+
+<!-- The bag: what the game's bag view shows (web/inventory.js), read only -->
+<aside id="bag" hidden aria-labelledby="bagTitle">
+  <div class="cc-head">
+    <div><h2 id="bagTitle">Bag</h2><p id="bagWhere"></p></div>
+    <button id="bagClose" aria-label="Close the bag">✕</button>
+  </div>
+  <div id="bagItems"></div>
+  <p id="bagNote"></p>
+  <div class="row"><button id="bagCache" disabled>Supply cache</button><span class="hint">Comes with the stations, in step 6.</span></div>
 </aside>
 
 <aside id="menu" hidden aria-label="Menu">
@@ -70,10 +83,12 @@
     <p class="hint">How many characters the cats and travelers are drawn with, per map character. Auto picks the finest that stays readable at this zoom.</p>
     <label class="toggle"><input type="checkbox" id="devLabels"> Show what each cat is doing</label>
     <div class="row"><button id="devNap">Everyone naps now</button><button id="devWake">Wake everyone</button></div>
+    <div class="row"><button id="devFill">Add 10 of each</button></div>
+    <p class="hint">Puts 10 of every item in your bag. Not in the game.</p>
   </div>
 
   <h3>About</h3>
-  <p>A one-player copy of the game on the :8444 test server, drawn in characters. This is step 4 of 7: the cats. Tamed cats wander, nap at the nap spots and notice you; click or tap one, or press E near one, for its card. Taming, gathering and the shrine come in later steps.</p>
+  <p>A one-player copy of the game on the :8444 test server, drawn in characters. This is step 5 of 7: gathering and the bag. Tamed cats wander, nap at the nap spots and notice you; click or tap one, or press E near one, for its card. Press E by a pick-up to gather it into your bag (I, or the Bag button); it rests for a while after. Taming, the stations and the shrine come in later steps.</p>
   <p>Follows the :8444 test server: <span id="mapVersion">loading…</span>. Rules copied from <span id="previewVersion"></span>. The cast is rolled with Crim's Cat Maker mock.</p>
   <div class="row"><a href="plan/">Read the plan</a></div>
 </aside>
@@ -92,7 +107,7 @@
     </nav>
     <div class="t-status" id="tStatus" role="status">Loading…</div>
     <div class="t-meta">
-      <span class="t-ver" id="tVer">Kirisato ASCII · step 4 of 7</span>
+      <span class="t-ver" id="tVer">Kirisato ASCII · step 5 of 7</span>
       <button class="t-player" id="tPlayer">Player: … · Change</button>
     </div>
   </div>
@@ -153,6 +168,7 @@
 <script src="game/figure.js"></script>
 <script src="game/catart.js"></script>
 <script src="game/travelers.js"></script>
+<script src="game/gather.js"></script>
 <script src="game/save.js"></script>
 <script src="game/main.js"></script>
 </body>

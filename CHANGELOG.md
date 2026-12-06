@@ -2,6 +2,17 @@
 
 Newest first.
 
+## Step 5: gathering and the bag (2026-12-06)
+
+- **Gathering, from the :8444 test server.** Walk up to a branch, a rock or a herb patch and press E (or tap E): it takes 1¼ seconds, and the items go into your bag. Moving, or walking out of reach, stops it. After that the pick-up rests for 45 seconds. A cat in reach still comes first, as in the game.
+- **A hint line** above the controls says what E does where you stand: "E · Gather wood (+3)", or how long a pick-up has left to rest.
+- **How it looks:** the pick-up E would gather gets a gold ring on the ground; a resting one fades to about a third; a ring fills up over your head while you gather, and "+3 Wood" pops up when it's done. Crim and Yasu crouch and reach down to gather.
+- **The bag.** Press I, or the Bag button at the top, for what you carry: wood, stone, herbs, rations and gems, with the game's own note. It's read only, as in the game; the supply cache, where items move to shared storage, comes with the stations in step 6.
+- **Saves keep the bag** and which pick-ups are resting. A world from step 4 opens with an empty bag, as a New Game starts on the test server. A save with a broken bag is turned away, not patched up.
+- **Developer view:** "Add 10 of each" puts 10 of every item in your bag.
+- The sync now copies the game's item, gathering, bag and new-world data into `data/game/`, and flags "rules behind" if the gathering or bag code changes.
+- On a phone, the place name sits under the buttons at the top, so the zoom no longer covers it.
+
 ## Ema's mood board (2026-12-06)
 
 - **A public page for Ema**, at `/ema/`: her mood board for the game, Pinterest style, sorted by act and shrine, with her personality, the lore she's curious about and what she's added lately. Her icon is a wooden ema plaque with a calico cat face. Every picture is a simple sketch drawn in code; the real reference stills stay private, and no one is named.

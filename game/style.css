@@ -53,6 +53,14 @@ body.touch .touchonly { display: block; }
   border-radius: 24px; z-index: 5; touch-action: none; }
 #btnMenu { position: fixed; right: calc(12px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top));
   font-size: 18px; padding: 6px 12px; z-index: 5; }
+#btnBag { position: fixed; right: calc(62px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top));
+  font-size: 14px; padding: 8px 12px; z-index: 5; }
+
+/* What E does here, above the controls */
+#hint { position: fixed; left: 50%; bottom: 52px; transform: translateX(-50%); font: 600 13px var(--mono); color: #ffe7b0;
+  background: rgba(20, 16, 10, 0.85); border: 1px solid var(--gold); padding: 5px 12px; border-radius: 8px; pointer-events: none;
+  z-index: 3; white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; }
+body.touch #hint { bottom: calc(118px + env(safe-area-inset-bottom)); }
 
 /* Menu panel */
 #menu { position: fixed; z-index: 10; top: 0; right: 0; bottom: 0; width: min(360px, 86vw); overflow-y: auto;
@@ -66,10 +74,15 @@ body.touch .touchonly { display: block; }
 
 [hidden] { display: none !important; }
 
-@media (max-width: 600px) { #status .step { display: none; } }
+@media (max-width: 600px) {
+  #status .step { display: none; }
+  /* Under the zoom, Bag and menu buttons, which take the top row on a phone. */
+  #status { top: calc(56px + env(safe-area-inset-top)); }
+  #toast { top: calc(84px + env(safe-area-inset-top)); }
+}
 
 /* World zoom, like the game's HUD */
-#zoomBar { position: fixed; right: calc(62px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); z-index: 5;
+#zoomBar { position: fixed; right: calc(130px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); z-index: 5;
   display: flex; align-items: center; gap: 4px; background: var(--navy); border: 1.5px solid var(--gold); border-radius: 10px; padding: 2px; }
 #zoomBar button { border: 0; background: transparent; font-size: 18px; padding: 4px 10px; line-height: 1; }
 #zoomBar button:disabled { opacity: 0.35; cursor: default; }
@@ -194,3 +207,27 @@ body.touch #catCard { bottom: calc(120px + env(safe-area-inset-bottom)); }
 #catCard details { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 13px; }
 #catCard summary { cursor: pointer; font-weight: 700; color: #7a5520; }
 #catCard .x { color: var(--rust); font-weight: 700; } #catCard .d { color: var(--moss); font-weight: 700; }
+
+/* The bag: styled like the cat card; on the right where there's room, so the
+   traveler stays in view (the card docks left). */
+#bag { position: fixed; z-index: 9; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(380px, calc(100vw - 24px)); max-height: 60vh; overflow-y: auto; background: var(--paper); color: var(--pink);
+  border-radius: 12px; padding: 14px 16px; box-shadow: 0 0 0 1px var(--gold-soft), 0 0 0 4px var(--night2), 0 0 0 5px var(--gold-soft), 0 12px 30px #000a;
+  touch-action: pan-y; }
+body.touch #bag { bottom: calc(120px + env(safe-area-inset-bottom)); }
+@media (min-width: 900px), (min-width: 600px) and (max-height: 560px) {
+  #bag, body.touch #bag { left: auto; right: calc(12px + env(safe-area-inset-right)); transform: none; top: 52px; bottom: auto;
+    width: min(340px, 40vw); max-height: calc(100vh - 68px); }
+}
+#bag .cc-head { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+#bag h2 { font: 700 22px var(--display); margin: 0; }
+#bag .cc-head p { margin: 2px 0 0; font-size: 13px; color: var(--ink-soft); }
+#bag .cc-head button { color: var(--gold-ink); background: var(--night2); border: 1px solid var(--gold); padding: 4px 10px; }
+#bagItems { margin: 10px 0 6px; }
+.bag-row { display: flex; justify-content: space-between; gap: 12px; padding: 5px 2px; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.bag-row:last-child { border-bottom: 0; }
+.bag-row span { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+#bagNote { font-size: 12.5px; color: var(--ink-soft); margin: 6px 0 8px; }
+#bag .row { gap: 8px; }
+#bag .hint { font-size: 12px; color: var(--ink-soft); }
+#bagCache:disabled { opacity: 0.5; cursor: not-allowed; }

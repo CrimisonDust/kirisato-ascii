@@ -1,0 +1,11 @@
+{
+  "ruleset": 2,
+  "starting_bag": {"wood": 0, "stone": 0, "herbs": 0, "rations": 0, "gems": 0},
+  "starting_shared": {"wood": 0, "stone": 0, "herbs": 0, "rations": 0, "gems": 0},
+  "starting_flags": [],
+  "ui": {
+    "archive_label": "Archived · made before 0.15",
+    "archive_reason": "This world belongs to an earlier version of the game. It's kept safe but can't be opened here.",
+    "unsupported_reason": "This world uses an unsupported ruleset. Its files have been preserved."
+  }
+}

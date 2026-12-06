@@ -1,6 +1,7 @@
-// Kirisato ASCII, step 4: the cats, on the :8444 test server's maps (0.17.0 MapEA).
+// Kirisato ASCII, step 5: gathering and the bag, on the :8444 test server's maps (0.17.0 MapEA).
 // Walking the game's painted maps, turned into glyphs, with the game's own
-// speeds, collision and exits; tamed cats living their routine; a title screen,
+// speeds, collision and exits; tamed cats living their routine; pick-ups to
+// gather into your bag (gather.js); a title screen,
 // New Game and Load from Crim's Cat Maker mock; phone and keyboard controls;
 // autosave and save/load as a file.
 (() => {
@@ -8,6 +9,7 @@
   const R = KA.rules;
   const W = KA.world;
   const C = KA.cats;
+  const G = KA.gather;
 
   // ---------- state ----------
   const state = {
@@ -23,6 +25,7 @@
     labels: false,  // developer view: show what each cat is doing
     detail: 0,      // developer view: figure characters per map character (1-3; 0 picks by zoom)
     card: '',       // the cat whose card is open
+    bag: false,     // the bag panel is open
   };
   let paused = true; // true while the title, a panel or the menu is open
   let playing = false; // a world is loaded
@@ -239,6 +242,7 @@
     ctx.setTransform(view.k, 0, 0, view.k, 0, 0);
     ctx.imageSmoothingEnabled = view.k !== 1;
     ctx.drawImage(layer, 0, 0);
+    drawSites(row);
 
     // Everyone standing on this map, drawn back to front by where their feet are.
     // Cats and travelers are small 3D models drawn in characters (figure.js,
@@ -257,12 +261,14 @@
     }
     figures.sort((a, b) => a.y - b.y);
     const tags = [];
+    let arc = null;
     hits = [];
     for (const f of figures) {
       const hidden = W.inFront(row, f.c, f.r, f.y);
       if (f.kind === 'player') {
         const box = drawSprite(travelerSprite(t), f.sx, f.y, hidden);
         tags.push({ x: box.mid, y: box.top, text: state.profile || '', colour: '#f4ecdc' });
+        if (G.state.active) arc = { x: box.mid, y: box.top };
       } else {
         const cat = f.cat, box = drawSprite(catSprite(cat, t), f.sx, f.y, hidden);
         hits.push({ id: cat.id, x0: box.x0 * view.k / view.dpr, y0: box.top * view.k / view.dpr, x1: box.x1 * view.k / view.dpr, y1: box.bottom * view.k / view.dpr });
@@ -288,6 +294,87 @@
         ctx.fillText(tag.sub, tx, ty - 14 * view.dpr);
       }
     }
+    // Gathering: a ring filling up over the traveler's head (avatar.gd), above the name.
+    if (arc) {
+      const ax = arc.x * view.k, ay = arc.y * view.k - 36 * view.dpr, rad = 9 * view.dpr;
+      ctx.lineWidth = 3.5 * view.dpr;
+      ctx.strokeStyle = 'rgba(8,10,8,0.85)';
+      ctx.beginPath(); ctx.arc(ax, ay, rad, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = GOLD;
+      ctx.beginPath(); ctx.arc(ax, ay, rad, -Math.PI / 2, -Math.PI / 2 + TAU * G.progress()); ctx.stroke();
+    }
+    ctx.font = `600 ${view.fs}px ${mono}`;
+  }
+
+  // ---------- pick-ups ----------
+  // gathering.gd sites, drawn as Scenery draws them: a resting pick-up fades to
+  // about a third (its art at alpha .32), and the one E would gather gets a gold
+  // ring on the ground (radius 34, flattened to .48, colour #d6ae6b). Here the
+  // fading paints the ground beside it over its characters at .68, so about a
+  // third of the pick-up shows through; the ring is drawn in characters.
+  const GOLD = '#d6ae6b';
+  // For each pick-up: a picture of the ground next to it, cell for cell, the
+  // size of its own cells, remade when the cell size changes.
+  const veils = new Map();
+  function veil(row, site) {
+    const cells = row.cells, cw = view.cw, ch = view.ch;
+    let v = veils.get(site.id);
+    if (v && v.cw === cw) return v;
+    const at = site.cells.map(i => [i % cells.cols, (i / cells.cols) | 0]);
+    const c0 = Math.min(...at.map(p => p[0])), r0 = Math.min(...at.map(p => p[1]));
+    const c1 = Math.max(...at.map(p => p[0])) + 1, r1 = Math.max(...at.map(p => p[1])) + 1;
+    const canvas = document.createElement('canvas');
+    canvas.width = (c1 - c0) * cw; canvas.height = (r1 - r0) * ch;
+    const img = new ImageData(canvas.width, canvas.height);
+    const open = (c, r) => c >= 0 && r >= 0 && c < cells.cols && r < cells.rows && !cells.stamp[r * cells.cols + c] && cells.kind[r * cells.cols + c];
+    for (const [mc, mr] of at) {
+      // The nearest ground cell that isn't part of any picture (a pick-up, a tree, a lantern).
+      let g = null;
+      for (let d = 1; d <= 12 && !g; d++) {
+        for (const [c, r] of [[mc - d, mr], [mc + d, mr], [mc, mr + d], [mc, mr - d]]) if (open(c, r)) { g = [c, r]; break; }
+      }
+      if (g) W.paintCell(img.data, canvas.width, row, g[0], g[1], (mc - c0) * cw, (mr - r0) * ch, cw, ch);
+    }
+    canvas.getContext('2d').putImageData(img, 0, 0);
+    v = { cw, canvas, c0, r0 };
+    veils.set(site.id, v);
+    return v;
+  }
+  // The pick-up E would gather now (clearing.gd nearest_site), or the one being gathered.
+  const selectedSite = () => (G.state.active ? G.siteById(G.state.active.site) : G.nearest(state.player.x, state.player.y));
+  function drawSites(row) {
+    const cells = row.cells, cw = view.cw, ch = view.ch, [gw, gh] = W.glyphs.cell;
+    for (const site of row.sites) {
+      if (!G.resting(site.id)) continue;
+      const v = veil(row, site);
+      ctx.globalAlpha = 0.68;
+      ctx.drawImage(v.canvas, (v.c0 - cam.c) * cw, (v.r0 - cam.r) * ch);
+      ctx.globalAlpha = 1;
+    }
+    const site = selectedSite();
+    if (!site || site.mapId !== row.id) return;
+    // The ring, in characters a readable size at every zoom (like the name tags),
+    // each following the ring's slope.
+    const [sx, sy] = KA.iso.toScreen(site.point[0], site.point[1]);
+    const u = cw / gw * view.k; // screen pixels per game pixel
+    const cx = ((sx - row.origin[0]) / gw - cam.c) * cw * view.k, cy = ((sy - row.origin[1]) / gh - cam.r) * ch * view.k;
+    const rx = 34 * u, ry = 34 * 0.48 * u, size = Math.max(9 * view.dpr, Math.min(15 * view.dpr, rx / 3.2));
+    const n = Math.max(12, Math.min(36, Math.round(TAU * Math.sqrt((rx * rx + ry * ry) / 2) / (size * 0.75))));
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.font = `700 ${Math.round(size)}px ${mono}`;
+    ctx.lineWidth = Math.max(2, size / 4);
+    ctx.strokeStyle = 'rgba(20,14,6,0.8)';
+    ctx.fillStyle = GOLD;
+    for (let k = 0; k < n; k++) {
+      const a = k / n * TAU, x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
+      const tx = -Math.sin(a) * rx, ty = Math.cos(a) * ry * 1.6; // characters are taller than wide
+      const sl = Math.abs(ty) / (Math.abs(tx) + Math.abs(ty) + 1e-6), down = (tx > 0) === (ty > 0);
+      const chr = sl < 0.3 ? (Math.sin(a) > 0 ? '_' : '-') : sl > 0.8 ? '|' : down ? '\\' : '/';
+      const yy = chr === '_' ? y - size * 0.35 : y;
+      ctx.strokeText(chr, x, yy);
+      ctx.fillText(chr, x, yy);
+    }
+    ctx.setTransform(view.k, 0, 0, view.k, 0, 0);
     ctx.font = `600 ${view.fs}px ${mono}`;
   }
 
@@ -406,11 +493,18 @@
   // facing where they walk, a step every 10 game units, breathing when still.
   let stride = 0; // game units walked
   const walker = { h: Math.PI / 4, want: Math.PI / 4, t: 0 };
+  // Gathering, they crouch toward the pick-up: reach, then hold
+  // (traveler_animation.gd: the gather pose, frame min(tick, 1) at 2.5 a second).
+  const gatherFrame = () => Math.min(1, Math.floor(G.state.active.elapsed * 2.5));
   function travelerPose(t) {
-    const p = state.player, moving = Math.hypot(p.vx, p.vy) > 5;
-    if (moving) walker.want = Math.atan2(p.vy, p.vx);
+    const p = state.player, moving = Math.hypot(p.vx, p.vy) > 5, gathering = G.state.active;
+    if (gathering) {
+      const site = G.siteById(gathering.site);
+      if (site) walker.want = Math.atan2(site.point[1] - p.y, site.point[0] - p.x);
+    } else if (moving) walker.want = Math.atan2(p.vy, p.vx);
     turnToward(walker, walker.want, Math.min(0.2, (t - walker.t) / 1000));
     walker.t = t;
+    if (gathering) return { pose: { kind: 'gather', frame: gatherFrame() }, turn: turnOf(walker.h) };
     const kind = moving ? 'walk' : 'idle';
     const frame = moving ? Math.floor(stride / 10) % 8 : Math.floor(t / 1000 * 3) % 8;
     return { pose: { kind, frame }, turn: turnOf(walker.h) };
@@ -448,6 +542,7 @@
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.add('jog');
     // preventDefault keeps Firefox's quick find from opening on E.
     if (e.code === 'KeyE') { e.preventDefault(); if (!e.repeat) use(); }
+    if (e.code === 'KeyI') { e.preventDefault(); if (!e.repeat) toggleBag(); }
     hideKeyHintSoon();
   });
   addEventListener('keyup', e => {
@@ -506,13 +601,40 @@
     return [x, y];
   }
 
-  // E: open the card of the nearest cat in reach (cats.json interaction_select_range),
-  // or close the open one.
+  // E, in the game's order (session.gd): close what's open; else the card of the
+  // nearest cat in reach (cats.json interaction_select_range); else gather the
+  // pick-up in reach (gathering.json interaction_range).
   function use() {
+    if (state.bag) { closeBag(); return; }
     if (state.card) { closeCard(); return; }
-    const cat = C.nearest(state.player.x, state.player.y);
-    if (cat) openCard(cat.id);
-    else toast(C.list.length ? 'No cat close enough. Walk up to one, or click it.' : 'No cats here yet. Start a world with some from New Game, or add some in the menu.');
+    const x = state.player.x, y = state.player.y;
+    const cat = C.nearest(x, y);
+    if (cat) { openCard(cat.id); return; }
+    const site = G.state.active ? G.siteById(G.state.active.site) : G.nearest(x, y);
+    if (site) { const why = G.begin(x, y, site.id); if (why) toast(why); needsDraw = true; return; }
+    if (restingInReach()) { toast('This site is resting. Try another nearby.'); return; }
+    toast(C.list.length ? 'Nothing in reach. Walk up to a cat or a pick-up.' : 'Nothing in reach. Walk up to a pick-up, or add cats in the menu.');
+  }
+  const restingInReach = () => KA.world.sites.find(s => G.resting(s.id) && Math.hypot(s.point[0] - state.player.x, s.point[1] - state.player.y) <= G.data.gathering.interaction_range);
+
+  // The line above the controls saying what E does here.
+  let hintShown = null;
+  function showHint() {
+    let text = '';
+    if (playing && !paused && !state.card && !state.bag) {
+      const x = state.player.x, y = state.player.y, cat = C.nearest(x, y);
+      if (G.state.active) text = `Gathering ${G.label(G.siteById(G.state.active.site).kind).toLowerCase()}…`;
+      else if (cat) text = `E · Look at ${cat.name}`;
+      else {
+        const site = G.nearest(x, y), rest = site ? null : restingInReach();
+        if (site) text = `E · Gather ${G.label(site.kind).toLowerCase()} (+${site.amount})`;
+        else if (rest) text = `${G.label(rest.kind)} resting · ${Math.ceil(G.state.rest[rest.id])} s`;
+      }
+    }
+    if (text === hintShown) return;
+    hintShown = text;
+    $('#hint').textContent = text;
+    $('#hint').hidden = !text;
   }
 
   // ---------- a cat's card ----------
@@ -534,6 +656,7 @@
     return best;
   }
   function openCard(id) {
+    if (state.bag) closeBag();
     state.card = id;
     C.attend(id);
     $('#catCard').hidden = false;
@@ -598,6 +721,8 @@
   // velocity eased toward it by 1100 per second, then the map's collision.
   function step(dt) {
     const [ix, iy] = inputVector();
+    // Any step you take stops a gather (session.gd _apply_move_input).
+    if ((ix || iy) && G.state.active) G.cancel();
     const [px, py] = KA.iso.toPlane(ix, iy);
     const jog = keys.has('jog') || jogToggle;
     const speed = jog ? R.jogSpeed : R.walkSpeed;
@@ -617,6 +742,10 @@
   // The cats' day runs while you play, the menu open or not (the game's host
   // doesn't stop for a menu either); the developer view can speed it up.
   function stepCats(dt) {
+    // Pick-ups rest and gathers finish in real seconds, menu open or not.
+    const got = G.advance(dt, state.player.x, state.player.y);
+    if (got) { toast(`+${got.amount} ${got.label}`); state.dirty = true; if (state.bag) fillBag(); }
+    if (G.state.active || Object.keys(G.state.rest).length) state.dirty = true;
     C.advance(dt * state.timeScale, [state.player.x, state.player.y]);
     if (C.list.length) state.dirty = true;
     // A card stays open until you close it, wherever the cat goes; the cat only
@@ -655,7 +784,9 @@
     }
     if (loaded && playing) {
       const [pc, pr] = playerCell();
-      let key = pc + ',' + pr + ',' + Math.floor(stride / 10) % 8 + ',' + turnOf(walker.h) + ',' + state.labels;
+      const sel = selectedSite();
+      let key = pc + ',' + pr + ',' + Math.floor(stride / 10) % 8 + ',' + turnOf(walker.h) + ',' + state.labels +
+        `|${sel ? sel.id : ''},${G.state.active ? gatherFrame() + ',' + Math.floor(G.progress() * 40) : ''},${Object.keys(G.state.rest).join()}`;
       for (const cat of C.list) {
         const [x, y] = catPoint(cat), [sx, sy] = KA.iso.toScreen(x, y);
         key += `|${Math.round(sx / 4)},${Math.round(sy / 8)},${cat.nap.state},${cat.activity},${catMoving(cat) ? Math.floor(C.state.elapsed * 4) % 4 : 0}`;
@@ -666,6 +797,7 @@
       // Water and wind move about 20 times a second; cats blink and their z's drift.
       if (!reducedMotion.matches && now - lastAnim > 50) needsDraw = true;
       if (needsDraw) { draw(now); needsDraw = false; lastAnim = now; showPlace(); }
+      showHint();
       if (state.card && now - lastCard > 250) { fillCard(); lastCard = now; }
       if (!$('#menu').hidden && now - lastCard > 240) showClock();
     }
@@ -683,7 +815,7 @@
   }
   function autosave() {
     if (!playing || !state.dirty) return;
-    if (KA.save.store(state, worldMeta(), C.save())) {
+    if (KA.save.store(state, worldMeta(), C.save(), G.save())) {
       state.dirty = false;
       state.lastSaved = new Date();
       showLastSaved();
@@ -715,6 +847,7 @@
   function play(world, save) {
     state.world = world;
     closeCard();
+    closeBag();
     let moved = false;
     if (save) {
       state.player.x = save.player.x;
@@ -722,10 +855,12 @@
       state.playSeconds = save.playSeconds || 0;
       if (!W.canStand(state.player.x, state.player.y)) { toArrival(); moved = true; }
       C.restore(world, save.cats);
+      G.restore(save.items);
     } else {
       toArrival();
       state.playSeconds = 0;
       C.start(world);
+      G.start();
     }
     state.player.vx = state.player.vy = 0;
     state.dirty = true;
@@ -743,7 +878,7 @@
   }
 
   $('#saveFile').addEventListener('click', () => {
-    KA.save.download(state, worldMeta(), C.save());
+    KA.save.download(state, worldMeta(), C.save(), G.save());
     toast('Saved to a file. Check your downloads.');
   });
 
@@ -776,7 +911,8 @@
     keys.clear(); tapped.clear();
   }
   function showTitle() {
-    if (playing) { autosave(); playing = false; closeCard(); }
+    if (playing) { autosave(); playing = false; closeCard(); closeBag(); }
+    showHint();
     closeMenu();
     showScreen('#title');
     showTitleStatus();
@@ -954,6 +1090,7 @@
   }
   function toggleMenu() {
     if (!playing) return;
+    if (state.bag && $('#menu').hidden) { closeBag(); return; }
     if (state.card && $('#menu').hidden) { closeCard(); return; }
     $('#menu').hidden ? openMenu() : closeMenu();
   }
@@ -1002,6 +1139,40 @@
   $('#devLabels').addEventListener('change', e => { state.labels = e.target.checked; needsDraw = true; });
   $('#devNap').addEventListener('click', () => { C.napNow(); toast('Every awake cat heads for a nap spot.'); });
   $('#devWake').addEventListener('click', () => { C.wakeAll(); toast('Every napping cat wakes gently.'); });
+  $('#devFill').addEventListener('click', () => { G.fill(10); state.dirty = true; if (state.bag) fillBag(); toast('Added 10 of each item to your bag.'); });
+
+  // ---------- the bag ----------
+  // What the game's bag view shows (web/inventory.js): each item in your bag,
+  // read only, with inventory.json's footer. Transfers happen at the supply-cache
+  // station, which comes with the stations (step 6), so its shortcut is greyed out.
+  function openBag() {
+    if (!playing) return;
+    if (state.card) closeCard();
+    state.bag = true;
+    fillBag();
+    $('#bag').hidden = false;
+    $('#btnBag').setAttribute('aria-expanded', 'true');
+    $('#bagClose').focus({ preventScroll: true });
+  }
+  function closeBag() {
+    if (!state.bag) return;
+    state.bag = false;
+    $('#bag').hidden = true;
+    $('#btnBag').setAttribute('aria-expanded', 'false');
+    if (document.activeElement && $('#bag').contains(document.activeElement)) document.activeElement.blur();
+  }
+  function toggleBag() { if (paused) return; state.bag ? closeBag() : openBag(); }
+  function fillBag() {
+    const I = G.data.inventory;
+    $('#bagTitle').textContent = I.bag_label;
+    $('#bagWhere').textContent = I.bag_location;
+    $('#bagItems').innerHTML = G.ids().map(id =>
+      `<div class="bag-row"><strong>${esc(G.label(id))}</strong><span>${esc(I.bag_label)} ${(G.state.bag[id] || 0).toLocaleString('en-US')}</span></div>`).join('');
+    $('#bagNote').textContent = I.bag_footer;
+    $('#bagCache').title = I.storage_shortcut_reason;
+  }
+  $('#btnBag').addEventListener('click', () => { if (!paused) toggleBag(); });
+  $('#bagClose').addEventListener('click', closeBag);
 
   // World zoom, as the game's HUD does it: − and + step 15%, from 70% to 175%,
   // and the mouse wheel over the world zooms too.
@@ -1063,7 +1234,7 @@
   setProfile(KA.save.PROFILES.includes(lastProfile) ? lastProfile : 'Yasu');
   showScreen('#title');
   $('#btnContinue').disabled = $('#btnNew').disabled = $('#btnLoad').disabled = true;
-  Promise.all([W.load(), C.load(), W.loadTitle()]).then(([g, , title]) => {
+  Promise.all([W.load(), C.load(), W.loadTitle(), G.load()]).then(([g, , title]) => {
     loaded = true;
     titleCells = title;
     resize();
@@ -1073,7 +1244,7 @@
     ($('#btnContinue').disabled ? $('#btnNew') : $('#btnContinue')).focus();
     const s = g.source;
     $('#mapVersion').textContent = `${s.version} MapEA, maps from ${s.commit.slice(0, 7)}`;
-    $('#tVer').textContent = `Kirisato ASCII · step 4 of 7 · follows ${s.version}`;
+    $('#tVer').textContent = `Kirisato ASCII · step 5 of 7 · follows ${s.version}`;
   }).catch(err => {
     $('#tStatus').textContent = "The game couldn't load. Check your connection and reload the page.";
     console.error(err);

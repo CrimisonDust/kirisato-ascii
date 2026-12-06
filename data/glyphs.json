@@ -17,7 +17,13 @@
    "scripts/server/cats/cat_spots.gd": "a280b30798a581b732002e8102a745c39e4c4c83b6ec684e4abb37b7079ac9ee",
    "scripts/server/cats/cat_social.gd": "049ba9cdf9c03ee4abffa55f091f8a936254a7164814f26d0b81ec4c1e327513",
    "scripts/server/cats/cat_record.gd": "10bf70fd1b6195c27466eb3bfc2c039555d07faef7d37e2572c3bfde96571c34",
-   "scripts/server/cats/cat_rules.gd": "bf5d107cd23cb2b7cadc5b1ff6a4ea118a5315f3700c439c20101ddc8bdd188c"
+   "scripts/server/cats/cat_rules.gd": "bf5d107cd23cb2b7cadc5b1ff6a4ea118a5315f3700c439c20101ddc8bdd188c",
+   "scripts/server/gathering.gd": "57ef590651e7b61527f5b410a8adf51fa825ee3ce2acdf55ff9b0b7bcb6a9b8e",
+   "scripts/server/item_registry.gd": "856ebf4d7bc032bef804fe309f13453a8e3144cab76155049cf539bb75da4ddb",
+   "scripts/server/player_inventory.gd": "3bcfeef5566da305f8b60e8c09f68fe4afd6a89c539506dff36c7cd1756633d9",
+   "scripts/server/new_world.gd": "173e32f75931f4174d7c59706198614b26a7edf0817255b504dbe425e6ab14c8",
+   "scripts/player/traveler_animation.gd": "9a9da3034c29f9d64c0796f459da6154fd65232f5bd6448a49b39c57c84966cc",
+   "web/inventory.js": "fba2d701d7ad3b698fe60adb75bd60309fe5ae76b83d6cb4d224d0271ab410bf"
   },
   "artRulesFrom": [
    "scripts/world/nature.gd",
@@ -193,6 +199,10 @@
   "social.json": "data/cats/social.json",
   "traits.json": "data/cats/traits.json",
   "authored.json": "data/cats/authored.json",
-  "nap_spots.json": "data/regions/nap_spots.json"
+  "nap_spots.json": "data/regions/nap_spots.json",
+  "items.json": "data/items.json",
+  "gathering.json": "data/gathering.json",
+  "inventory.json": "data/inventory.json",
+  "new_world.json": "data/new_world.json"
  }
 }
