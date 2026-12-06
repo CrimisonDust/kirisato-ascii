@@ -3,10 +3,9 @@
 window.KA = window.KA || {};
 
 KA.rules = {
-  // The preview-server build these rules were copied from. The maps come from
-  // Yasu's 0.16m map work instead (see data/glyphs.json "source"), where these
-  // numbers are the same.
-  source: { version: '0.16.0', protocol: 16, commit: 'fc0b3b5' },
+  // The build these rules were copied from: what the :8444 test server runs,
+  // 0.17.0 MapEA (branch codex/map-ea-wip). The maps come from the same commit.
+  source: { version: '0.17.0', protocol: 17, commit: 'ca96d97' },
 
   walkSpeed: 130,   // scripts/network/session.gd  WALK_SPEED
   jogSpeed: 190,    // scripts/network/session.gd  JOG_SPEED

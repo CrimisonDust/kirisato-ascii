@@ -82,3 +82,10 @@ body.touch .touchonly { display: block; }
 #pickNote:empty { display: none; }
 #pickNote { color: #ffd56a; }
 @media (max-width: 600px) { #status .step { display: none; } }
+
+/* World zoom, like the game's HUD */
+#zoomBar { position: fixed; right: calc(62px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); z-index: 5;
+  display: flex; align-items: center; gap: 4px; background: var(--navy); border: 1.5px solid var(--gold); border-radius: 10px; padding: 2px; }
+#zoomBar button { border: 0; background: transparent; font-size: 18px; padding: 4px 10px; line-height: 1; }
+#zoomBar button:disabled { opacity: 0.35; cursor: default; }
+#zoomReadout { font: 12px var(--mono); min-width: 38px; text-align: center; color: var(--muted); }

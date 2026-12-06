@@ -15,7 +15,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { decodePng, usedRect, encodePngRgb } from './png.mjs';
-import { NATURE, NATURE_SOURCE } from './art-rules.mjs';
+import { NATURE, NATURE_SOURCE, RESOURCE_ART, SITE_SHADOW, SCENERY_SOURCE } from './art-rules.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) => {
@@ -33,11 +33,12 @@ const version = (text('project.godot').match(/config\/version="([^"]+)"/) || [])
 const protocol = +((text('scripts/network/session.gd').match(/const PROTOCOL(?:_VERSION)?\s*:?=\s*(\d+)/) || [])[1] || 0);
 
 // Files whose rules the page copies by hand. If one changes, the sync says "rules behind".
-const RULE_FILES = ['scripts/world/clearing.gd', 'scripts/world/projection.gd', 'scripts/world/nature.gd', 'scripts/network/session.gd'];
+const RULE_FILES = ['scripts/world/clearing.gd', 'scripts/world/projection.gd', 'scripts/world/nature.gd', 'scripts/world/scenery.gd', 'scripts/bootstrap.gd', 'scripts/network/session.gd'];
 const ruleHashes = Object.fromEntries(RULE_FILES.map(f => [f, execFileSync('git', ['-C', repo, 'rev-parse', `${commit}:${f}`]).toString().trim()]));
 
 // One character cell, in game screen pixels. A monospace cell is about twice as tall as wide.
-const CW = 8, CH = 16;
+// 4×8 keeps the paintings' detail at the game's own view (1280×720 game pixels).
+const CW = 4, CH = 8;
 const CHARSET = '.,:-=+*oxO#@/\\|~ ';
 const RAMP = 12; // the first 12 are the brightness ramp
 const SYM = { slash: 12, back: 13, bar: 14, dash: 3, blank: 16 }; // 16: the blank after the charset
@@ -72,7 +73,7 @@ for (const old of ['data/map.json', 'data/map.bin']) fs.rmSync(path.join(ROOT, o
 
 console.log(`Game ${version} (protocol ${protocol}) at ${fullCommit.slice(0, 7)}`);
 const out = {
-  source: { version, protocol, commit: fullCommit, ref: commit, ruleFiles: ruleHashes, natureFrom: NATURE_SOURCE },
+  source: { version, protocol, commit: fullCommit, ref: commit, ruleFiles: ruleHashes, artRulesFrom: [NATURE_SOURCE, SCENERY_SOURCE] },
   cell: [CW, CH], charset: CHARSET, kinds: KINDS, maps: {},
 };
 fs.writeFileSync(path.join(ROOT, 'data/maps/index.json'), text('data/maps/index.json'));
@@ -145,6 +146,26 @@ for (const id of index) {
     if (d.ground) ground.push({ y: my, draw: () => draw(false) });
     else standing.push({ y: my, draw: () => draw(true) });
   }
+  // scenery.gd: each pick-up site is a soft shadow with its resource art standing on it.
+  for (const site of map.sites || []) {
+    const art = RESOURCE_ART[site.kind];
+    if (!art) continue;
+    const [mx, my] = site.point;
+    standing.push({ y: my, draw() {
+      const rx = SITE_SHADOW.radius / scale, ry = rx * SITE_SHADOW.ratio, [sr, sg, sb, sa] = SITE_SHADOW.rgba;
+      for (let py = Math.floor(my - ry); py <= Math.ceil(my + ry); py++) for (let px = Math.floor(mx - rx); px <= Math.ceil(mx + rx); px++) {
+        if (px < 0 || py < 0 || px >= W || py >= H || ((px - mx) / rx) ** 2 + ((py - my) / ry) ** 2 > 1) continue;
+        const k = (py * W + px) * 3;
+        col[k] = col[k] * (1 - sa) + sr * sa; col[k + 1] = col[k + 1] * (1 - sa) + sg * sa; col[k + 2] = col[k + 2] * (1 - sa) + sb * sa;
+      }
+      const [file, ax, ay] = NATURE[art[0]];
+      const t = img(file);
+      if (!t.used) t.used = usedRect(t);
+      const s = art[1] / t.used.h / scale;
+      stamps.push({ id: site.id, baseY: oy + my * scale });
+      paint(t, t.used, mx + (t.used.x - ax * t.width) * s, my + (t.used.y - ay * t.height) * s, s, 1, stamps.length);
+    } });
+  }
   for (const g of ground.sort((a, b) => a.y - b.y)) g.draw();
   for (const s of standing.sort((a, b) => a.y - b.y)) s.draw();
   if (stamps.length > 255) throw new Error(`${id}: too many standing sprites`);
@@ -206,7 +227,21 @@ for (const id of index) {
       stamp[i] = best;
     }
   }
-  const body = zlib.deflateSync(Buffer.concat([rgb, chr, kind, stamp]), { level: 9 });
+  // Packed small: colours rounded to steps of 4 (too fine to see), stored as three
+  // planes, each row as differences from the cell to its left. Then the characters,
+  // kinds and standing sprites. game/world.js undoes this.
+  const planes = new Uint8Array(n * 3);
+  for (let p = 0; p < 3; p++) {
+    for (let r = 0; r < rows; r++) {
+      let prev = 0;
+      for (let c = 0; c < cols; c++) {
+        const i = r * cols + c, v = Math.min(252, Math.round(rgb[i * 3 + p] / 4) * 4);
+        planes[p * n + i] = (v - prev) & 255;
+        prev = v;
+      }
+    }
+  }
+  const body = zlib.deflateSync(Buffer.concat([planes, chr, kind, stamp]), { level: 9 });
   fs.writeFileSync(path.join(ROOT, `data/glyphs/${id}.bin`), body);
   out.maps[id] = { cols, rows, stamps };
   console.log(`  ${id}: ${cols}×${rows} cells, ${stamps.length} standing sprites, ${(body.length / 1024).toFixed(0)} KB` +

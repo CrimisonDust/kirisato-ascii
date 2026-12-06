@@ -20,3 +20,10 @@ export const NATURE = {
   leaves: ['data/art/wave2/assets/terrain/overlay_leaf_litter.png', 0.5, 0.5],
   border: ['data/art/wave2/assets/terrain/overlay_mossy_border.png', 0.5, 0.84],
 };
+
+// scripts/world/scenery.gd: pick-up sites draw a shadow, then resource art from
+// nature.gd: { kind: [nature art, height in screen px] }.
+export const SCENERY_SOURCE = 'scripts/world/scenery.gd';
+export const RESOURCE_ART = { wood: ['branch', 34], stone: ['rock', 34], herbs: ['fern', 42], spring: ['spring', 110] };
+// ellipse(Vector2.ZERO, 38, Color("33483f35")) with the default ratio 0.48
+export const SITE_SHADOW = { radius: 38, ratio: 0.48, rgba: [0x33, 0x48, 0x3f, 0x35 / 255] };

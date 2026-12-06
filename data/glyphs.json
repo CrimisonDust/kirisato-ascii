@@ -8,13 +8,18 @@
    "scripts/world/clearing.gd": "c1abefa21404dd42368e46a11b179d40cd5251613c0ed43812db5d9ce1aad722",
    "scripts/world/projection.gd": "7d615f1bab2be3dc2b69f1ad11b4c1b2669462b86dc8c06769e96056673c14fa",
    "scripts/world/nature.gd": "4c7affcbc4cc93c688fad942ecc95531bf93434299353e9dd8dc048d2a937723",
+   "scripts/world/scenery.gd": "86c32a18b7fc7fb1074341cf3f0139b413b7e13956ba718410079261473951e8",
+   "scripts/bootstrap.gd": "c7d2e5636a7d4c20c9bca8695103ac4f6939e5f09b645bf4ff84d9c2937a97fc",
    "scripts/network/session.gd": "d9d9afac40393cf8bf48ad21578d528abd41c7fae5e6f271d96b84bf4d823dfc"
   },
-  "natureFrom": "scripts/world/nature.gd"
+  "artRulesFrom": [
+   "scripts/world/nature.gd",
+   "scripts/world/scenery.gd"
+  ]
  },
  "cell": [
-  8,
-  16
+  4,
+  8
  ],
  "charset": ".,:-=+*oxO#@/\\|~ ",
  "kinds": {
@@ -25,8 +30,8 @@
  },
  "maps": {
   "shrine_hollow": {
-   "cols": 523,
-   "rows": 148,
+   "cols": 1045,
+   "rows": 295,
    "stamps": [
     {
      "id": "decor-border",
@@ -49,12 +54,36 @@
      "baseY": 875
     },
     {
+     "id": "hollow-stone",
+     "baseY": 1362.5
+    },
+    {
      "id": "cedar-c",
      "baseY": 1450
     },
     {
+     "id": "hollow-wood",
+     "baseY": 1500
+    },
+    {
      "id": "cedar-b",
      "baseY": 1550
+    },
+    {
+     "id": "west-wood",
+     "baseY": 1600
+    },
+    {
+     "id": "south-stone",
+     "baseY": 1625
+    },
+    {
+     "id": "trail-wood",
+     "baseY": 1625
+    },
+    {
+     "id": "hollow-herbs",
+     "baseY": 1625
     },
     {
      "id": "birch-a",
@@ -63,12 +92,20 @@
    ]
   },
   "south_wilds": {
-   "cols": 335,
-   "rows": 95,
+   "cols": 669,
+   "rows": 189,
    "stamps": [
     {
      "id": "pine-a",
      "baseY": 3000
+    },
+    {
+     "id": "south-wilds-berries",
+     "baseY": 3080
+    },
+    {
+     "id": "woodland-wood",
+     "baseY": 3240
     },
     {
      "id": "sunk-lantern",
@@ -79,15 +116,27 @@
      "baseY": 3368
     },
     {
+     "id": "woodland-stone",
+     "baseY": 3496
+    },
+    {
+     "id": "woodland-herbs",
+     "baseY": 3528
+    },
+    {
      "id": "pine-b",
      "baseY": 3640
     }
    ]
   },
   "east_wilds": {
-   "cols": 335,
-   "rows": 95,
+   "cols": 669,
+   "rows": 189,
    "stamps": [
+    {
+     "id": "east-wilds-wood",
+     "baseY": 560
+    },
     {
      "id": "cedar-b",
      "baseY": 640
@@ -99,6 +148,14 @@
     {
      "id": "bamboo-a",
      "baseY": 800
+    },
+    {
+     "id": "east-wilds-stone",
+     "baseY": 928
+    },
+    {
+     "id": "east-wilds-herbs",
+     "baseY": 976
     },
     {
      "id": "bamboo-b",

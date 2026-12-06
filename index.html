@@ -19,7 +19,7 @@
 <canvas id="view" aria-label="The world, drawn in characters"></canvas>
 
 <div id="status"><b id="who">…</b> · <span id="where">Shrine Hollow</span><span class="step"> · Kirisato ASCII · step 2 of 7</span></div>
-<div id="keys">WASD or arrows: walk · Shift: jog · E: use · Esc: menu</div>
+<div id="keys">WASD or arrows: walk · Shift: jog · Wheel: zoom · E: use · Esc: menu</div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
 <!-- Phone controls, laid out like the hub demo -->
@@ -28,6 +28,9 @@
 <div id="joyhint" class="touchonly">Thumb stick: drag anywhere down here</div>
 <button id="btnJog" class="touchonly" aria-pressed="false">Jog</button>
 <button id="btnE" class="touchonly" aria-label="Use">E</button>
+<div id="zoomBar" role="group" aria-label="World zoom" title="The mouse wheel over the world also zooms">
+  <button id="zoomOut" aria-label="Zoom world out">−</button><span id="zoomReadout" aria-label="Current world zoom">100%</span><button id="zoomIn" aria-label="Zoom world in">+</button>
+</div>
 <button id="btnMenu" aria-label="Menu" aria-expanded="false">☰</button>
 
 <aside id="menu" hidden aria-label="Menu">
@@ -46,16 +49,10 @@
   </div>
   <p id="lastSaved"></p>
 
-  <h3>Zoom</h3>
-  <div class="row" id="zoomRow">
-    <button data-zoom="0.75">Far</button>
-    <button data-zoom="1">Normal</button>
-    <button data-zoom="1.5">Near</button>
-  </div>
 
   <h3>About</h3>
-  <p>A one-player copy of the game, drawn in characters. This is step 2 of 7: the maps. Walk Shrine Hollow and take the paths to the East and South Wilds. Day and weather, cats and the rest arrive in the next steps.</p>
-  <p>Maps: Yasu's 0.16m map work, <span id="mapVersion">loading…</span>, turned into glyphs.<br>Movement: preview <span id="previewVersion"></span>.</p>
+  <p>A one-player copy of the game on the :8444 test server, drawn in characters. This is step 2 of 7: the maps. Walk Shrine Hollow and take the paths to the East and South Wilds. Cats and the rest arrive in later steps.</p>
+  <p>Follows the :8444 test server: <span id="mapVersion">loading…</span>. Rules copied from <span id="previewVersion"></span>.</p>
   <div class="row"><a href="plan/">Read the plan</a></div>
 </aside>
 

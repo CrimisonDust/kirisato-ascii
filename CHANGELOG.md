@@ -2,6 +2,15 @@
 
 Newest first.
 
+## Step 2, matched to the :8444 test server (2026-12-06)
+- **Follows the :8444 test server**, 0.17.0 MapEA, instead of the 8443 preview server. Its map files are the same, byte for byte, as the ones here. Day and weather (step 3) are skipped for now.
+- **Four times the detail:** one character now covers 4×8 game pixels instead of 8×16, so the paintings read almost as they do in the game.
+- **The game's view and zoom:** 100% shows 1280×720 game pixels, as the game does. − and + at the top step 15% at a time, and the mouse wheel zooms too. It starts at 70%, the game's farthest, and goes out to 40%. On a phone held upright the view stays wide enough to read.
+- **The traveler is the game sprite's size** and stays that size at every zoom. The camera follows its middle and stops 80 game pixels past the map's edge, like the game's.
+- **Pick-ups show** where the test server draws them: branches, rocks and herbs with their soft shadows. Gathering itself comes in a later step.
+- The map is drawn straight to pixels from pre-drawn characters: a full redraw takes about 16 ms instead of over a second. Water and wind redraw only the characters that change.
+- The map files are smaller for their detail (1.2 MB for all three).
+
 ## Step 2: the map (2026-12-06)
 - **The maps are Yasu's 0.16m painted maps** (branch `codex/map-ea-wip`, 0.17.0 at ca96d97): Shrine Hollow, the South Wilds and the East Wilds, with the trees and lanterns the game draws on top. These are newer than the preview server's art, at Crim's request.
 - **Drawn like the Autumn Trail glyph demo:** brightness picks the character, edges become strokes, and each cell keeps the painting's colour. Open ground stays calm with dots, so paths read as paths.

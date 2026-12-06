@@ -1,6 +1,6 @@
 # Kirisato ASCII
 
-A one-player version of *Cats of Kirisato* drawn in coloured characters. It follows the build on the game's preview server, with the maps from Yasu's newer 0.16m map work. It's a toy to play while the art is in progress, and a test bench for trying ideas.
+A one-player version of *Cats of Kirisato* drawn in coloured characters. It follows the build on the game's :8444 test server (0.17.0 MapEA, Yasu's 0.16m map work). It's a toy to play while the art is in progress, and a test bench for trying ideas.
 
 - Page: https://crimisondust.github.io/kirisato-ascii/
 - Plan: https://crimisondust.github.io/kirisato-ascii/plan/

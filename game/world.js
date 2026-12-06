@@ -70,11 +70,26 @@ KA.world = (() => {
     const meta = glyphs.maps[id];
     const n = meta.cols * meta.rows;
     if (bytes.length !== n * 6) throw new Error(`glyphs/${id}.bin has the wrong size`);
+    // Colours come as three planes, each row stored as differences from the cell to its left.
+    const planes = [0, 1, 2].map(p => {
+      const out = new Uint8Array(n);
+      for (let r = 0; r < meta.rows; r++) {
+        let v = 0;
+        for (let c = 0, i = r * meta.cols; c < meta.cols; c++, i++) { v = (v + bytes[p * n + i]) & 255; out[i] = v; }
+      }
+      return out;
+    });
     row.cells = {
       cols: meta.cols, rows: meta.rows, stamps: meta.stamps,
-      rgb: bytes.subarray(0, n * 3), chr: bytes.subarray(n * 3, n * 4),
+      R: planes[0], G: planes[1], B: planes[2], chr: bytes.subarray(n * 3, n * 4),
       kind: bytes.subarray(n * 4, n * 5), stamp: bytes.subarray(n * 5, n * 6),
     };
+    // Which cells move: 1 water, 2 leaves and grass (see motionOf).
+    row.cells.motion = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      const m = motionAt(row.cells, i);
+      row.cells.motion[i] = m === 'water' ? 1 : m === 'leaf' ? 2 : 0;
+    }
     maps[id] = row;
     order.push(id);
   }
@@ -189,14 +204,72 @@ KA.world = (() => {
   // The Autumn Trail colours: a dim "ink" fills the cell, the character is the lit colour.
   const TINT = [0.89, 0.93, 0.92];
 
-  // Draws one cell at (x, y) on ctx, w×h device pixels. gust (-1..1) leans and lifts foliage;
-  // wave (when given) animates water. Returns false when the cell is outside the painting.
+  // Character masks for the current cell size: how much of each pixel a character covers.
+  // Drawing the map as pixels from these is far faster than drawing text cell by cell.
+  let masks = null, maskKey = '';
+  function makeMasks(cw, ch, font) {
+    const key = cw + 'x' + ch + ' ' + font;
+    if (key === maskKey) return;
+    maskKey = key;
+    const c = document.createElement('canvas');
+    c.width = cw; c.height = ch;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
+    masks = [...glyphs.charset].map(chr => {
+      x.clearRect(0, 0, cw, ch);
+      if (chr !== ' ') x.fillText(chr, cw / 2, ch / 2);
+      const d = x.getImageData(0, 0, cw, ch).data, m = new Float32Array(cw * ch);
+      for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] / 255;
+      return m;
+    });
+  }
+
+  // Paints one cell into an RGBA pixel buffer (data, w pixels wide) at (x, y), cw×ch pixels:
+  // a dim "ink" fill with the character in the lit colour, the Autumn Trail way.
+  // gust (0..1) lifts and leans foliage; wave (when given) animates water.
+  const BG = [11, 16, 14];
+  function paintCell(data, w, row, mc, mr, x, y, cw, ch, gust, wave) {
+    const cells = row.cells;
+    let i = -1, k = 0;
+    if (mc >= 0 && mr >= 0 && mc < cells.cols && mr < cells.rows) { i = mr * cells.cols + mc; k = cells.kind[i]; }
+    if (k === 0) {
+      for (let j = 0; j < ch; j++) {
+        let o = ((y + j) * w + x) * 4;
+        for (let q = 0; q < cw; q++, o += 4) { data[o] = BG[0]; data[o + 1] = BG[1]; data[o + 2] = BG[2]; data[o + 3] = 255; }
+      }
+      return;
+    }
+    const r = cells.R[i] * TINT[0], g = cells.G[i] * TINT[1], b = cells.B[i] * TINT[2];
+    let sym = cells.chr[i];
+    let lift = 1.3, inkF = 0.62;
+    if (gust) {
+      lift += gust * 0.25; inkF += gust * 0.08;
+      if (k === 2 && gust > 0.4 && hash(mc, mr) > 0.6) sym = 12; // some leaves lean with it
+    }
+    let glint = 0;
+    if (wave !== undefined) {
+      sym = wave > 0.55 ? 15 : wave > -0.15 ? 3 : (hash(mc, mr) > 0.5 ? 0 : 1); // ~ - . ,
+      glint = wave > 0.8 ? 36 : 0;
+    }
+    const ir = r * inkF, ig = g * inkF, ib = b * inkF;
+    const dr = r * lift + 20 + glint - ir, dg = g * lift + 22 + glint - ig, db = b * lift + 19 + glint - ib;
+    const m = masks[sym];
+    for (let j = 0; j < ch; j++) {
+      let o = ((y + j) * w + x) * 4, p = j * cw;
+      for (let q = 0; q < cw; q++, o += 4, p++) {
+        const a = m[p];
+        data[o] = ir + dr * a; data[o + 1] = ig + dg * a; data[o + 2] = ib + db * a; data[o + 3] = 255;
+      }
+    }
+  }
+
+  // Draws one cell at (x, y) on ctx, w×h device pixels, as text (kept for testing).
   function drawCell(ctx, row, mc, mr, x, y, w, h, gust, wave) {
     const cells = row.cells;
     if (mc < 0 || mr < 0 || mc >= cells.cols || mr >= cells.rows) return false;
     const i = mr * cells.cols + mc, k = cells.kind[i];
     if (k === 0) return false;
-    const r = cells.rgb[i * 3] * TINT[0], g = cells.rgb[i * 3 + 1] * TINT[1], b = cells.rgb[i * 3 + 2] * TINT[2];
+    const r = cells.R[i] * TINT[0], g = cells.G[i] * TINT[1], b = cells.B[i] * TINT[2];
     let sym = cells.chr[i];
     // Brighter ink than the Autumn Trail's 0.43: our cells are bigger, so the
     // painting's colour has to carry the picture and the characters add texture.
@@ -223,12 +296,15 @@ KA.world = (() => {
   function motionOf(row, mc, mr) {
     const cells = row.cells;
     if (mc < 0 || mr < 0 || mc >= cells.cols || mr >= cells.rows) return '';
-    const i = mr * cells.cols + mc, k = cells.kind[i];
+    return motionAt(cells, mr * cells.cols + mc);
+  }
+  function motionAt(cells, i) {
+    const k = cells.kind[i];
     if (k === 3) return 'water';
     // Leaves and grass: greenish or autumn-coloured cells, not stone or path.
-    const r = cells.rgb[i * 3], g = cells.rgb[i * 3 + 1], b = cells.rgb[i * 3 + 2];
+    const r = cells.R[i], g = cells.G[i], b = cells.B[i];
     const leafy = (g > b + 25 && g >= r * 0.75) || (r > g + 50 && r > b + 60);
-    return (k === 2 || (k === 1 && leafy)) && leafy ? 'leaf' : '';
+    return (k === 2 || k === 1) && leafy ? 'leaf' : '';
   }
 
   // True when a standing sprite covers this cell and stands in front of a point at screen y.
@@ -240,7 +316,7 @@ KA.world = (() => {
   }
 
   return {
-    load, mapAt, canStand, move, spawn, exitAt, regionName, areaAt, cellOf, drawCell, motionOf, inFront,
+    load, mapAt, canStand, move, spawn, exitAt, regionName, areaAt, cellOf, drawCell, paintCell, makeMasks, motionOf, inFront,
     get glyphs() { return glyphs; }, get maps() { return maps; },
   };
 })();

@@ -1,4 +1,4 @@
-// Kirisato ASCII, step 2: the map.
+// Kirisato ASCII, step 2: the map, matched to the :8444 test server (0.17.0 MapEA).
 // Walking the game's painted maps, turned into glyphs, with the game's own
 // speeds, collision and exits; phone and keyboard controls; a Yasu/Crim pick,
 // autosave and save/load as a file.
@@ -23,36 +23,50 @@
 
   // ---------- drawing ----------
   // Everything on the canvas is in device pixels. One character cell covers
-  // 8×16 game pixels; on screen it is cw×ch device pixels, always 1:2, so the
-  // map keeps the painting's proportions.
+  // 4×8 game pixels (data/glyphs.json "cell"); on screen it is cw×ch device
+  // pixels, always 1:2, so the map keeps the painting's proportions.
   const canvas = $('#view');
   const ctx = canvas.getContext('2d', { alpha: false });
-  const layer = document.createElement('canvas'); // the still map, redrawn only when the camera moves
+  const layer = document.createElement('canvas'); // the map as drawn, kept between frames
   const lctx = layer.getContext('2d', { alpha: false });
-  const view = { dpr: 1, cw: 8, ch: 16, cols: 0, rows: 0, fs: 13 };
+  const view = { dpr: 1, cw: 4, ch: 8, cols: 0, rows: 0, fs: 7, scale: 1, k: 1 };
   const cam = { c: 0, r: 0, map: '', ready: false };
-  let laid = null;      // what the layer holds: { map, c, r, cw }
-  let moving = [];      // animated cells in view: col, row, kind (0 water, 1 leaf), flattened
+  let laid = null;           // what the layer holds: { map, c, r, cw }
+  let anim = new Uint8Array(0); // what each view cell shows now: 0 still, else a water or gust step
+  let pix = null;            // the layer's pixels; cells are painted here, then copied to the layer
+  let dirty = null;          // the part of pix changed since the last copy: [x0, y0, x1, y1]
   let needsDraw = true;
   let lastCell = '';
   let lastAnim = 0;
-
-  // Character width at Normal zoom, in CSS pixels. On a computer, Normal shows
-  // the map at the game's own scale (8 CSS px for 8 game px).
-  const baseCell = () => (window.innerWidth < 600 ? 6 : 8);
   const mono = 'ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace';
 
+  // The game shows 1280×720 game pixels at zoom 100% and scales that to fit the
+  // window (project.godot: 1280×720, stretch mode canvas_items), with world zoom
+  // from 70% to 175% in steps of 15% (bootstrap.gd _zoom). Here zoom starts at the
+  // game's farthest, 70%, and can go farther out, to 40% (Crim asked for a wider
+  // view). A phone held upright would get characters too small to see, so the
+  // view never goes below 0.6 CSS pixels per game pixel before zoom.
+  const GAME_VIEW = [1280, 720];
+  const ZOOM = { min: 0.4, max: 1.75, step: 0.15, start: 0.7 };
   function resize() {
+    const [gw, gh] = W.glyphs ? W.glyphs.cell : [4, 8];
     view.dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(window.innerWidth * view.dpr);
     canvas.height = Math.round(window.innerHeight * view.dpr);
-    view.cw = Math.max(3, Math.round(baseCell() * state.zoom * view.dpr));
-    view.ch = view.cw * 2;
-    view.fs = Math.round(view.cw / 0.6);
-    view.cols = Math.ceil(canvas.width / view.cw);
-    view.rows = Math.ceil(canvas.height / view.ch);
+    view.scale = Math.max(0.6, Math.min(window.innerWidth / GAME_VIEW[0], window.innerHeight / GAME_VIEW[1])) * state.zoom;
+    // Cells are drawn whole-pixel sized on the layer, then the layer is scaled by k
+    // so every zoom step shows exactly its share of the game.
+    const want = gw * view.scale * view.dpr;
+    view.cw = Math.max(2, Math.round(want));
+    view.k = want / view.cw;
+    view.ch = view.cw * (gh / gw);
+    view.fs = Math.max(4, Math.round(view.cw / 0.6));
+    view.cols = Math.ceil(canvas.width / view.k / view.cw);
+    view.rows = Math.ceil(canvas.height / view.k / view.ch);
     layer.width = view.cols * view.cw;
     layer.height = view.rows * view.ch;
+    pix = lctx.createImageData(layer.width, layer.height);
+    if (W.glyphs) W.makeMasks(view.cw, view.ch, `600 ${view.fs}px ${mono}`);
     for (const c of [ctx, lctx]) {
       c.font = `600 ${view.fs}px ${mono}`;
       c.textAlign = 'center';
@@ -73,9 +87,10 @@
 
   // Glyph Tank camera: hold still while the player is near the middle, and move
   // a whole character at a time only when the player heads for the edge.
-  // Like the game's camera, it stops at the map's edge.
+  // Like the game's camera, it stops 80 game pixels past the map's edge
+  // (bootstrap.gd _apply_map: screen_rect.grow(80)).
   function updateCamera(pc, pr) {
-    const row = currentMap(), cells = row.cells;
+    const row = currentMap(), cells = row.cells, [gw, gh] = W.glyphs.cell;
     const before = cam.c + ',' + cam.r + ',' + cam.map;
     if (!cam.ready || cam.map !== row.id) {
       cam.c = pc - Math.floor(view.cols / 2);
@@ -90,101 +105,146 @@
       if (lr < my) cam.r = pr - my;
       if (lr > view.rows - 1 - my) cam.r = pr - (view.rows - 1 - my);
     }
-    const clamp = (v, size, span) => size <= span ? Math.floor((size - span) / 2) : Math.max(0, Math.min(size - span, v));
-    cam.c = clamp(cam.c, cells.cols, view.cols);
-    cam.r = clamp(cam.r, cells.rows, view.rows);
+    const clamp = (v, size, span, m) => size + 2 * m <= span ? Math.floor((size - span) / 2) : Math.max(-m, Math.min(size - span + m, v));
+    cam.c = clamp(cam.c, cells.cols, view.cols, Math.round(80 / gw));
+    cam.r = clamp(cam.r, cells.rows, view.rows, Math.round(80 / gh));
     return before !== cam.c + ',' + cam.r + ',' + cam.map;
   }
 
-  // Paints view cells [c0, c1) × [r0, r1) onto the layer.
+  function markDirty(x0, y0, x1, y1) {
+    if (!dirty) dirty = [x0, y0, x1, y1];
+    else { dirty[0] = Math.min(dirty[0], x0); dirty[1] = Math.min(dirty[1], y0); dirty[2] = Math.max(dirty[2], x1); dirty[3] = Math.max(dirty[3], y1); }
+  }
+  function flush() {
+    if (!dirty) return;
+    lctx.putImageData(pix, 0, 0, dirty[0], dirty[1], dirty[2] - dirty[0], dirty[3] - dirty[1]);
+    dirty = null;
+  }
+
+  // Paints view cells [c0, c1) × [r0, r1), still.
   function paintCells(c0, c1, r0, r1) {
-    const row = currentMap(), cw = view.cw, ch = view.ch;
-    lctx.fillStyle = '#0b100e';
-    lctx.fillRect(c0 * cw, r0 * ch, (c1 - c0) * cw, (r1 - r0) * ch);
+    const row = currentMap(), cw = view.cw, ch = view.ch, d = pix.data, w = pix.width;
     for (let r = r0; r < r1; r++) {
-      for (let c = c0; c < c1; c++) W.drawCell(lctx, row, cam.c + c, cam.r + r, c * cw, r * ch, cw, ch);
+      for (let c = c0; c < c1; c++) W.paintCell(d, w, row, cam.c + c, cam.r + r, c * cw, r * ch, cw, ch);
     }
+    markDirty(c0 * cw, r0 * ch, c1 * cw, r1 * ch);
+  }
+
+  // Slides the pixels by whole cells: what was at (x + dx, y + dy) moves to (x, y).
+  function shiftPixels(dx, dy) {
+    const d = pix.data, w = pix.width, h = pix.height, len = (w - Math.abs(dx)) * 4;
+    const rows = dy >= 0 ? [...Array(h - dy).keys()] : [...Array(h + dy).keys()].map(y => h - 1 - y);
+    for (const y of rows) {
+      const sy = y + dy, tx = Math.max(0, -dx), sx = tx + dx;
+      d.copyWithin((y * w + tx) * 4, (sy * w + sx) * 4, (sy * w + sx) * 4 + len);
+    }
+    markDirty(0, 0, w, h);
   }
 
   // Brings the layer up to date with the camera. When the camera moved a little,
-  // the old picture slides over and only the new edge is painted.
+  // the old picture slides over (with what each cell shows) and only the new edge is painted.
   function paintLayer() {
-    const row = currentMap();
-    if (laid && laid.map === row.id && laid.cw === view.cw) {
+    const row = currentMap(), cols = view.cols, rows = view.rows;
+    if (laid && laid.map === row.id && laid.cw === view.cw && anim.length === cols * rows) {
       const dc = cam.c - laid.c, dr = cam.r - laid.r;
-      if (!dc && !dr) return false;
-      if (Math.abs(dc) < view.cols / 2 && Math.abs(dr) < view.rows / 2) {
-        lctx.drawImage(layer, -dc * view.cw, -dr * view.ch);
-        if (dc > 0) paintCells(view.cols - dc, view.cols, 0, view.rows);
-        if (dc < 0) paintCells(0, -dc, 0, view.rows);
-        if (dr > 0) paintCells(0, view.cols, view.rows - dr, view.rows);
-        if (dr < 0) paintCells(0, view.cols, 0, -dr);
-      } else paintCells(0, view.cols, 0, view.rows);
-    } else paintCells(0, view.cols, 0, view.rows);
-    laid = { map: row.id, c: cam.c, r: cam.r, cw: view.cw };
-    // The cells that move: water ripples, and leaves and grass the gust passes over.
-    moving = [];
-    for (let r = 0; r < view.rows; r++) {
-      for (let c = 0; c < view.cols; c++) {
-        const m = W.motionOf(row, cam.c + c, cam.r + r);
-        if (m) moving.push(c, r, m === 'water' ? 0 : 1);
+      if (!dc && !dr) return;
+      if (Math.abs(dc) < cols / 2 && Math.abs(dr) < rows / 2) {
+        shiftPixels(dc * view.cw, dr * view.ch);
+        const moved = new Uint8Array(cols * rows);
+        for (let r = 0; r < rows; r++) {
+          const or = r + dr;
+          if (or < 0 || or >= rows) continue;
+          for (let c = 0; c < cols; c++) {
+            const oc = c + dc;
+            if (oc >= 0 && oc < cols) moved[r * cols + c] = anim[or * cols + oc];
+          }
+        }
+        anim = moved;
+        if (dc > 0) paintCells(cols - dc, cols, 0, rows);
+        if (dc < 0) paintCells(0, -dc, 0, rows);
+        if (dr > 0) paintCells(0, cols, rows - dr, rows);
+        if (dr < 0) paintCells(0, cols, 0, -dr);
+        laid = { map: row.id, c: cam.c, r: cam.r, cw: view.cw };
+        return;
       }
     }
-    return true;
+    paintCells(0, cols, 0, rows);
+    anim = new Uint8Array(cols * rows);
+    laid = { map: row.id, c: cam.c, r: cam.r, cw: view.cw };
+  }
+
+  // Water ripples drift along with a glint on the crest; a slow gust rolls over
+  // leaves and grass, lighting and leaning what it passes. Only cells whose step
+  // changed are redrawn. Sizes are in game pixels, so they don't change with zoom.
+  const WAVE = [0, -0.5, 0.2, 0.7, 0.9];  // a value for each water step 1..4
+  const GUST = [0, 0.17, 0.5, 0.83];     // a value for each gust step 1..3
+  function animate(t) {
+    const row = currentMap(), cells = row.cells, motion = cells.motion, [gw, gh] = W.glyphs.cell;
+    const cols = view.cols, rows = view.rows, cw = view.cw, ch = view.ch, s = t / 1000;
+    for (let r = 0; r < rows; r++) {
+      const mr = cam.r + r;
+      if (mr < 0 || mr >= cells.rows) continue;
+      const y = mr * gh;
+      for (let c = 0; c < cols; c++) {
+        const mc = cam.c + c;
+        if (mc < 0 || mc >= cells.cols) continue;
+        const m = motion[mr * cells.cols + mc];
+        if (!m) continue;
+        const x = mc * gw;
+        let step;
+        if (m === 1) {
+          const w = Math.sin(x * 0.069 + y * 0.05 - s * 2.6) * 0.8 + Math.sin(x * 0.021 - y * 0.019 - s * 1.1) * 0.35;
+          step = w > 0.8 ? 4 : w > 0.55 ? 3 : w > -0.15 ? 2 : 1;
+        } else {
+          const g = Math.sin(x * 0.0088 + y * 0.0031 - s * 1.7) * Math.sin(x * 0.0024 - y * 0.0007 - s * 0.45);
+          step = g > 0.5 ? 1 + Math.min(2, Math.floor((g - 0.5) * 6)) : 0;
+        }
+        const k = r * cols + c;
+        if (anim[k] === step) continue;
+        anim[k] = step;
+        if (m === 1) W.paintCell(pix.data, pix.width, row, mc, mr, c * cw, r * ch, cw, ch, 0, WAVE[step]);
+        else W.paintCell(pix.data, pix.width, row, mc, mr, c * cw, r * ch, cw, ch, GUST[step]);
+        markDirty(c * cw, r * ch, (c + 1) * cw, (r + 1) * ch);
+      }
+    }
   }
 
   function draw(t) {
     const row = currentMap(), cw = view.cw, ch = view.ch;
     paintLayer();
+    if (!reducedMotion.matches) animate(t);
+    flush();
+    ctx.setTransform(view.k, 0, 0, view.k, 0, 0);
+    ctx.imageSmoothingEnabled = view.k !== 1;
     ctx.drawImage(layer, 0, 0);
 
-    if (!reducedMotion.matches) {
-      // Water: ripples drift along, with a glint on the crest. Leaves and grass:
-      // a slow gust rolls across, leaning and lighting what it passes.
-      const s = t / 1000;
-      for (let i = 0; i < moving.length; i += 3) {
-        const c = moving[i], r = moving[i + 1], mc = cam.c + c, mr = cam.r + r;
-        if (moving[i + 2] === 0) {
-          W.drawCell(ctx, row, mc, mr, c * cw, r * ch, cw, ch, 0,
-            Math.sin(mc * 0.55 + mr * 0.8 - s * 2.6) * 0.8 + Math.sin(mc * 0.17 - mr * 0.3 - s * 1.1) * 0.35);
-        } else {
-          const g = Math.sin(mc * 0.07 + mr * 0.05 - s * 1.7) * Math.sin(mc * 0.019 - mr * 0.011 - s * 0.45);
-          if (g > 0.5) W.drawCell(ctx, row, mc, mr, c * cw, r * ch, cw, ch, (g - 0.5) * 2);
-        }
-      }
-    }
-
-    // The player: a little figure three characters wide, feet on the cell you
-    // stand in, with a name tag floating above, like the clip. Behind a tree or
-    // a lantern it shows through faintly, as the game hides you behind them.
+    // The player: a traveler 7 characters wide and 8 tall, drawn with characters
+    // twice the map's size so it stands as tall as the game's own traveler.
+    // Feet on the cell you stand in, a name tag above, like the clip. Behind a
+    // tree or a lantern it shows through faintly, as the game hides you behind them.
     const [pc, pr] = playerCell();
     const [, sy] = KA.iso.toScreen(state.player.x, state.player.y);
     const hidden = W.inFront(row, pc, pr, sy);
     const traveler = TRAVELERS[state.profile] || TRAVELERS.Yasu;
-    const fig = figure(traveler), half = Math.floor(fig[0].length / 2);
-    ctx.font = `800 ${view.fs}px ${mono}`;
+    const fig = figure(traveler), wide = fig[0].length, tall = fig.length;
+    const fw = cw * 2, fh = ch * 2;
+    const left = (pc - cam.c + 0.5) * cw - (wide / 2) * fw, top = (pr - cam.r + 1) * ch - tall * fh;
+    ctx.font = `800 ${view.fs * 2}px ${mono}`;
     ctx.globalAlpha = hidden ? 0.4 : 1;
-    for (let j = 0; j < fig.length; j++) {
+    for (let j = 0; j < tall; j++) {
       // Back the whole row of the figure, gaps included, so the map doesn't show through it.
       const a = fig[j].search(/\S/), b = fig[j].length - 1 - [...fig[j]].reverse().join('').search(/\S/);
       if (a < 0) continue;
-      for (let i = a; i <= b; i++) {
-        const g = fig[j][i];
-        if (g === ' ') {
-          ctx.fillStyle = 'rgba(10,9,8,0.74)';
-          ctx.fillRect((pc - half + i - cam.c) * cw, (pr - fig.length + 1 + j - cam.r) * ch, cw, ch);
-          continue;
-        }
-        const x = (pc - half + i - cam.c) * cw, y = (pr - fig.length + 1 + j - cam.r) * ch;
-        ctx.fillStyle = 'rgba(10,9,8,0.74)';
-        ctx.fillRect(x, y, cw, ch);
-        ctx.fillStyle = traveler.colours[traveler.paint[j]];
-        ctx.fillText(g, x + cw / 2, y + ch / 2);
-      }
+      ctx.fillStyle = 'rgba(10,9,8,0.74)';
+      ctx.fillRect(left + a * fw, top + j * fh, (b - a + 1) * fw, fh);
+      ctx.fillStyle = traveler.colours[traveler.paint[j]];
+      for (let i = a; i <= b; i++) if (fig[j][i] !== ' ') ctx.fillText(fig[j][i], left + (i + 0.5) * fw, top + (j + 0.5) * fh);
     }
     ctx.globalAlpha = 1;
-    const tx = (pc - cam.c) * cw + cw / 2, ty = (pr - fig.length + 1 - cam.r) * ch - ch * 0.55;
-    ctx.font = `600 ${Math.round(Math.max(11 * view.dpr, view.fs * 0.85))}px system-ui, sans-serif`;
+    // The name tag keeps one size at every zoom.
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const tx = (left + (wide / 2) * fw) * view.k, ty = top * view.k - 9 * view.dpr;
+    ctx.font = `600 ${Math.round(12 * view.dpr)}px system-ui, sans-serif`;
     ctx.lineWidth = 3 * view.dpr;
     ctx.strokeStyle = 'rgba(8,10,8,0.85)';
     ctx.strokeText(state.profile || '', tx, ty);
@@ -193,11 +253,11 @@
     ctx.font = `600 ${view.fs}px ${mono}`;
   }
 
-  // The travelers, 7 characters wide and 8 tall: about the game's own traveler
-  // sprite at this scale (avatar.gd, 2.2 times a cat's height). Yasu wears a
-  // straw kasa, Crim a kimono with her hair up (D-040: Yasu male, Crim female).
-  // stand is the whole figure; each walking step replaces the rows from `from` down.
-  // paint gives each row a colour from colours.
+  // The travelers, 7 characters wide and 8 tall at 8×16 game pixels a character:
+  // the size of the game's traveler sprite (avatar.gd, 2.2 times a cat's height).
+  // Yasu wears a straw kasa, Crim a kimono with her hair up (D-040: Yasu male,
+  // Crim female). stand is the whole figure; each walking step replaces the rows
+  // from `from` down. paint gives each row a colour from colours.
   const TRAVELERS = {
     Yasu: {
       colours: ['#e8c27a', '#ffd9a8', '#8fc4ff', '#5d86c9'],
@@ -371,9 +431,9 @@
     if (loaded && state.profile) {
       const [pc, pr] = playerCell();
       const key = pc + ',' + pr + ',' + figureKey() + ',' + facingLeft;
-      if (updateCamera(pc, pr - 3) || key !== lastCell) needsDraw = true;
+      if (updateCamera(pc, pr - 8) || key !== lastCell) needsDraw = true;
       lastCell = key;
-      // (The camera follows the middle of the traveler, 3 rows above the feet.)
+      // (The camera follows the middle of the traveler, 8 rows above the feet.)
       // Water and wind move about 20 times a second.
       if (!reducedMotion.matches && now - lastAnim > 50) needsDraw = true;
       if (needsDraw) { draw(now); needsDraw = false; lastAnim = now; showPlace(); }
@@ -522,13 +582,28 @@
   $('#menuClose').addEventListener('click', closeMenu);
   $('#switchWho').addEventListener('click', () => { closeMenu(); showPick(); });
 
+  // World zoom, as the game's HUD does it: − and + step 15%, from 70% to 175%,
+  // and the mouse wheel over the world zooms too.
   function setZoom(z) {
+    z = Math.round(Math.min(ZOOM.max, Math.max(ZOOM.min, z)) * 100) / 100;
     state.zoom = z;
-    document.querySelectorAll('[data-zoom]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.zoom === z)));
-    try { localStorage.setItem('kirisato-ascii:zoom', String(z)); } catch (e) { /* fine */ }
+    $('#zoomReadout').textContent = Math.round(z * 100) + '%';
+    $('#zoomOut').disabled = z <= ZOOM.min;
+    $('#zoomIn').disabled = z >= ZOOM.max;
+    try { localStorage.setItem('kirisato-ascii:zoom2', String(z)); } catch (e) { /* fine */ }
     resize();
   }
-  document.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => setZoom(+b.dataset.zoom)));
+  $('#zoomOut').addEventListener('click', () => setZoom(state.zoom - ZOOM.step));
+  $('#zoomIn').addEventListener('click', () => setZoom(state.zoom + ZOOM.step));
+  let wheel = 0;
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (paused) return;
+    wheel += e.deltaY;
+    if (Math.abs(wheel) < 60) return; // a trackpad sends many small steps
+    setZoom(state.zoom + (wheel < 0 ? ZOOM.step : -ZOOM.step));
+    wheel = 0;
+  }, { passive: false });
 
   // ---------- small things ----------
   let toastTimer = null;
@@ -554,10 +629,10 @@
 
   // ---------- start ----------
   $('#previewVersion').textContent = `${R.source.version} (protocol ${R.source.protocol})`;
-  let savedZoom = 1;
-  try { savedZoom = +localStorage.getItem('kirisato-ascii:zoom') || 1; } catch (e) { /* fine */ }
+  let savedZoom = ZOOM.start;
+  try { savedZoom = +localStorage.getItem('kirisato-ascii:zoom2') || ZOOM.start; } catch (e) { /* fine */ }
   addEventListener('resize', resize);
-  setZoom([0.75, 1, 1.5].includes(savedZoom) ? savedZoom : 1);
+  setZoom(Number.isFinite(savedZoom) ? savedZoom : ZOOM.start);
   showPick();
   try {
     const lastProfile = localStorage.getItem('kirisato-ascii:lastProfile');
@@ -566,9 +641,10 @@
   } catch (e) { /* fine */ }
   W.load().then(g => {
     loaded = true;
+    resize();
     $('#pickNote').textContent = '';
     const s = g.source;
-    $('#mapVersion').textContent = `${s.version} work in progress (${s.commit.slice(0, 7)})`;
+    $('#mapVersion').textContent = `${s.version} MapEA, maps from ${s.commit.slice(0, 7)}`;
   }).catch(err => {
     $('#pickNote').textContent = "The map couldn't load. Check your connection and reload the page.";
     console.error(err);
@@ -576,5 +652,5 @@
   requestAnimationFrame(frame);
 
   // A small window for testing in the browser console.
-  KA.debug = { state, cam, view, step, keys, draw: () => { needsDraw = true; } };
+  KA.debug = { state, cam, view, step, keys, draw: () => { needsDraw = true; }, redraw: () => { resize(); updateCamera(...playerCell()); draw(performance.now()); } };
 })();
