@@ -1,0 +1,79 @@
+:root {
+  --night: #0b100e;
+  --panel: #121a16;
+  --line: #24332b;
+  --ink: #e7dcc3;
+  --muted: #a8987a;
+  --green: #7fcf8a;
+  --green-dim: #3f7a4b;
+  --amber: #e3b45c;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--night); color: var(--ink); }
+body { margin: 0; font: 17px/1.6 var(--sans); -webkit-text-size-adjust: 100%; }
+a { color: var(--green); text-underline-offset: 3px; }
+a:hover { color: #b4ecb9; }
+code { font: 0.9em var(--mono); background: #1b2620; padding: 0.1em 0.35em; border-radius: 4px; }
+
+/* Header: the glyph meadow with the title on top */
+.hero { position: relative; min-height: 340px; display: grid; align-items: end; overflow: hidden;
+  border-bottom: 1px solid var(--line); }
+.hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hero::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(11,16,14,0.7) 0%, rgba(11,16,14,0.1) 50%, rgba(11,16,14,0.85) 100%); }
+.hero .inner { position: relative; z-index: 1; padding: 48px 20px 28px; max-width: 860px; width: 100%; margin: 0 auto; }
+.kicker { font: 13px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+h1 { font: 700 clamp(34px, 7vw, 56px)/1.05 var(--mono); margin: 0 0 12px; color: #f3ecd9; letter-spacing: -0.01em; }
+.lede { text-shadow: 0 1px 6px #0b100e, 0 0 2px #0b100e; font-size: 19px; max-width: 640px; margin: 0; color: var(--ink); }
+.cat { font: 13px/1.15 var(--mono); color: var(--amber); white-space: pre; margin: 0 0 14px; }
+
+main { max-width: 860px; margin: 0 auto; padding: 8px 20px 64px; }
+section { padding: 28px 0 8px; border-bottom: 1px dashed var(--line); }
+section:last-of-type { border-bottom: 0; }
+h2 { font: 700 22px var(--mono); color: var(--green); margin: 0 0 12px; }
+h2::before { content: "> "; color: var(--green-dim); }
+h3 { font: 700 16px var(--mono); color: var(--amber); margin: 22px 0 6px; }
+p { margin: 0 0 14px; }
+ul, ol { padding-left: 1.3em; margin: 0 0 14px; }
+li { margin: 0 0 8px; }
+li::marker { color: var(--green-dim); font-family: var(--mono); }
+
+/* Tables scroll inside their own box on narrow phones */
+.table { overflow-x: auto; margin: 6px 0 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font: 600 13px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; background: #0f1613; }
+td:first-child { color: #f3ecd9; font-weight: 600; white-space: nowrap; }
+
+/* Build order: a numbered trail */
+.steps { list-style: none; padding: 0; counter-reset: step; }
+.steps li { counter-increment: step; position: relative; padding: 12px 14px 12px 58px; margin: 0 0 10px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.steps li::before { content: counter(step); position: absolute; left: 14px; top: 11px; width: 30px; height: 30px;
+  display: grid; place-items: center; font: 700 15px var(--mono); color: var(--night); background: var(--green); border-radius: 50%; }
+.steps b { font-family: var(--mono); color: #f3ecd9; }
+
+.note { background: #17201b; border-left: 3px solid var(--amber); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 6px 0 16px; }
+.done { color: var(--green); font-family: var(--mono); }
+
+.status { display: inline-block; font: 12px var(--mono); letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--night); background: var(--amber); padding: 3px 8px; border-radius: 4px; margin-right: 6px; }
+
+.button { display: inline-block; font: 600 16px var(--mono); padding: 12px 18px; border-radius: 8px; text-decoration: none;
+  color: var(--night); background: var(--green); margin: 8px 10px 0 0; }
+.button.ghost { background: transparent; color: var(--green); border: 1px solid var(--green-dim); }
+.button:hover { color: var(--night); background: #a6e6ae; }
+.button.ghost:hover { color: #b4ecb9; background: #15211a; }
+
+footer { max-width: 860px; margin: 0 auto; padding: 0 20px 40px; font-size: 14px; color: var(--muted); }
+
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  .hero { min-height: 300px; }
+  .lede { font-size: 17px; }
+  td:first-child { white-space: normal; }
+}

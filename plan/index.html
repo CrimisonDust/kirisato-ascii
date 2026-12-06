@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b100e">
+<title>Kirisato ASCII · plan</title>
+<meta name="description" content="The plan for Kirisato ASCII: a one-player version of Cats of Kirisato drawn in characters.">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<header class="hero">
+  <canvas data-meadow data-cell="12" aria-hidden="true"></canvas>
+  <div class="inner">
+    <pre class="cat" aria-hidden="true">   /\_/\
+  ( -.- )  z
+   /   \
+  (_| |_)</pre>
+    <p class="kicker">Cats of Kirisato · side project</p>
+    <h1>Kirisato ASCII</h1>
+    <p class="lede">A one-player copy of the game on the preview server, drawn entirely in coloured characters. It's a toy to play while the art is in progress, and a test bench for trying ideas quickly.</p>
+    <p><span class="status">Plan</span><span class="kicker" style="display:inline">Updated 6 December 2026 · nothing built yet</span></p>
+  </div>
+</header>
+
+<main>
+
+<section id="what">
+  <h2>What it is</h2>
+  <p>It doesn't replace the Godot game. It follows it: whatever the preview server runs, this runs too, as an HTML page you can open on a phone or a computer.</p>
+  <p>The look comes from an ASCII MMORPG clip: dense fields of glyphs, grass as thousands of green strokes (like the header above), and water that reflects what stands beside it. The character work borrows from Glyph Tank, which turns pictures into characters by brightness and keeps the screen calm with a grid-locked camera.</p>
+  <div class="table"><table>
+    <thead><tr><th>Decision</th><th>Choice</th></tr></thead>
+    <tbody>
+      <tr><td>Purpose</td><td>Toy and test bench</td></tr>
+      <tr><td>Content</td><td>Exactly what the preview server runs, no more</td></tr>
+      <tr><td>Look</td><td>The clip's style; map matched exactly to the game's map</td></tr>
+      <tr><td>Players</td><td>One player, on a page you both open</td></tr>
+      <tr><td>Controls</td><td>The hub demo's phone controls, plus keyboard</td></tr>
+      <tr><td>Saves</td><td>In the browser, plus save/load as a JSON file</td></tr>
+      <tr><td>Home</td><td>Crim's GitHub, <code>CrimisonDust/kirisato-ascii</code>, served by GitHub Pages</td></tr>
+      <tr><td>Updates</td><td>With the nightly handoff</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="following">
+  <h2>Following the preview server</h2>
+  <p>The page matches the build on the preview server (the 8443 server, now 0.16.0 Shrine Stations). Content is copied automatically. The rules are copied by hand, and a check lists anything that changed so nothing drifts unnoticed.</p>
+  <ul>
+    <li><b>Content, copied automatically.</b> The cats, traits, jobs, rhythm, dialogue, items, stations, shrines, area layout, nap spots and day clock all live in the game's <code>data/</code> files. A sync script copies them from the exact branch the preview server runs.</li>
+    <li><b>Rules, copied by hand into JavaScript.</b> How cats wander, nap, notice you and build trust, plus gathering, stations and the shrine, are written in Godot code on the game's server. These are rewritten in the page. Save files, migrations and the saved-game library are left out, because the page has its own saves.</li>
+    <li><b>Drift check.</b> At each sync, the script lists which rule files changed on the game's side. If any did, the page shows a small "rules behind" tag until they're copied over.</li>
+    <li><b>No extras.</b> Anything not on the preview server (the hub demo's friendship simulator, 0.17 taming ideas) stays out until it gets there.</li>
+  </ul>
+  <p><b>Nightly.</b> The 9 PM handoff task already checks which version each play server runs. When the preview server's version changes, it runs the sync, commits the new data here and notes it in the handoff. Copying rule changes is a normal Claude session, started when one of you asks.</p>
+  <p class="note">The game itself is never changed by this work. The game repo is read, never written to.</p>
+</section>
+
+<section id="look">
+  <h2>The look</h2>
+  <p>The map is redrawn from the game's own picture of the world, so every path, tree and shrine sits exactly where it does in the game. The game's ground isn't one painting: it blends three ground textures (meadow, forest floor, packed dirt), then places trees, boundary art, shrines and stations from its data.</p>
+  <ol>
+    <li><b>Capture.</b> The sync renders the whole map once from the preview build itself, as one large picture. If that proves awkward, the page rebuilds the same blend from the same textures and placement data.</li>
+    <li><b>Sort each cell.</b> Each character cell is tagged by what's there: meadow, forest floor, dirt path, tree, rock, building, water. Its colour comes from the picture underneath.</li>
+    <li><b>Draw in the clip's style.</b> Meadow becomes dense green strokes that sway in the wind. Forest floor gets darker, sparser marks, and paths become fine dots. Trees and buildings use a brightness ladder, as in Glyph Tank. Water, wherever the map has any, reflects what stands beside it.</li>
+    <li><b>Cats.</b> Each cat is drawn from its own sprite, turned into glyphs, so coats and markings stay recognisable. Name tags float above them. Sleeping cats use the game's sleep poses.</li>
+    <li><b>Day and weather.</b> The game's day clock and weather cycle. Dawn, dusk and night tint the glyphs.</li>
+  </ol>
+  <p>The Glyph Tank camera rules carry over: the camera moves a whole character at a time, it only pans when you near the edge, and a character only changes when the picture under it clearly changes. That keeps the screen calm.</p>
+</section>
+
+<section id="controls">
+  <h2>Controls and saves</h2>
+  <p>The phone controls are the hub demo's, and the keyboard works the same on a computer.</p>
+  <div class="table"><table>
+    <thead><tr><th>Action</th><th>Phone</th><th>Keyboard</th></tr></thead>
+    <tbody>
+      <tr><td>Walk</td><td>Thumb stick: press anywhere in the lower left and drag</td><td>WASD or arrows</td></tr>
+      <tr><td>Jog</td><td>Jog button (toggle)</td><td>Shift</td></tr>
+      <tr><td>Pick up, look, use</td><td>E button</td><td>E</td></tr>
+      <tr><td>See what a cat is doing</td><td>Tap the cat for its card</td><td>Click the cat</td></tr>
+      <tr><td>Menu</td><td>Menu button (journal, bag, save)</td><td>Esc</td></tr>
+    </tbody>
+  </table></div>
+  <p>The page fills the screen on a phone in portrait or landscape, and you can add it to your home screen like an app.</p>
+  <h3>Saves</h3>
+  <ul>
+    <li>On opening, pick <b>Yasu</b> or <b>Crim</b>, as in the game. Each name keeps its own progress in that browser.</li>
+    <li>Progress saves on its own every few seconds, and when the page closes.</li>
+    <li><b>Save to file</b> downloads a <code>.json</code> of your progress. <b>Load from file</b> brings it back on any device. It's also how you move a game from phone to computer.</li>
+    <li>Each save records which preview version it came from. An older save still loads. Anything that no longer exists is dropped, and the page tells you what.</li>
+  </ul>
+</section>
+
+<section id="home">
+  <h2>Where it lives</h2>
+  <p>Everything is in Crim's GitHub repo, <a href="https://github.com/CrimisonDust/kirisato-ascii"><code>CrimisonDust/kirisato-ascii</code></a>, and GitHub Pages serves it at <a href="https://crimisondust.github.io/kirisato-ascii/">crimisondust.github.io/kirisato-ascii</a>. This plan is at <code>/plan</code>, and the game will be at the front page.</p>
+  <ul>
+    <li>The game repo is only read, from the local copy on Crim's computer. Nothing is pushed to it.</li>
+    <li>The game's <code>AGENTS.md</code> rules (phases, versions, save schema) don't apply to this toy. It keeps its own short changelog.</li>
+    <li>It's plain HTML and JavaScript with no build tools, like Glyph Tank, so the published page is the file itself.</li>
+  </ul>
+  <p class="note"><span class="done">✓ Agreed.</span> The page and repo are public, so anyone with the link can see the game's cats, map and art as glyphs. Yasu said that's OK (Crim, 6 December 2026).</p>
+</section>
+
+<section id="build">
+  <h2>First version and build order</h2>
+  <p>The first version is everything on the preview server today, 0.16.0 Shrine Stations, starting the way a New Game starts there. Each step ends with something playable.</p>
+  <ol class="steps">
+    <li><b>Shell.</b> Page, full-screen phone layout, thumb stick, E, Jog, menu, Yasu/Crim pick, autosave and save/load file. You walk on a blank grid.</li>
+    <li><b>Map.</b> Capture the preview map, sort it into glyph kinds and draw it in the clip's style with the calm camera. Walking uses the game's collision.</li>
+    <li><b>Day and weather.</b> The game's day clock, dawn and dusk tint, and weather.</li>
+    <li><b>Cats.</b> Cats drawn from their sprites with name tags. They wander, nap on their schedules at the nap spots, and notice you. Tap a cat for its card.</li>
+    <li><b>Gathering and the bag.</b> Pick-ups, items and the bag, with a New Game's starting stock.</li>
+    <li><b>Shrine, stations and Mugi.</b> Shrine progress, the shrine stations, the hearth, Mugi's tutorial, the Action Log and the journal.</li>
+    <li><b>Sync and nightly.</b> Sync script, "rules behind" tag and the nightly handoff hook.</li>
+  </ol>
+  <p>After that, each change to the preview server means a sync, plus a short rules session if the tag appears.</p>
+</section>
+
+<section id="questions">
+  <h2>Open questions</h2>
+  <ul>
+    <li>The preview server reports its version but not yet its exact branch or commit (that waits on the preview-deploy brief). Until then the sync uses <code>main</code> at 0.16.0. Is that the right source?</li>
+    <li>New Game start only, or also a copy of an existing world's progress?</li>
+    <li>Should the nightly task only flag "rules behind", or also try copying rule changes itself for a human to check?</li>
+  </ul>
+</section>
+
+</main>
+
+<footer>
+  <a href="../">← Kirisato ASCII</a> · Cats of Kirisato is made by Crim and Yasu.
+</footer>
+
+<script src="../assets/meadow.js"></script>
+</body>
+</html>
