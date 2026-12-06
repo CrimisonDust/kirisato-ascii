@@ -19,7 +19,7 @@
 <canvas id="view" aria-label="The world, drawn in characters"></canvas>
 
 <div id="status"><b id="who">…</b> · <span id="where">Shrine Hollow</span><span class="step"> · Kirisato ASCII</span></div>
-<div id="keys">WASD or arrows: walk · Shift: jog · Wheel: zoom · E: a station, a cat or a pick-up · I: bag<span id="keyBuild"> · B: build</span> · J: journal · L: log · `: console · Click a cat: its card · Esc: menu</div>
+<div id="keys">WASD or arrows: walk · Shift: jog · Wheel: zoom · E: a station, a cat or a pick-up · Wild cats: Q observe, F offer food, C crouch · I: bag<span id="keyBuild"> · B: build</span> · J: journal · L: log · `: console · Click a cat: its card · Esc: menu</div>
 <div id="hint" aria-live="polite" hidden></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
@@ -28,6 +28,8 @@
 <div id="joy" hidden><div id="knob"></div></div>
 <div id="joyhint" class="touchonly">Thumb stick: drag anywhere down here</div>
 <button id="btnJog" class="touchonly" aria-pressed="false">Jog</button>
+<button id="btnCrouch" class="touchonly" aria-pressed="false">Crouch</button>
+<div id="tameBtns" class="touchonly" hidden><button data-tame="observe">Observe</button><button id="btnOffer" data-tame="offer">Offer food</button></div>
 <button id="btnE" class="touchonly" aria-label="Use what's in reach: a station, a cat or a pick-up">E</button>
 <div id="hud">
   <button id="btnJournal" aria-label="Journal (J)" aria-expanded="false" aria-controls="journal">Journal</button>
@@ -190,7 +192,7 @@
     <label class="toggle" id="devBuildingRow" hidden><input type="checkbox" id="devBuilding"> Building in this world (the test server has none)</label>
     <label class="toggle"><input type="checkbox" id="devBuild"> Build and move things before the shrine and stations are repaired</label>
     <div class="row"><button id="devConsole">Open the console</button></div>
-    <p class="hint">Or press ` while you play. Type rations 20 or repair fireplace. It's from the game's new taming build, and not on :8444 yet.</p>
+    <p class="hint">Or press ` while you play. Type rations 20 or repair fireplace.</p>
     <div class="row"><button id="devFill">Add 10 of each</button></div>
     <div class="row"><button id="devRepair">Repair everything</button><button id="devBreak">Break everything</button></div>
     <p class="hint">Sets every station and Odori's shrine to level 1 (as far as the game goes now), or back to broken.</p>
@@ -198,7 +200,7 @@
   </div>
 
   <h3>About</h3>
-  <p>A one-player copy of the game on the :8444 test server, drawn in characters. Mugi waits wild at the shrine steps: cook rations at the repaired Fireplace, then Observe, Offer a ration and Approach when she's ready. Once Odori's shrine is raised, more wild cats turn up one at a time. Pet and feed tamed cats once a day for trust hearts; at two hearts they'll change jobs or follow you. Gather wood, stone and herbs (E by a pick-up) and repair the stations, where tamed cats work. In a test sanctuary, B lets you build in Shrine Hollow: beds and cushions cats nap on, toys, lanterns, fences and more, and move what's on the map (ASCII only, not in the game). J opens the journal, L the Action Log, I your bag, ` the console; click or tap a cat, or press E near one, for its card.</p>
+  <p>A one-player copy of the game's 0.17, drawn in characters. Mugi waits wild at the shrine steps. To tame a cat, Observe, Approach or Offer food: every cat dislikes one of the three and likes one twice as much, three points tame it, and each point shows one of its traits. After a try, give it an in-game hour. Out in the world, stand still and press Q to observe, F to offer food, and hold C to crouch so shy cats don't back away. Once Odori's shrine is raised, more wild cats turn up one at a time. Pet and feed tamed cats once a day for trust hearts; at two hearts they'll change jobs or follow you. Gather wood, stone and herbs (E by a pick-up) and repair the stations, where tamed cats work. In a test sanctuary, B lets you build in Shrine Hollow: beds and cushions cats nap on, toys, lanterns, fences and more, and move what's on the map (ASCII only, not in the game). J opens the journal, L the Action Log, I your bag, ` the console; click or tap a cat, or press E near one, for its card.</p>
   <p id="syncNote" class="sync"></p>
   <p>Copied from the game's <span id="mapVersion">loading…</span>. A nightly check compares it with the test server. The cast is rolled with Crim's Cat Maker mock.</p>
   <div class="row"><a href="plan/">Read the plan</a></div>
@@ -233,7 +235,7 @@
         <h2>New world</h2>
         <label class="field">World name<input type="text" id="wName" maxlength="28" autocomplete="off" value="Lantern Hollow"></label>
         <fieldset class="kinds"><legend>How it starts</legend>
-          <label><input type="radio" name="wKind" value="scratch" checked><span><b>From scratch, like :8444</b>No tamed cats, an empty bag and everything broken. The same cats as the test server, in the same order. No building.</span></label>
+          <label><input type="radio" name="wKind" value="scratch" checked><span><b>From scratch, like the test server</b>No tamed cats, an empty bag and everything broken. The same cats as the test server, in the same order. No building.</span></label>
           <label><input type="radio" name="wKind" value="test"><span><b>Test sanctuary</b>Cats rolled from a seed, some already tamed, with building on. For trying things out.</span></label>
         </fieldset>
         <div class="testonly" hidden>
@@ -281,6 +283,8 @@
 <script src="game/sha256.js"></script>
 <script src="game/world.js"></script>
 <script src="game/cast.js"></script>
+<script src="game/taming.js"></script>
+<script src="game/wild.js"></script>
 <script src="game/cats.js"></script>
 <script src="game/figure.js"></script>
 <script src="game/catart.js"></script>

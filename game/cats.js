@@ -15,8 +15,9 @@
 // Wild cats and bonding (step 7): Mugi waits wild at the shrine steps; once the
 // shrine reaches level 1, wild cats turn up one at a time at the game's
 // sighting spots (spawn_mugi, ensure_sighting). Each is logged when you come
-// near, and tamed in one meeting: Observe, Offer a ration, wait, Approach
-// (_tick_wild, _wild_action, cat_encounter_view.gd). Tamed cats bond: Pet and
+// near. Taming is 0.17's: Observe, Approach or Offer Food, 3 points to tame
+// (taming.js), from its card or out in the world (world_tame), and wild cats
+// wander by themselves (wild.js). Tamed cats bond: Pet and
 // Offer food, the first each day earning points toward trust hearts
 // (cat_bonding.gd); two hearts let a cat follow you or change job
 // (cat_orders.gd). Until it's tamed a cat is known only by its coat and where
@@ -26,18 +27,19 @@
 window.KA = window.KA || {};
 
 KA.cats = (() => {
-  const W = KA.world;
+  const W = KA.world, T = KA.taming, WILD = KA.wild;
   const D = {}; // the game's data: world, cats (config), rhythm, activities, social, traits, authored, nap_spots, jobs
   let ready = null;
 
   function load() {
     if (!ready) ready = (async () => {
-      const names = ['world', 'cats', 'rhythm', 'activities', 'social', 'traits', 'authored', 'nap_spots', 'jobs', 'dialogue', 'dialogue_rules'];
+      const names = ['world', 'cats', 'rhythm', 'activities', 'social', 'traits', 'authored', 'nap_spots', 'jobs', 'dialogue', 'dialogue_rules', 'taming', 'wild_behavior'];
       const rows = await Promise.all(names.map(n => fetch(`data/game/${n}.json`, { cache: 'no-cache' }).then(r => {
         if (!r.ok) throw new Error(`data/game/${n}.json ${r.status}`);
         return r.json();
       })));
       names.forEach((n, i) => { D[n] = rows[i]; });
+      T.use(D); WILD.use(D, pickSeed);
       return D;
     })();
     return ready;
@@ -254,10 +256,11 @@ KA.cats = (() => {
   // The live sanctuary. list keeps arrival order (the game's `order`).
   // wild: the wild cats (Mugi until she's tamed, and the current sighting);
   // trust: hearts per tamed cat (world_state.gd trust); recent: each cat's
-  // latest event line (record_event); events: what the page should announce.
+  // latest event line (record_event); events: what the page should announce;
+  // crouched: you're crouching; lastTaming: how the last try went.
   const S = {
     list: [], byId: {}, elapsed: 0, worldSeconds: 0, cursor: 0, workRetry: {}, routes: {}, attended: '', tasks: [],
-    wild: [], trust: {}, recent: {}, eventSeq: 0, gestureAt: -Infinity, clue: '', events: [], world: null,
+    wild: [], trust: {}, recent: {}, eventSeq: 0, gestureAt: -Infinity, clue: '', events: [], world: null, crouched: false, lastTaming: null, reach: 0,
     day() { return +D.world.first_day + Math.floor(this.worldSeconds / dayLength()); },
   };
   const LOG = (...a) => (KA.log ? KA.log.emit(...a) : false);
@@ -282,8 +285,8 @@ KA.cats = (() => {
       seen: rescued, first_seen_region: '', first_seen_day: 0, last_seen_day: 0, last_seen: [0, 0], descriptor_number: 0, spotted_by: '',
       bond_points: 0, last_bond_day: 0, last_bond_action: '', pets_total: 0, last_pet_day: 0, pets_on_last_pet_day: 0, favorite: false,
       follow: false, follow_distance: 0,
-      // A wild cat's meeting: its phase, and whether it's been observed and fed.
-      phase: 'WARY', phase_time: 0, observed: false, food_offered: false, met: false,
+      // Taming: points so far, the traits shown, and the game minute it's ready again.
+      phase: rescued ? 'RESCUED' : 'WARY', taming_points: rescued ? T.toTame() : 0, taming_revealed: rescued ? T.config.reveal_order.slice() : [], taming_cooldown_until: 0, met: false,
     };
     if (!rescued) cat.job = '';
     cat.nap.awake = hours(+D.rhythm.initial_awake_hours) * (pickSeed(cat, 'initial-awake', 0) % 10001) / 10000;
@@ -324,7 +327,7 @@ KA.cats = (() => {
       return {
         id: a ? 'mugi' : 'c' + n, category: a ? 'first' : 'generated', name: n > names.length ? `${first} ${1 + Math.floor((n - 1) / names.length)}` : first,
         pronoun: a ? 'she' : 'they', breed, coat: { pattern, colors }, eyes, painted: true, coatId: a ? a.coat : coats[n % coats.length],
-        traits: { work: t[0], sociability: t[1], bravery: t[2] }, job: a ? a.aptitude : jobs[n % jobs.length],
+        traits: { work: t[0], sociability: t[1], bravery: t[2] }, job: a ? a.aptitude : T.collisionFreeJob(t, jobs[n % jobs.length]),
         slot: n + 1, regionLabel: 'Shrine Hollow', level: a ? 0 : 1,
       };
     });
@@ -362,7 +365,7 @@ KA.cats = (() => {
       if (S.list.some(c => c.number === i)) continue;
       const wild = S.wild.find(w => w.number === i);
       const cat = makeCat(cast[i], i);
-      if (wild) { cat.x = wild.x; cat.y = wild.y; cat.px = cat.x; cat.py = cat.y; S.wild = S.wild.filter(w => w !== wild); }
+      if (wild) { cat.x = wild.x; cat.y = wild.y; cat.px = cat.x; cat.py = cat.y; S.wild = S.wild.filter(w => w !== wild); WILD.forget(wild.id); delete S.routes[wild.id]; }
       S.list.push(cat); S.byId[cat.id] = cat;
       S.trust[cat.id] = Math.max(S.trust[cat.id] || 0, +D.cats.trust.initial);
       ensureKnown(cat);
@@ -373,7 +376,8 @@ KA.cats = (() => {
 
   function start(world) {
     S.list = []; S.byId = {}; S.elapsed = 0; S.worldSeconds = 0; S.cursor = 0; S.workRetry = {}; S.routes = {}; S.attended = ''; S.tasks = [];
-    S.wild = []; S.trust = {}; S.recent = {}; S.eventSeq = 0; S.gestureAt = -Infinity; S.clue = ''; S.events = []; S.world = world;
+    S.wild = []; S.trust = {}; S.recent = {}; S.eventSeq = 0; S.gestureAt = -Infinity; S.clue = ''; S.events = []; S.world = world; S.crouched = false; S.lastTaming = null;
+    WILD.reset();
     spots.claims = {}; spots.slots = {}; social.cells.clear(); social.next = 0;
     setTamed(world, world.tamed || 0);
   }
@@ -384,9 +388,9 @@ KA.cats = (() => {
     const dayBefore = S.day();
     S.worldSeconds += delta;
     if (S.day() !== dayBefore) LOG('world_day', { day: S.day() });
-    tickWild(delta, player);
-    if (!S.list.length) return;
     S.elapsed += Math.max(0, delta);
+    tickWild(player);
+    if (!S.list.length) return;
     const att = S.attended && S.byId[S.attended];
     if (att && !['sleep', 'waking'].includes(att.nap.state)) att.last_update = S.elapsed;
     refreshSocial();
@@ -820,73 +824,95 @@ KA.cats = (() => {
     cat.last_seen_day = S.day();
     cat.last_seen = [cat.x, cat.y];
   }
-  const nearCat = (cat, player) => !!player && Math.hypot(player[0] - cat.x, player[1] - cat.y) <= +D.cats.interaction_keep_range;
-  function tickWild(delta, player) {
+  const nearCat = (cat, player) => !!player && Math.hypot(player[0] - cat.x, player[1] - cat.y) <= (S.reach || +D.cats.interaction_keep_range);
+  function tickWild(player) {
     syncWild();
-    const E = D.cats.encounter.seconds, sight = +D.cats.sight_radius;
-    for (const cat of S.wild.slice()) {
-      if (player && Math.hypot(player[0] - cat.x, player[1] - cat.y) <= sight) recordSighting(cat);
+    const sight = +D.cats.sight_radius, C = D.cats.scheduler;
+    for (const cat of S.wild) {
+      const far = player ? Math.hypot(player[0] - cat.x, player[1] - cat.y) : Infinity;
+      if (far <= sight) recordSighting(cat);
+      if (S.elapsed < cat.next_update) continue;
       if (cat.met && !nearCat(cat, player)) cat.met = false;
-      cat.phase_time += Math.max(0, delta);
-      let next = '';
-      if (cat.phase === 'RETREAT' && cat.phase_time >= +E.RETREAT) next = cat.food_offered ? 'SNIFF' : 'WARY';
-      else if (cat.phase === 'SNIFF' && cat.phase_time >= +E.SNIFF) next = 'EATING';
-      else if (cat.phase === 'EATING' && cat.phase_time >= +E.EATING) next = 'READY';
-      else if (cat.phase === 'ACCEPTING' && cat.phase_time >= +E.ACCEPTING) { rescue(cat); continue; }
-      if (next) { cat.phase = next; cat.phase_time = 0; }
-      cat.activity = cat.met ? 'ENCOUNTER' : 'WILD_WARY';
+      const step = Math.min(+C.max_step, Math.max(0, S.elapsed - cat.last_update));
+      cat.last_update = S.elapsed;
+      cat.next_update = S.elapsed + (far < +C.near_radius ? +C.near_interval : +C.far_interval);
+      cat.px = cat.x; cat.py = cat.y; cat.moveStart = S.elapsed; cat.moveTime = Math.max(0.001, cat.next_update - S.elapsed);
+      if (WILD.step(cat, S.elapsed, player, all(), cat.met || S.attended === cat.id, S.crouched)) moveCat(cat, cat.target, step, +D.cats.routine.speeds.idle);
     }
+  }
+
+  // ---------- taming (cat_sanctuary.gd tame, _tame, world_tame, world_actions) ----------
+  const gameMinute = () => T.minuteAt(S.worldSeconds);
+  function tame(cat, option, player, bag) {
+    const o = S.lastTaming = { ...T.attempt(cat, option, gameMinute(), nearCat(cat, player), bag), id: cat.id, option };
+    if (!o.ok) {
+      if (o.reason === 'cooldown') LOG('taming_cooldown_refused', { option, minutes: o.minutes }, [cat.id], 'cooldown', 1);
+      return o;
+    }
+    recordSighting(cat);
+    LOG('taming_attempt', { option, result: o.result, points: o.points, total: cat.taming_points }, [cat.id], '', 1);
+    if (o.revealed.length) LOG('taming_revealed', { count: o.revealed.length, total: cat.taming_revealed.length }, [cat.id], '', 1);
+    if (o.tamed) rescue(cat);
+    // A try it didn't like: the cat ends the meeting and walks off.
+    else if (o.result === 'fail') { cat.met = false; if (S.attended === cat.id) S.attended = ''; WILD.walkAway(cat, player, S.elapsed); }
+    cat.last_update = S.elapsed; cat.next_update = S.elapsed;
+    return o;
+  }
+  function wildAction(cat, action, player, bag) {
+    const option = T.optionFor(action);
+    if (!option) return cat.met ? 'That wild-cat action is unavailable.' : 'Meet the wild cat before choosing an action.';
+    const o = tame(cat, option, player, bag);
+    return o.ok ? '' : T.reasonText(o.reason, o.minutes);
   }
   // world_state.gd register_rescue: tamed, with the first trust heart, at work
   // in its talent job; its name is revealed.
   function rescue(cat) {
     S.wild = S.wild.filter(w => w !== cat);
-    Object.assign(cat, { rescued: true, seen: true, activity: 'ROAM', job: cat.aptitude, task_progress: 0, met: false, phase: 'RESCUED', phase_time: 0 });
+    Object.assign(cat, { rescued: true, seen: true, activity: 'ROAM', job: cat.aptitude, task_progress: 0, met: false, phase: 'RESCUED', taming_revealed: T.config.reveal_order.slice() });
     cat.mood = D.cats.moods.rescued;
     Object.assign(cat.nap, { pending_job: '', pending_focus: '', has_pending_job: false });
-    cat.last_update = S.elapsed; cat.next_update = S.elapsed; cat.target = [cat.x, cat.y];
+    cat.target = [cat.x, cat.y];
+    WILD.forget(cat.id); delete S.routes[cat.id];
     S.list.push(cat); S.byId[cat.id] = cat;
     S.trust[cat.id] = Math.max(S.trust[cat.id] || 0, +D.cats.trust.initial);
     ensureKnown(cat);
     if (S.world) S.world.tamed = S.list.length;
-    LOG('wild_tamed', {}, [cat.id]);
-    LOG('cat_job_changed', { from: '', to: cat.job, focus: cat.focus, queued: false, by: 'tamed' }, [cat.id]);
     recordEvent(cat.id, 'named', { name: cat.name });
+    LOG('cat_tamed', { job: cat.job }, [cat.id], '', 1);
     S.events.push({ type: 'rescue', id: cat.id });
     syncWild();
   }
-  // cat_encounter_view.gd: which of Observe, Offer and Approach you can choose, and why not.
-  function encounterView(cat, bag) {
-    const M = D.cats.overlay_messages, food = D.cats.bond_food;
-    const why = { observe: '', offer: '', approach: '' };
-    if (!cat.met || cat.rescued) for (const k in why) why[k] = M.meet_first;
-    else {
-      if (cat.observed) why.observe = M.observed;
-      if (!cat.observed) why.offer = M.observe_first;
-      else if (cat.food_offered) why.offer = M.offered;
-      else if ((bag[food.item] || 0) < +food.amount) why.offer = M.no_food;
-      if (cat.phase !== 'READY') why.approach = M.approach_wait;
-    }
-    const current = !cat.observed ? 0 : !cat.food_offered ? 1 : 2;
-    return {
-      why, help: Object.fromEntries(Object.keys(why).map(k => [k, why[k] || M.wild_help[k]])),
-      steps: M.wild_steps.map((label, i) => ({ label, state: i < current ? 'done' : i === current ? 'current' : 'pending' })),
-    };
+  const tamingView = (cat, bag, player) => T.view(cat, bag, gameMinute(), nearCat(cat, player));
+  // Observe and Offer Food out in the world: the nearest wild cat in reach.
+  function worldTarget(player) {
+    let best = null, d = Infinity;
+    for (const cat of S.wild) { const k = Math.hypot(player[0] - cat.x, player[1] - cat.y); if (k <= +T.config.in_world.radius && k < d) { best = cat; d = k; } }
+    return best;
   }
-  function wildAction(cat, action, bag) {
-    if (!cat.met) return 'Meet the wild cat before choosing an action.';
-    if (action === 'observe') { cat.observed = true; cat.mood = D.cats.moods.observed; }
-    else if (action === 'offer') {
-      const food = D.cats.bond_food;
-      if (!cat.observed || cat.food_offered || (bag[food.item] || 0) < +food.amount) return encounterView(cat, bag).why.offer;
-      bag[food.item] -= +food.amount;
-      cat.food_offered = true; cat.phase = 'SNIFF'; cat.phase_time = 0;
-    } else if (action === 'approach') {
-      if (['RETREAT', 'ACCEPTING'].includes(cat.phase)) return 'Wait quietly while the cat settles.';
-      cat.phase = cat.phase === 'READY' ? 'ACCEPTING' : 'RETREAT';
-      cat.phase_time = 0;
-    } else return 'That wild-cat action is unavailable.';
-    return '';
+  function worldTame(action, player, bag, still) {
+    const I = T.config.in_world, option = T.optionFor(action), cat = I.options.includes(option) ? worldTarget(player) : null;
+    const reason = !I.options.includes(option) ? 'unknown_option' : !cat ? 'no_cat_in_reach' : option === 'observe' && still < +I.observe_still_seconds ? 'stand_still' : '';
+    S.lastTaming = null;
+    if (reason) {
+      const message = T.reasonText(reason);
+      LOG('player_command_refused', { command: action, explanation: message }, cat ? [cat.id] : [], message, 1);
+      return { ok: false, cat, message };
+    }
+    S.reach = +I.radius;
+    const message = command(cat.id, action, '', player, bag);
+    S.reach = 0;
+    return { ok: !message, cat, message: message || T.resultLine(S.lastTaming) };
+  }
+  // What Q and F would do now, for the hint line and the phone buttons.
+  function worldActions(player, bag, still) {
+    const I = T.config.in_world, cat = worldTarget(player), v = cat && T.view(cat, bag, gameMinute(), true), out = { cat };
+    for (const option of I.options) {
+      const action = T.commandFor(option);
+      let reason = !cat ? 'no_cat_in_reach' : v.acts[action].reason;
+      if (!reason && option === 'observe' && still < +I.observe_still_seconds) reason = 'stand_still';
+      out[action] = { ok: !reason, reason, label: reason === 'stand_still' ? I.prompts.observe_wait : I.prompts[option].replace('{food}', T.foodLabel(bag)) };
+    }
+    return out;
   }
 
   // ---------- bonding (cat_bonding.gd) ----------
@@ -1070,9 +1096,9 @@ KA.cats = (() => {
     const ids = [cat.id];
     if (!cat.rescued) return;
     if (before.mood !== cat.mood) LOG('cat_mood', { from: before.mood, to: cat.mood, cause: cat.activity }, ids);
-    if (before.rescued && (before.job !== cat.job || before.focus !== cat.focus || before.pending !== cat.nap.pending_job || before.hasPending !== cat.nap.has_pending_job)) {
+    if ((before.job !== cat.job || before.focus !== cat.focus || before.pending !== cat.nap.pending_job || before.hasPending !== cat.nap.has_pending_job)) {
       const q = cat.nap.has_pending_job;
-      LOG('cat_job_changed', { from: before.job, to: q ? cat.nap.pending_job : cat.job, focus: q ? cat.nap.pending_focus : cat.focus, queued: q, by: '' }, ids, '', byPlayer ? 1 : null);
+      LOG('cat_job_changed', { from: before.job, to: q ? cat.nap.pending_job : cat.job, focus: q ? cat.nap.pending_focus : cat.focus, queued: q, by: before.rescued ? '' : 'tamed' }, ids, '', byPlayer ? 1 : null);
     }
     if (before.follow !== cat.follow) LOG('cat_follow', { started: cat.follow }, ids, '', 1);
     if (!before.nap && cat.nap.state) LOG('cat_rest_start', { energy: cat.energy, spot: cat.nap.spot, comfort: +((getSpot(cat.nap.spot) || {}).comfort || 0) }, ids);
@@ -1087,8 +1113,8 @@ KA.cats = (() => {
   function command(id, action, option, player, bag) {
     const cat = get(id);
     const before = cat ? snapshot(cat) : null, bagBefore = { ...bag };
-    const stepWhy = cat && !cat.rescued && action === 'approach' && cat.phase !== 'READY' ? D.cats.overlay_messages.approach_wait : '';
     let bond = null;
+    S.lastTaming = null;
     const result = (() => {
       if (!cat) return 'That cat is unavailable.';
       if (action === 'favorite') {
@@ -1130,7 +1156,7 @@ KA.cats = (() => {
       if (action === 'release') { cat.follow = false; cat.activity = 'ROAM'; return ''; }
       if (!nearCat(cat, player)) return 'Find this cat in person and walk closer.';
       if (action === 'begin') { if (!cat.rescued) { recordSighting(cat); cat.met = true; cat.next_update = S.elapsed; } return ''; }
-      if (!cat.rescued) return wildAction(cat, action, bag);
+      if (!cat.rescued) return wildAction(cat, action, player, bag);
       if (action === 'follow') {
         const why = orderReason(cat, action, option);
         if (why) return why;
@@ -1152,9 +1178,12 @@ KA.cats = (() => {
     if (['pet', 'feed'].includes(action) && cat && cat.rescued) {
       const points = bond && bond.ok ? bond.points : 0;
       LOG('bond_action', { action, points, explanation: result }, known, result ? (bond && !bond.ok ? bond.reason : result) : points === 0 ? 'bonded_today' : '', 1);
-    } else if (result) LOG('player_command_refused', { command: action, explanation: result }, known, result, 1);
-    else if (cat && !cat.rescued) LOG('wild_step', { step: action, explanation: stepWhy }, known, stepWhy, 1);
-    else if (!['begin', 'leave'].includes(action)) LOG('world_command', { command: action }, known, '', 1);
+    } else if (result && S.lastTaming && S.lastTaming.reason === 'cooldown') { /* logged as taming_cooldown_refused */ }
+    else if (result) LOG('player_command_refused', { command: action, explanation: result }, known, result, 1);
+    else if (cat && !cat.rescued && !T.optionFor(action)) LOG('wild_step', { step: action, explanation: '' }, known, '', 1);
+    // (The game also logs world_command for a taming try. For a wild cat that comes out as
+    // an empty "World action: .", so it's left out here: taming_attempt says it already.)
+    else if (!['begin', 'leave'].includes(action) && !S.lastTaming) LOG('world_command', { command: action }, known, '', 1);
     if (cat) logChanges(cat, before, true);
     for (const k of Object.keys(bagBefore)) {
       if (bag[k] < bagBefore[k]) LOG('stock_spent', { items: { [k]: bagBefore[k] - bag[k] }, source: action }, known, '', 1);
@@ -1169,10 +1198,10 @@ KA.cats = (() => {
 
   // ---------- saves ----------
   const KEEP = ['id', 'number', 'slot', 'name', 'pronoun', 'breed', 'coat', 'coatId', 'eyes', 'category', 'painted', 'traits', 'aptitude', 'job', 'x', 'y', 'home', 'target', 'energy', 'mood', 'activity', 'rest_requested', 'brain', 'nap', 'last_update', 'next_update', 'facing', 'xp', 'task_count', 'task_progress', 'focus',
-    // step 7: what's known, the bond, following, and (wild) the meeting so far
+    // step 7: what's known, the bond, following, and how far its taming has got
     'rescued', 'seen', 'first_seen_region', 'first_seen_day', 'last_seen_day', 'last_seen', 'descriptor_number', 'spotted_by',
     'bond_points', 'last_bond_day', 'last_bond_action', 'pets_total', 'last_pet_day', 'pets_on_last_pet_day', 'favorite', 'follow', 'follow_distance',
-    'phase', 'phase_time', 'observed', 'food_offered'];
+    'phase', 'taming_points', 'taming_revealed', 'taming_cooldown_until'];
   const pack = c => Object.fromEntries(KEEP.map(k => [k, c[k]]));
   function save() {
     return {
@@ -1184,6 +1213,15 @@ KA.cats = (() => {
   // A cat that fails its check is dropped and re-rolled from the cast instead,
   // so a broken save never brings in odd numbers.
   const int0 = v => Number.isInteger(v) && v >= 0;
+  // cat_record.gd validate_current_row: a tamed cat has all its points and traits
+  // shown; a wild one has shown as many traits as it has points.
+  function validTaming(c) {
+    const order = T.config.reveal_order, shown = c.taming_revealed, points = c.taming_points;
+    if (!int0(points) || !int0(c.taming_cooldown_until) || !Array.isArray(shown)) return false;
+    const want = c.rescued ? order : order.slice(0, points);
+    if (shown.length !== want.length || shown.some((k, i) => k !== want[i])) return false;
+    return c.rescued ? points === T.toTame() : points < T.toTame() && c.phase === 'WARY' && T.validPair(c.traits, c.aptitude);
+  }
   function validCat(c) {
     return c && typeof c.id === 'string' && Number.isFinite(c.x) && Number.isFinite(c.y) && Number.isFinite(c.energy) &&
       Array.isArray(c.traits) && c.traits.length === 3 && c.nap && c.brain && Array.isArray(c.home) && Array.isArray(c.target) &&
@@ -1191,8 +1229,7 @@ KA.cats = (() => {
       int0(c.number) && typeof c.rescued === 'boolean' && typeof c.seen === 'boolean' && typeof c.first_seen_region === 'string' &&
       Array.isArray(c.last_seen) && c.last_seen.length === 2 && int0(c.descriptor_number) && Number.isFinite(c.bond_points) && c.bond_points >= 0 &&
       int0(c.last_bond_day) && int0(c.pets_total) && int0(c.last_pet_day) && int0(c.pets_on_last_pet_day) && typeof c.favorite === 'boolean' &&
-      typeof c.follow === 'boolean' && D.cats.encounter.phases.includes(c.phase) && typeof c.observed === 'boolean' && typeof c.food_offered === 'boolean' &&
-      (c.rescued ? !!D.jobs.jobs[c.job] : c.job === '');
+      typeof c.follow === 'boolean' && validTaming(c) && (c.rescued ? !!D.jobs.jobs[c.job] : c.job === '');
   }
   // A world's saved cats. A cat that fails its check is rolled again from the
   // cast in its place, so a broken save never brings in odd numbers.
@@ -1205,7 +1242,7 @@ KA.cats = (() => {
     const bring = (c, i, rescued) => {
       const number = c && int0(c.number) && c.number < cast.length ? c.number : i;
       const cat = validCat(c) && c.rescued === rescued ? { ...c, nap: { ...napState(), ...c.nap }, brain: { ...brainState(), ...c.brain } } : (rescued ? makeCat(cast[number], number) : makeWild(cast[number], number));
-      if (rescued && !W.canStand(cat.x, cat.y)) { const p = W.nearestOpen(cat.x, cat.y); if (p) { cat.x = p[0]; cat.y = p[1]; } }
+      if (!W.canStand(cat.x, cat.y)) { const p = W.nearestOpen(cat.x, cat.y); if (p) { cat.x = p[0]; cat.y = p[1]; } }
       cat.px = cat.x; cat.py = cat.y; cat.met = false;
       return cat;
     };
@@ -1224,7 +1261,7 @@ KA.cats = (() => {
     load, start, restore, save, advance, setTamed, rollCast, attend, nearest, napNow, wakeAll, asleepAt, leaveSpot,
     labelOf, markOf, energyLabel, hours, tiredLine, workReady, jobLevel, validCat,
     // step 7
-    all, get, knowledge, displayLabel, shortLabel, coatWords, command, encounterView, bondView, bondProgress, trustOf, orders,
+    all, get, knowledge, displayLabel, shortLabel, coatWords, command, tamingView, worldTame, worldActions, wildMark: cat => WILD.mark(cat), bondView, bondProgress, trustOf, orders,
     signatureState, signatureText, lineOf, syncWild, regionLabel,
     reasonText: code => (KA.log && KA.log.data.catalog && KA.log.data.catalog.reasons[code] && !KA.log.data.catalog.reasons[code].includes('{') ? KA.log.data.catalog.reasons[code] : code),
     get list() { return S.list; }, get wild() { return S.wild; }, get state() { return S; }, get data() { return D; },

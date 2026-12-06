@@ -27,7 +27,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) =>
   return acc;
 }, []));
 const repo = path.resolve(ROOT, args.repo || '../catsofkirisato');
-const commit = args.commit || 'origin/codex/map-ea-wip';
+const commit = args.commit || 'origin/feature-taming-map-ea';
 
 const show = p => execFileSync('git', ['-C', repo, 'show', `${commit}:${p.replace(/^res:\/\//, '')}`], { maxBuffer: 1 << 30 });
 const text = p => show(p).toString('utf8').replace(/^﻿/, '');
@@ -49,10 +49,12 @@ const RULE_FILES = ['scripts/world/clearing.gd', 'scripts/world/projection.gd', 
   'scripts/server/hearth_activity.gd', 'scripts/world/station_visual.gd', 'scripts/world/cat_station.gd', 'web/station.js',
   // Step 7: wild cats, taming, bonding, orders, the journal and the Action Log, ported by hand
   // to game/cats.js, game/journal.js and game/log.js.
-  'scripts/server/cats/cat_bonding.gd', 'scripts/server/cats/cat_orders.gd', 'scripts/server/cats/cat_encounter_view.gd',
+  'scripts/server/cats/cat_bonding.gd', 'scripts/server/cats/cat_orders.gd',
   'scripts/server/cats/cat_knowledge.gd', 'scripts/server/cats/cat_dialogue.gd', 'scripts/server/world_state.gd',
   'scripts/server/exploration.gd', 'scripts/world/journal_map.gd', 'scripts/server/roster_query.gd', 'scripts/server/action_log.gd',
-  'web/journal.js', 'web/overlay.js', 'web/action_log.js'];
+  'web/journal.js', 'web/overlay.js', 'web/action_log.js',
+  // The 0.17 taming, wild cats' own ways and the ~ console, ported by hand to game/taming.js, game/wild.js and game/console.js.
+  'scripts/server/cats/cat_taming.gd', 'scripts/server/cats/cat_wild.gd', 'scripts/server/dev_console.gd', 'web/console.js'];
 // Step 4: the game's own data for the cats, copied as it is into data/game/.
 const DATA_FILES = ['data/world.json', 'data/cats/cats.json', 'data/cats/rhythm.json', 'data/cats/activities.json', 'data/cats/social.json',
   'data/cats/traits.json', 'data/cats/authored.json', 'data/regions/nap_spots.json',
@@ -62,7 +64,9 @@ const DATA_FILES = ['data/world.json', 'data/cats/cats.json', 'data/cats/rhythm.
   'data/stations.json', 'data/shrines/odori.json', 'data/cats/jobs.json',
   // Step 7: the cats' lines, the journal's map page and landmarks, and the Action Log's events.
   'data/cats/dialogue.json', 'data/cats/dialogue_rules.json', 'data/journal-map.json', 'data/exploration.json',
-  'data/log_events.json', 'data/debug.json'];
+  'data/log_events.json', 'data/debug.json',
+  // The 0.17 taming, and what wild cats do.
+  'data/cats/taming.json', 'data/cats/wild_behavior.json'];
 const ruleHashes = Object.fromEntries(RULE_FILES.map(f => [f, execFileSync('git', ['-C', repo, 'rev-parse', `${commit}:${f}`]).toString().trim()]));
 
 // One character cell, in game screen pixels. A monospace cell is about twice as tall as wide.

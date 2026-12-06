@@ -1,36 +1,14 @@
 // The ~ console, ported by hand from the game's 0.17 taming build
 // (feature-taming-map-ea: scripts/server/dev_console.gd, session.gd _console and
-// _console_repair, web/console.js). The :8444 test server doesn't have it yet, so
-// its settings, words and log lines are here and not in data/game/. Once :8444
-// runs that build, the sync brings them and these copies can go.
+// _console_repair, web/console.js), with its settings and words from
+// data/debug.json console, copied as they are into data/game/.
 //   - ` (or ~) opens and closes it; Enter sends a line, Escape closes it.
 //   - "rations 20" puts rations in your bag. "repair fireplace" fixes a broken
 //     station for free. One leading "/" is ignored.
 window.KA = window.KA || {};
 
 KA.console = (() => {
-  // data/debug.json console
-  const CONFIG = {
-    toggle_code: 'Backquote', max_length: 64,
-    commands: {
-      rations: { item: 'rations', default: 20, minimum: 1, maximum: 999, hint: 'adds rations to your bag' },
-      repair: { action: 'repair', hint: 'fixes it for free' },
-    },
-    lines: {
-      title: 'Console', placeholder: 'rations 20', options: 'Options',
-      help: 'rations 20 adds rations to your bag (1 to 999). repair fireplace fixes a broken station.',
-      granted: 'Added {amount} {item} to your bag.',
-      unknown: 'Unknown command. Try: rations 20 or repair fireplace',
-      station_title: 'Dev controls', station_repair: 'Repair this station',
-      repaired: '{station} repaired.', repair_choose: 'Choose a station to repair: {stations}.', repair_working: '{station} is already repaired.',
-      amount: 'Choose an amount from {minimum} to {maximum}.', bag_full: "Your bag can't hold that many.",
-    },
-  };
-  // data/log_events.json
-  const LOG_TYPES = {
-    console_grant: { category: 'inventory', level: 'normal', fields: ['command', 'item', 'amount'], text: 'Player {player} used the console: added {amount} {item} to their bag.', wild_fields: [] },
-    console_repair: { category: 'world', level: 'normal', fields: ['station'], text: 'Player {player} used the console: repaired {station}.', wild_fields: [] },
-  };
+  let CONFIG = null; // log.js hands it over once the data has loaded
   const G = () => KA.gather, ST = () => KA.stations, L = () => KA.log;
   const line = (key, values = {}) => CONFIG.lines[key].replace(/\{(\w+)\}/g, (all, k) => (k in values ? values[k] : all));
 
@@ -126,12 +104,14 @@ KA.console = (() => {
     note(res.message);
     if (res.ok) host.changed();
   }
-  function init(h) {
-    host = h;
+  function words() {
     $('#conTitle').textContent = line('title');
     $('#conInput').placeholder = line('placeholder');
     $('#conInput').maxLength = CONFIG.max_length;
     $('#conMore').textContent = line('options') + ' ▾';
+  }
+  function init(h) {
+    host = h;
     $('#conMore').addEventListener('click', () => list($('#conOptions').hidden));
     $('#conClose').addEventListener('click', () => toggle(false));
     $('#conForm').addEventListener('submit', e => { e.preventDefault(); send(); });
@@ -150,5 +130,5 @@ KA.console = (() => {
     }, true);
   }
 
-  return { init, toggle, clear, run, parse, isOpen, stationView, LOG_TYPES };
+  return { init, toggle, clear, run, parse, isOpen, stationView, use: config => { CONFIG = config; words(); } };
 })();

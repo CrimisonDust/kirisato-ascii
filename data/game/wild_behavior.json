@@ -1,0 +1,54 @@
+{
+  "note": "Wild idle behavior (0.17 task 4). Host-run and seeded; separate from the tamed brain. Minutes are in-game minutes. Movement uses the existing idle speed in cats.json routine.speeds.idle.",
+  "idle_minutes": [6, 14],
+  "watch_minutes": [14, 30],
+  "roam_distance": [60, 180],
+  "near_cats_radius": 420,
+  "near_cats_offset": 46,
+  "player_notice_radius": 300,
+  "cautious": {
+    "keep_distance_radius": 220,
+    "shy_step": [90, 150],
+    "shy_rest_minutes": 12
+  },
+  "brave_sociable": {
+    "approach_chance_per_hour": 0.5,
+    "check_minutes": 10,
+    "sit_distance": 80,
+    "sit_minutes": 10
+  },
+  "jobs": {
+    "hearthkeeper": "sniff",
+    "forager": "sniff",
+    "miner": "watch",
+    "pathfinder": "watch",
+    "courier": "trot"
+  },
+  "sniff_item": "herbs",
+  "trot_distance": [80, 140],
+  "trot_legs": 4,
+  "activities": {
+    "idle": "WILD_WARY",
+    "watch": "WILD_WATCH",
+    "sniff": "WILD_SNIFF",
+    "trot": "WILD_TROT",
+    "wander": "WILD_WANDER",
+    "near_cats": "WILD_NEAR_CATS",
+    "shy": "WILD_SHY",
+    "visit": "WILD_VISIT",
+    "sit": "WILD_SIT",
+    "leaving": "WILD_LEAVING",
+    "attended": "ENCOUNTER"
+  },
+  "marks": {
+    "WILD_WATCH": "…",
+    "WILD_SHY": "…",
+    "WILD_SNIFF": "· ·",
+    "WILD_TROT": "♪",
+    "WILD_VISIT": "♪",
+    "WILD_SIT": "♪",
+    "WILD_NEAR_CATS": "♡",
+    "WILD_LEAVING": "!"
+  },
+  "restless_mark": "♪"
+}

@@ -42,7 +42,7 @@
     {"id": "birch-a", "kind": "birch", "sprite": "tree_maple_red", "point": [1300, 760], "collision": {"radius": 18}, "draw_scale": 1.0, "painted": false, "map_id": "shrine_hollow"},
     {"id": "rock-a", "kind": "rock", "sprite": "", "point": [470, 620], "collision": {"radius": 31}, "draw_scale": 1.0, "painted": true, "map_id": "shrine_hollow"},
     {"id": "rock-b", "kind": "rock", "sprite": "", "point": [1480, 540], "collision": {"radius": 35}, "draw_scale": 1.0, "painted": true, "map_id": "shrine_hollow"},
-    {"id": "lantern-a", "kind": "lantern", "sprite": "stone_lantern", "point": [700, 350], "collision": {"radius": 14}, "draw_scale": 1.0, "painted": false, "map_id": "shrine_hollow"},
+    {"id": "lantern-a", "kind": "lantern", "sprite": "stone_lantern", "point": [758, 450], "collision": {"radius": 14}, "draw_scale": 0.35, "painted": false, "map_id": "shrine_hollow"},
     {"id": "chopping-stump", "kind": "stump", "sprite": "", "point": [600, 555], "collision": {"radius": 20}, "draw_scale": 1.0, "painted": true, "map_id": "shrine_hollow"}
   ],
   "spawns": {

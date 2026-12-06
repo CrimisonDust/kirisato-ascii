@@ -3,9 +3,10 @@
 window.KA = window.KA || {};
 
 KA.rules = {
-  // The build these rules were copied from: what the :8444 test server runs,
-  // 0.17.0 MapEA (branch codex/map-ea-wip). The maps come from the same commit.
-  source: { version: '0.17.0', protocol: 17, commit: 'ca96d97' },
+  // The build these rules were copied from: 0.17's taming and maps together
+  // (branch feature-taming-map-ea), ahead of the :8444 test server. The maps come
+  // from the same commit.
+  source: { version: '0.17.0', protocol: 18, commit: '9fe8b8a' },
 
   walkSpeed: 130,   // scripts/network/session.gd  WALK_SPEED
   jogSpeed: 190,    // scripts/network/session.gd  JOG_SPEED

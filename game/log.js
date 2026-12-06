@@ -22,9 +22,9 @@ KA.log = (() => {
         if (!r.ok) throw new Error(`data/game/${n}.json ${r.status}`);
         return r.json();
       })));
-      // The console's events come from a newer build than the copied list.
-      D.catalog = { ...rows[0], types: { ...KA.console.LOG_TYPES, ...rows[0].types } };
+      D.catalog = rows[0];
       D.config = rows[1].action_log;
+      KA.console.use(rows[1].console);
       return D;
     })();
     return ready;

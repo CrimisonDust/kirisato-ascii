@@ -15,5 +15,41 @@
     "max_depth": 3,
     "subscribe_interval_ms": 250,
     "update_seconds": 0.2
+  },
+  "console": {
+    "_note": "D-102 #20 (IDEA-011): opened with the ~ key (Backquote) and shipped in every build. The host parses and checks each typed line, makes the grant and logs it in the Action Log; the browser only sends the text and shows the reply.",
+    "enabled": true,
+    "toggle_code": "Backquote",
+    "max_length": 64,
+    "commands": {
+      "rations": {
+        "item": "rations",
+        "default": 20,
+        "minimum": 1,
+        "maximum": 999,
+        "hint": "adds rations to your bag"
+      },
+      "repair": {
+        "action": "repair",
+        "hint": "fixes it for free"
+      }
+    },
+    "lines": {
+      "title": "Console",
+      "placeholder": "rations 20",
+      "options": "Options",
+      "help": "rations 20 adds rations to your bag (1 to 999). repair fireplace fixes a broken station.",
+      "granted": "Added {amount} {item} to your bag.",
+      "unknown": "Unknown command. Try: rations 20 or repair fireplace",
+      "station_title": "Dev controls",
+      "station_repair": "Repair this station",
+      "repaired": "{station} repaired.",
+      "repair_choose": "Choose a station to repair: {stations}.",
+      "repair_working": "{station} is already repaired.",
+      "amount": "Choose an amount from {minimum} to {maximum}.",
+      "bag_full": "Your bag can't hold that many.",
+      "off": "The console is turned off.",
+      "no_bag": "Your bag isn't ready yet."
+    }
   }
 }

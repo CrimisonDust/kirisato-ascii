@@ -308,9 +308,12 @@ KA.journal = (() => {
     if (!r) return '';
     const jobs = K.data.jobs.jobs, max = K.data.jobs.levels.length - 1;
     if (r.state !== 'tamed') {
+      // The traits it has shown so far, and its taming points (D-004 as amended).
+      const shown = KA.taming.revealedTraits(cat).map(id => K.data.traits.traits[id].label);
       return `<h3>${esc(r.label)}</h3><p class="role">Wild · last seen</p><p class="hearts-line">Not yet befriended</p>` +
         `<p>Wild · first seen ${esc(cat.first_seen_region)} (Day ${cat.first_seen_day}) · last seen ${esc(r.region || '???')} (Day ${cat.last_seen_day})</p>` +
-        '<p>Mood: ??? · Rest: ???</p><p>Traits: ???</p><p>Gift: ???</p><p class="hint">??? — befriend this cat to learn its proficiencies.</p>' +
+        `<p>Mood: ??? · Rest: ???</p><p>Traits: ${esc([0, 1, 2].map(i => shown[i] || '?').join(' · '))} · Taming ${KA.taming.pips(cat.taming_points)}</p>` +
+        '<p>Gift: ???</p><p class="hint">??? — befriend this cat to learn its proficiencies.</p>' +
         `<div class="row"><button data-act="mark"${r.point ? '' : ' disabled title="Its spot is in an area you haven\'t found yet."'}>Mark on Map</button></div>`;
     }
     const trust = r.trust, tmax = +K.data.cats.trust.maximum;
@@ -512,7 +515,7 @@ KA.journal = (() => {
   }
 
   // ---------- Field Notes ----------
-  const HELP = 'Observe → offer one ration → give space → approach. Bond gently for two hearts. Jobs are shared; companionship is invited in person. Your companion may join the same encounter, and neither menu pauses the world.';
+  const HELP = 'Observe, approach or offer food. Every cat dislikes one of the three, and likes one twice as much. Three points tame it; after each try, give it an in-game hour. Away from its card, stand still and press Q to observe, F to offer food, and hold C to crouch so shy cats stay. Bond gently for two hearts. Jobs are shared; companionship is invited in person. Your companion may join the same encounter, and neither menu pauses the world.';
   let notesShown = '';
   function renderNotes() {
     const E = D.exploration, K = KA.stations;

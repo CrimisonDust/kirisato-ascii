@@ -14,6 +14,8 @@
 //     work, the game goes back as it was and data/sync.json says it's behind.
 //   - Code changed that's ported by hand (sync-maps.mjs RULE_FILES): the data stays
 //     as it is, and data/sync.json says which rules are behind. The page shows it.
+//   - The server runs an older build than the one copied here (or one without data
+//     files this game has): nothing is copied back. data/sync.json says the game is ahead.
 //   - No answer, or no commit that fits: nothing changes.
 //
 // The game repo is only read (git fetch, log, ls-tree, show). Publishing needs a
@@ -106,6 +108,17 @@ function rulesBehind(commit) {
   return { areas: areas.length ? areas : rest.length ? rest : ['the game\'s shared code'], also: areas.length ? rest : [], files: [...changed, ...missing] };
 }
 
+// What this game has that the server's build doesn't yet, or null.
+function aheadOf(commit, changed) {
+  let older = true;
+  try { game('merge-base', '--is-ancestor', commit, source.commit); } catch (e) { older = false; }
+  const at = new Set(game('ls-tree', '-r', '--name-only', commit).toString().split('\n'));
+  const lacks = [...Object.keys(source.ruleFiles), ...Object.values(glyphs.data)].filter(f => !at.has(f));
+  if (!(older && changed) && !Object.values(glyphs.data).some(f => !at.has(f))) return null;
+  const areas = [...new Set(lacks.map(f => (AREAS.find(([re]) => re.test(f)) || [])[1]).filter(Boolean))];
+  return { areas: areas.length ? areas : ['newer rules'], older };
+}
+
 // ---------- publishing ----------
 function checkClean() {
   if (here('rev-parse', '--abbrev-ref', 'HEAD') !== 'main') throw new Stop('this checkout isn\'t on main');
@@ -124,9 +137,9 @@ function push(message) {
   catch (e) { here('reset', '-q', 'HEAD~1'); undo(); throw new Stop('GitHub didn\'t take the push'); }
   return true;
 }
-function writeStatus(state, commit, behind) {
+function writeStatus(state, commit, behind, ahead) {
   const release = JSON.parse(game('show', `${commit}:data/release.json`).toString());
-  const next = { state, server: { version: release.version, milestone: release.milestone, protocol: release.protocol, commit }, behind: behind ? behind.areas : [] };
+  const next = { state, server: { version: release.version, milestone: release.milestone, protocol: release.protocol, commit }, behind: behind ? behind.areas : [], ...(ahead ? { ahead: ahead.areas } : {}) };
   const old = readJson(STATUS);
   if (old && JSON.stringify({ ...old, since: undefined }) === JSON.stringify(next)) return false;
   fs.writeFileSync(STATUS, JSON.stringify({ ...next, since: new Date().toLocaleDateString('sv') }, null, 1) + '\n');
@@ -142,14 +155,21 @@ try {
   if (flag('publish') && flag('pretend')) throw new Stop('--pretend never publishes; use --dry');
   if (flag('publish')) checkClean();
 
+  // Only what sync-maps.mjs reads counts as a change.
+  const changed = commit === source.commit ? [] : game('diff', '--name-only', source.commit, commit, '--', ...DATA, 'data/maps', 'data/portrait_rigs.json', 'assets/maps', 'assets/environment', 'data/art', 'web/title-art', 'web/portraits', 'data/environment_art.json', 'data/boundary_art.json', 'data/regions').toString().trim().split('\n').filter(Boolean);
+  const ahead = commit === source.commit ? null : aheadOf(commit, !!behind || !!changed.length);
+  if (ahead) {
+    const news = write && writeStatus('ahead', commit, null, ahead);
+    if (news && flag('publish')) push(`Ahead of the test server: ${ahead.areas.join(', ')}`);
+    done('AHEAD', `the test server runs ${runs}, ${ahead.older ? 'an older build than' : 'without everything in'} the one here (${source.commit.slice(0, 7)}). This game already has: ${ahead.areas.join(', ')}` +
+      (ahead.older ? '' : `. That build also has changes of its own: ${game('log', '--no-merges', '--format=%s', `${source.commit}..${commit}`).toString().trim().split('\n').slice(0, 8).join('; ')}`) + (news ? '. The game now says so' : ''));
+  }
   if (behind) {
     const text = `the test server runs ${runs}. Behind: ${behind.areas.join(', ')}${behind.also.length ? ` (also touched: ${behind.also.join(', ')})` : ''}. Files: ${behind.files.join(', ')}`;
     const news = write && writeStatus('behind', commit, behind);
     if (news && flag('publish')) push(`Rules behind the test server: ${behind.areas.join(', ')}`);
     done('RULES BEHIND', text + (news ? '. The game now says so' : ''));
   }
-  // Only what sync-maps.mjs reads counts as a change.
-  const changed = commit === source.commit ? [] : game('diff', '--name-only', source.commit, commit, '--', ...DATA, 'data/maps', 'data/portrait_rigs.json', 'assets/maps', 'assets/environment', 'data/art', 'web/title-art', 'web/portraits', 'data/environment_art.json', 'data/boundary_art.json', 'data/regions').toString().trim().split('\n').filter(Boolean);
   if (!changed.length) {
     const news = write && writeStatus('match', commit, null);
     if (news && flag('publish')) push('Matches the test server again');

@@ -279,7 +279,7 @@
       figures.push({ y: sy, sx, kind: 'piece', piece: p, c, r });
     }
     figures.sort((a, b) => a.y - b.y);
-    const tags = [], bowls = [];
+    const tags = [];
     let arc = null;
     hits = [];
     for (const f of figures) {
@@ -299,8 +299,7 @@
         // A wild cat goes by its coat until it's tamed (D-004).
         const name = cat.rescued ? cat.name : cat.seen ? C.shortLabel(cat) : 'Wild cat';
         tags.push({ x: box.mid, y: box.top, text: name + (mark ? ' ' + mark : ''), colour: state.card === cat.id ? '#ffd56a' : cat.rescued ? '#f3e6c6' : '#d8c8f0',
-          sub: state.labels ? (cat.rescued ? `${C.labelOf(cat.activity, cat)} · ${C.energyLabel(cat)} ${Math.round(cat.energy)}` : `${cat.phase}${cat.met ? ' · met' : ''}`) : '' });
-        if (!cat.rescued && cat.food_offered && ['SNIFF', 'EATING', 'READY', 'ACCEPTING'].includes(cat.phase)) bowls.push({ x: box.mid, y: box.bottom, full: cat.phase !== 'READY' && cat.phase !== 'ACCEPTING' });
+          sub: state.labels ? (cat.rescued ? `${C.labelOf(cat.activity, cat)} · ${C.energyLabel(cat)} ${Math.round(cat.energy)}` : `${cat.activity.replace('WILD_', '').replace('_', ' ').toLowerCase()} · taming ${cat.taming_points} of ${KA.taming.toTame()}`) : '' });
       }
     }
     // The name tags keep one size at every zoom.
@@ -319,14 +318,6 @@
         ctx.fillStyle = '#cfe6d2';
         ctx.fillText(tag.sub, tx, ty - 14 * view.dpr);
       }
-    }
-    // The ration you set down for a wild cat, by its front paws: full, then licked clean.
-    for (const b of bowls) {
-      const bx = b.x * view.k + 16 * view.dpr, by = b.y * view.k - 4 * view.dpr;
-      ctx.font = `700 ${Math.round(13 * view.dpr)}px ${mono}`;
-      ctx.strokeText(b.full ? '(●)' : '(_)', bx, by);
-      ctx.fillStyle = b.full ? '#e8c27a' : '#b9a684';
-      ctx.fillText(b.full ? '(●)' : '(_)', bx, by);
     }
     // The stations' and trail cache's labels, the game's light tags.
     drawPlaceLabels(row);
@@ -681,15 +672,12 @@
     if (!a) { a = { h: (cat.number * 2.4) % TAU, want: (cat.number * 2.4) % TAU, kind: 'idle', since: t, t, card: false }; anims.set(cat.id, a); }
     const moving = catMoving(cat);
     if (moving) a.want = Math.atan2(cat.y - cat.py, cat.x - cat.px);
-    // A wild cat keeps an eye on you once you've met, and turns away when you rush it.
-    else if (!cat.rescued && cat.met) {
-      const toward = Math.atan2(state.player.y - cat.y, state.player.x - cat.x);
-      a.want = cat.phase === 'RETREAT' ? toward + Math.PI : toward;
-    }
+    // A wild cat keeps an eye on you when you've met, or while it watches or sits near you.
+    else if (!cat.rescued && (cat.met || (['WILD_WATCH', 'WILD_SIT'].includes(cat.activity) && Math.hypot(state.player.x - cat.x, state.player.y - cat.y) <= +C.data.wild_behavior.player_notice_radius))) a.want = Math.atan2(state.player.y - cat.y, state.player.x - cat.x);
     turnToward(a, a.want, Math.min(0.2, (t - a.t) / 1000));
     a.t = t;
     let want = 'idle';
-    if (!cat.rescued) want = ['SNIFF', 'EATING'].includes(cat.phase) ? 'groom' : cat.phase === 'RETREAT' ? 'idle' : 'sitIdle';
+    if (!cat.rescued) want = moving ? 'walk' : cat.activity === 'WILD_SNIFF' ? 'groom' : 'sitIdle';
     else if (cat.nap.state === 'sleep') want = 'sleep';
     else if (cat.nap.state === 'waking') want = 'stretch';
     else if (moving) want = 'walk';
@@ -720,7 +708,7 @@
   }
   // What floats by a cat's name: the game's activity marks, and z's while asleep.
   function catMark(cat, t) {
-    if (!cat.rescued) return cat.phase === 'READY' ? '♥' : cat.phase === 'RETREAT' ? '!' : cat.seen ? '' : '?';
+    if (!cat.rescued) return cat.seen ? C.wildMark(cat) : '?';
     if (cat.follow) return '♪';
     if (cat.nap.state === 'sleep') return ['z', 'z z', 'z z z'][Math.floor(t / 700 + cat.number) % 3];
     return C.markOf(cat.activity);
@@ -743,6 +731,7 @@
     turnToward(walker, walker.want, Math.min(0.2, (t - walker.t) / 1000));
     walker.t = t;
     if (gathering) return { pose: { kind: 'gather', frame: gatherFrame() }, turn: turnOf(walker.h) };
+    if (crouched && !moving) return { pose: { kind: 'gather', frame: 1 }, turn: turnOf(walker.h) };
     const kind = moving ? 'walk' : 'idle';
     const frame = moving ? Math.floor(stride / 10) % 8 : Math.floor(t / 1000 * 3) % 8;
     return { pose: { kind, frame }, turn: turnOf(walker.h) };
@@ -767,7 +756,8 @@
     KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down',
     KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
   };
-  let jogToggle = false; // the phone's Jog button
+  let jogToggle = false, crouchToggle = false; // the phone's Jog and Crouch buttons
+  let crouched = false, still = 0; // crouching now, and how long you've stood still, in seconds
 
   // Firefox can open its quick find on any letter or symbol key the page leaves
   // alone (` for one). Only text boxes and lists need those keys; browser
@@ -804,6 +794,12 @@
     if (KEYMAP[e.code]) { keys.add(KEYMAP[e.code]); tapped.add(KEYMAP[e.code]); e.preventDefault(); }
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.add('jog');
     if (e.code === 'KeyE') { e.preventDefault(); if (!e.repeat) use(); }
+    // Taming out in the world: Q observes, F offers food, C (held) crouches.
+    if (!BV.isOpen() && !e.ctrlKey && !e.metaKey) {
+      if (e.code === 'KeyC') keys.add('crouch');
+      if (e.code === 'KeyQ' && !e.repeat) tameHere('observe');
+      if (e.code === 'KeyF' && !e.repeat) tameHere('offer');
+    }
     // 1 to 4 choose from an open card, as in the game.
     const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
     if (n && state.card) { e.preventDefault(); const b = $('#ccActs').querySelectorAll('button')[n[1] - 1]; if (b && !e.repeat) b.click(); }
@@ -815,6 +811,7 @@
   addEventListener('keyup', e => {
     if (KEYMAP[e.code]) keys.delete(KEYMAP[e.code]);
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.delete('jog');
+    if (e.code === 'KeyC') keys.delete('crouch');
   });
   addEventListener('blur', () => { keys.clear(); tapped.clear(); });
 
@@ -851,11 +848,15 @@
   zone.addEventListener('pointercancel', endStick);
 
   $('#btnE').addEventListener('pointerdown', e => { e.preventDefault(); if (!paused) use(); });
-  $('#btnJog').addEventListener('pointerdown', e => {
-    e.preventDefault();
-    jogToggle = !jogToggle;
-    e.currentTarget.setAttribute('aria-pressed', String(jogToggle));
-  });
+  // Crouching is slower than walking, so each of the two turns the other off.
+  function gait(jog, crouch) {
+    jogToggle = jog; crouchToggle = crouch;
+    $('#btnJog').setAttribute('aria-pressed', String(jog));
+    $('#btnCrouch').setAttribute('aria-pressed', String(crouch));
+  }
+  $('#btnJog').addEventListener('pointerdown', e => { e.preventDefault(); gait(!jogToggle, false); });
+  $('#btnCrouch').addEventListener('pointerdown', e => { e.preventDefault(); gait(false, !crouchToggle); });
+  for (const b of document.querySelectorAll('#tameBtns button')) b.addEventListener('pointerdown', e => { e.preventDefault(); if (!paused) tameHere(b.dataset.tame); });
 
   // Show the phone controls on touch screens, and as soon as anyone touches.
   function useTouch() { document.body.classList.add('touch'); }
@@ -916,11 +917,27 @@
   }
   const restingInReach = () => KA.world.sites.find(s => G.resting(s.id) && Math.hypot(s.point[0] - state.player.x, s.point[1] - state.player.y) <= G.data.gathering.interaction_range);
 
-  // The line above the controls saying what E does here.
+  // session.gd _world_taming: Observe or Offer Food for the nearest wild cat in
+  // reach, with no card open. You stop and turn to the cat.
+  const nothingOpen = () => !state.card && !state.bag && !state.station && !J.isOpen() && !BV.isOpen();
+  function tameHere(action) {
+    if (!nothingOpen()) return;
+    if (G.state.active) { toast('Finish your current interaction first.'); return; }
+    const p = state.player, r = C.worldTame(action, here(), G.state.bag, still);
+    if (r.ok) {
+      p.vx = p.vy = 0;
+      walker.want = Math.atan2(r.cat.y - p.y, r.cat.x - p.x);
+      state.dirty = true;
+    }
+    if (!r.ok || !C.state.lastTaming.tamed) toast(r.message); // a tamed cat has its own message
+    needsDraw = true;
+  }
+
+  // The line above the controls saying what E does here, and Q and F by a wild cat.
   let hintShown = null;
   function showHint() {
-    let text = '';
-    if (playing && !paused && !state.card && !state.bag && !state.station && !J.isOpen() && !BV.isOpen()) {
+    let text = '', tame = null;
+    if (playing && !paused && nothingOpen()) {
       const x = state.player.x, y = state.player.y, cat = C.nearest(x, y), t = stationInReach();
       if (G.state.active) text = `Gathering ${G.label(G.siteById(G.state.active.site).kind).toLowerCase()}…`;
       else if (t) text = t.hint;
@@ -931,11 +948,32 @@
         else if (cacheInReach()) text = `E · Collect trail cache (${ST.cacheTotal()} materials)`;
         else if (rest) text = `${G.label(rest.kind)} resting · ${Math.ceil(G.state.rest[rest.id])} s`;
       }
+      if (!G.state.active) {
+        tame = C.worldActions([x, y], G.state.bag, still);
+        // A touch screen has buttons for these instead.
+        const touch = document.body.classList.contains('touch');
+        const more = touch || t ? [] : ['observe', 'offer'].filter(k => tame[k].ok || tame[k].reason === 'stand_still').map(k => tame[k].label);
+        if (crouched) more.push(C.data.taming.in_world.prompts.crouching.split(touch ? ' · ' : '\n')[0]);
+        text = [text, ...more].filter(Boolean).join(' · ');
+      }
     }
+    showTameButtons(tame);
     if (text === hintShown) return;
     hintShown = text;
     $('#hint').textContent = text;
     $('#hint').hidden = !text;
+  }
+
+  // The phone's Observe and Offer, while a wild cat is in reach.
+  let tameShown = '';
+  function showTameButtons(tame) {
+    const on = !!(tame && tame.cat), key = on ? ['observe', 'offer'].map(k => tame[k].ok + tame[k].reason).join() + KA.taming.foodLabel(G.state.bag) : '';
+    if (key === tameShown) return;
+    tameShown = key;
+    $('#tameBtns').hidden = !on;
+    if (!on) return;
+    for (const b of document.querySelectorAll('#tameBtns button')) b.classList.toggle('dim', !tame[b.dataset.tame].ok);
+    $('#btnOffer').textContent = C.data.taming.labels.offer_food.replace('{food}', KA.taming.foodLabel(G.state.bag));
   }
 
   // ---------- a cat's card ----------
@@ -994,7 +1032,7 @@
   const facts = rows => rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('');
   let cardShown = '', cardNote = '';
   // What the card's buttons may do now, and why not: the game's overlay (web/overlay.js)
-  // with cat_encounter_view.gd for a wild cat and cat_knowledge.gd for a tamed one.
+  // with cat_taming.gd for a wild cat and cat_knowledge.gd for a tamed one.
   // Each choice is one of the game's plaques: its number, its name, what it does.
   const SPRIG = '<svg class="sprig" viewBox="0 0 60 60" aria-hidden="true"><use href="#leaf" class="lf" transform="translate(30 34) rotate(-150) scale(.5)"/><use href="#leaf" class="lf" transform="translate(22 46) rotate(-175) scale(.42)"/><use href="#sakura" class="fl" transform="translate(40 18) scale(.36)"/><use href="#sakura" class="fl" transform="translate(44 44) rotate(20) scale(.42)"/><use href="#sakura" class="fl" transform="translate(22 32) rotate(-10) scale(.26)"/></svg>';
   const act = (label, a, ok, help, view) => ({ label, a, ok, help, view });
@@ -1019,14 +1057,15 @@
     const top = D.jobs.levels.length - 1;
     let line = cardNote || C.lineOf(cat), name, role, apt = '', level = '', body = '', acts;
     if (!cat.rescued) {
-      // A wild cat: its coat and where it was first seen; the rest stays hidden (D-004).
-      const v = C.encounterView(cat, G.state.bag);
+      // A wild cat: its coat, where it was first seen, and the traits it has shown so
+      // far; the rest stays hidden (D-004).
+      const v = C.tamingView(cat, G.state.bag, here()), chips = [0, 1, 2].map(i => (v.revealed[i] ? `<i>${esc(D.traits.traits[v.revealed[i]].label)}</i>` : '<i>?</i>')).join('');
       name = cat.seen ? C.shortLabel(cat) : 'Wild cat';
       role = 'Wild · ' + (cat.first_seen_region || where);
-      if (!cat.met && !cardNote) line = Math.hypot(cat.x - state.player.x, cat.y - state.player.y) <= D.cats.interaction_keep_range ? M.meet_first : 'Walk up to this cat to meet it.';
-      body = `<div class="cc-steps" role="list">${v.steps.map(st => `<span role="listitem" class="step ${st.state}"${st.state === 'current' ? ' aria-current="step"' : ''}>${esc(st.label)}</span>`).join('')}</div>` +
-        `<div class="cc-stats">${stat('Traits · revealed when tamed', '<span class="chips"><i>?</i><i>?</i><i>?</i></span>')}${stat('Mood', `<span>${esc(cat.mood)}</span>`, 'mood')}${stat('Coat', esc(coat))}${stat('Last seen', esc(where))}</div>`;
-      acts = ['observe', 'offer', 'approach'].map((k, i) => act(M.wild_steps[i], k, !v.why[k], v.help[k]));
+      if (!cardNote && Math.hypot(cat.x - state.player.x, cat.y - state.player.y) > D.cats.interaction_keep_range) line = 'Walk up to this cat to meet it.';
+      body = `<div class="cc-steps"><span class="step taming" role="img" aria-label="Taming: ${v.points} of ${v.max}">Taming ${KA.taming.pips(v.points)}</span></div>` +
+        `<div class="cc-stats">${stat('Mood', `<span>${esc(cat.mood)}</span>`, 'mood')}${stat('Coat', esc(coat))}${stat('Last seen', esc(where))}${stat('Traits · revealed as you tame', `<span class="chips">${chips}</span>`, 'wide')}</div>`;
+      acts = ['observe', 'offer', 'approach'].map(k => act(v.acts[k].label, k, v.acts[k].ok, v.acts[k].help));
     } else {
       const bv = C.bondView(cat, G.state.bag, here()), rows = C.orders(cat);
       const lv = id => C.jobLevel(cat.xp[id] || 0), jobLabel = id => (jobs[id] ? jobs[id].label : id);
@@ -1085,8 +1124,8 @@
     ] : [
       ['Name', `${esc(cat.name)} (hidden in the game until tamed)`],
       ['Arrived', `#${cat.slot} of the cast · ${esc(cat.category)} · talent ${esc(cat.aptitude)}`],
-      ['Meeting', `${esc(cat.phase)} · ${cat.phase_time.toFixed(1)} s · ${cat.met ? 'met' : 'not met'}${cat.observed ? ' · observed' : ''}${cat.food_offered ? ' · ration down' : ''}`],
-      ['Taming (0.17)', `<span class="x">✗ ${K.OPT_LABEL[tm.fail]}</span> · <span class="d">✓✓ ${K.OPT_LABEL[tm.double]}</span> · ✓ ${K.OPT_LABEL[tm.success]} <small>(D-102, not on :8444 yet)</small>`],
+      ['Doing', `${esc(cat.activity)} (${esc(KA.wild.modeOf(cat.id))})${cat.met ? ' · met' : ''}`],
+      ['Taming (0.17)', `<span class="x">✗ ${K.OPT_LABEL[tm.fail]}</span> · <span class="d">✓✓ ${K.OPT_LABEL[tm.double]}</span> · ✓ ${K.OPT_LABEL[tm.success]}`],
     ]);
     if (cardView === 'dev') { body = `<h3 class="cc-orders">Developer view</h3><dl class="cc-devfacts">${devHtml}</dl>`; line = ''; }
     const actHtml = acts.map(plaque).join('');
@@ -1150,16 +1189,17 @@
     const [action, ...rest] = b.dataset.act.split(':'), option = rest.join(':');
     if (action === 'sleep') { closeCard(); return; }
     const M = C.data.cats.overlay_messages, jobs = C.data.jobs.jobs;
-    const why = C.command(cat.id, action, option, here(), G.state.bag);
+    const wild = !cat.rescued, why = C.command(cat.id, action, option, here(), G.state.bag), taming = C.state.lastTaming;
+    // A try the cat didn't like ends the meeting: it walks off and its card closes.
+    if (wild && !why && taming && taming.result === 'fail') { closeCard(); toast(KA.taming.resultLine(taming)); state.dirty = true; return; }
     if (why) cardNote = C.reasonText(why);
+    else if (wild && taming) cardNote = KA.taming.resultLine(taming);
     else if (cat.nap.has_pending_job && ['assign', 'assign-focus', 'focus'].includes(action)) cardNote = M.queued.replace('{name}', cat.name);
     else if (M.confirmations[action]) {
       const [j, f] = action === 'assign-focus' ? option.split('|') : [option, option];
       const job = jobs[action === 'focus' ? cat.job : j];
       cardNote = M.confirmations[action].replace('{name}', cat.name).replace('{job}', job ? job.label : '').replace('{focus}', ((jobs[cat.job] || {}).option_labels || {})[f] || f);
-    } else if (action === 'feed') cardNote = '';
-    else if (action === 'observe' && !cat.rescued) cardNote = '';
-    else cardNote = '';
+    } else cardNote = '';
     state.dirty = true;
     cardShown = '';
     fillCard();
@@ -1202,7 +1242,9 @@
     if ((ix || iy) && G.state.active) G.cancel();
     const [px, py] = KA.iso.toPlane(ix, iy);
     const jog = keys.has('jog') || jogToggle;
-    const speed = jog ? R.jogSpeed : R.walkSpeed;
+    // Crouching is a slow walk, whatever Jog says; shy cats don't back away from it.
+    crouched = C.state.crouched = (keys.has('crouch') || crouchToggle) && !BV.isOpen();
+    const speed = crouched ? R.walkSpeed * +C.data.taming.in_world.crouch_speed_factor : jog ? R.jogSpeed : R.walkSpeed;
     const p = state.player;
     [p.vx, p.vy] = KA.moveToward(p.vx, p.vy, px * speed, py * speed, R.accel * dt);
     if (p.vx || p.vy) {
@@ -1212,6 +1254,7 @@
       p.x = nx; p.y = ny;
       takeExit();
     }
+    still = !ix && !iy && Math.hypot(p.vx, p.vy) < 1 ? still + dt : 0;
     state.playSeconds += dt;
     tapped.clear();
   }
@@ -1244,7 +1287,7 @@
     for (const ev of C.state.events.splice(0)) {
       const cat = C.get(ev.id);
       if (!cat) continue;
-      if (ev.type === 'rescue') { toast(C.data.cats.name_reveal_message.replace('%s', cat.name)); if (state.card === cat.id) { cardNote = ''; cardShown = ''; fillCard(); } needsDraw = true; }
+      if (ev.type === 'rescue') { toast(C.data.taming.lines.tamed + ' ' + C.data.cats.name_reveal_message.replace('%s', cat.name)); if (state.card === cat.id) { cardNote = ''; cardShown = ''; fillCard(); } needsDraw = true; }
       if (ev.type === 'sighting') { J.noteSighting(cat); needsDraw = true; }
     }
     J.advance(state.player.x, state.player.y);
@@ -1279,11 +1322,11 @@
     if (loaded && playing) {
       const [pc, pr] = playerCell();
       const sel = selectedSite();
-      let key = pc + ',' + pr + ',' + Math.floor(stride / 10) % 8 + ',' + turnOf(walker.h) + ',' + state.labels +
+      let key = pc + ',' + pr + ',' + Math.floor(stride / 10) % 8 + ',' + turnOf(walker.h) + ',' + state.labels + crouched +
         `|${sel ? sel.id : ''},${G.state.active ? gatherFrame() + ',' + Math.floor(G.progress() * 40) : ''},${Object.keys(G.state.rest).join()}`;
       for (const cat of C.all()) {
         const [x, y] = catPoint(cat), [sx, sy] = KA.iso.toScreen(x, y);
-        key += `|${Math.round(sx / 4)},${Math.round(sy / 8)},${cat.nap.state},${cat.activity},${cat.phase},${cat.seen},${cat.follow},${catMoving(cat) ? Math.floor(C.state.elapsed * 4) % 4 : 0}`;
+        key += `|${Math.round(sx / 4)},${Math.round(sy / 8)},${cat.nap.state},${cat.activity},${cat.taming_points},${cat.seen},${cat.follow},${catMoving(cat) ? Math.floor(C.state.elapsed * 4) % 4 : 0}`;
       }
       if (updateCamera(pc, pr - 8) || key !== lastCell) needsDraw = true;
       lastCell = key;
@@ -1637,7 +1680,7 @@
     $('#worldEmpty').hidden = list.length > 0;
     $('#worldList').innerHTML = list.map(w => `<div class="world" data-id="${esc(w.id)}">
       <div><b>${esc(w.name)}</b><div class="sum">Day ${w.day || 1} · ${w.server ? 'from scratch' : `seed “${esc(w.seed)}”`} · ${ago(w.lastPlayed)}</div></div>
-      <div class="count">${w.tamed || 0}<small>${w.server ? `${w.tamed === 1 ? 'cat' : 'cats'} tamed · like :8444` : 'of 28 cats tamed'}</small></div>
+      <div class="count">${w.tamed || 0}<small>${w.server ? `${w.tamed === 1 ? 'cat' : 'cats'} tamed · from scratch` : 'of 28 cats tamed'}</small></div>
       <div class="play"><button data-act="play">Play</button><button class="ghost" data-act="delete">Delete</button></div></div>`).join('');
   }
   $('#worldList').addEventListener('click', e => {
@@ -1705,7 +1748,7 @@
   function syncMenu() {
     if (!state.world) return;
     $('#menuWorld').textContent = state.world.name;
-    $('#menuWorldSub').textContent = `${state.profile}'s world · ${state.world.server ? 'from scratch, like :8444' : `seed “${state.world.seed}”`}`;
+    $('#menuWorldSub').textContent = `${state.profile}'s world · ${state.world.server ? "from scratch, the test server's cats" : `seed “${state.world.seed}”`}`;
     $('#devTamed').max = Math.max(28, C.list.length);
     $('#devTamed').value = C.list.length;
     $('#devTamedV').textContent = C.list.length;
@@ -2017,11 +2060,13 @@
     try {
       const res = await fetch('data/sync.json', { cache: 'no-cache' });
       if (!res.ok) return;
-      const s = await res.json(), behind = s.state === 'behind', short = behind ? `Rules behind: ${s.behind.join(', ')}` : 'Matches the test server';
+      const s = await res.json(), behind = s.state === 'behind', ahead = s.state === 'ahead';
+      const short = behind ? `Rules behind: ${s.behind.join(', ')}` : ahead ? 'Ahead of the test server' : 'Matches the test server';
       $('#tVer').textContent = `Kirisato ASCII · ${W.glyphs.source.version} · ${behind ? '' : '✓ '}${short}`;
       $('#tVer').classList.toggle('behind', behind);
       $('#syncNote').textContent = behind
         ? `${short}. The test server has moved on to ${s.server.version} ${s.server.milestone} (since ${s.since}); this game still plays by the rules from before.`
+        : ahead ? `${short}: this game already has ${s.ahead.join(', ')}. The test server runs ${s.server.version} ${s.server.milestone}, without them yet.`
         : `${short}: ${s.server.version} ${s.server.milestone}.`;
       $('#syncNote').classList.toggle('behind', behind);
     } catch (e) { /* the label is only a note */ }
@@ -2056,5 +2101,5 @@
   requestAnimationFrame(frame);
 
   // A small window for testing in the browser console.
-  KA.debug = { state, cam, view, step, keys, hits: () => hits, draw: () => { needsDraw = true; }, redraw: () => { resize(); updateCamera(...playerCell()); draw(performance.now()); }, showTitle, play, openCard, fillCard, autosave, hollowPicture, useLayout };
+  KA.debug = { tameHere, still: () => still, state, cam, view, step, keys, hits: () => hits, draw: () => { needsDraw = true; }, redraw: () => { resize(); updateCamera(...playerCell()); draw(performance.now()); }, showTitle, play, openCard, fillCard, autosave, hollowPicture, useLayout };
 })();

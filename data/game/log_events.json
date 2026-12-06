@@ -477,6 +477,97 @@
       ],
       "text": "{shrine} reached level {level}.",
       "wild_fields": []
+    },
+    "taming_attempt": {
+      "category": "wild",
+      "level": "normal",
+      "fields": [
+        "option",
+        "result",
+        "points",
+        "total"
+      ],
+      "text": "Player {player}: {option} with {cat0}: {result}, +{points} ({total} of 3).",
+      "wild_fields": [
+        "option",
+        "result",
+        "points",
+        "total"
+      ],
+      "values": {
+        "option": {
+          "observe": "Observe",
+          "approach": "Approach",
+          "offer_food": "Offer Food"
+        },
+        "result": {
+          "fail": "it left",
+          "success": "success",
+          "double": "double"
+        }
+      }
+    },
+    "taming_revealed": {
+      "category": "wild",
+      "level": "normal",
+      "fields": [
+        "count",
+        "total"
+      ],
+      "text": "{cat0} showed {count} more of its traits ({total} of 3 known).",
+      "wild_fields": [
+        "count",
+        "total"
+      ]
+    },
+    "taming_cooldown_refused": {
+      "category": "wild",
+      "level": "detail",
+      "fields": [
+        "option",
+        "minutes"
+      ],
+      "text": "Player {player}: {cat0} needs {minutes} more in-game min before {option}.",
+      "wild_fields": [
+        "option",
+        "minutes"
+      ],
+      "values": {
+        "option": {
+          "observe": "Observe",
+          "approach": "Approach",
+          "offer_food": "Offer Food"
+        }
+      }
+    },
+    "cat_tamed": {
+      "category": "wild",
+      "level": "normal",
+      "fields": [
+        "job"
+      ],
+      "text": "{cat0} was tamed and joined the sanctuary ({job}).",
+      "wild_fields": []
+    },
+    "console_grant": {
+      "category": "inventory",
+      "level": "normal",
+      "fields": [
+        "command",
+        "item",
+        "amount"
+      ],
+      "text": "Player {player} used the console: added {amount} {item} to their bag.",
+      "wild_fields": []
+    },
+    "console_repair": {
+      "category": "world",
+      "level": "normal",
+      "fields": [
+        "station"
+      ],
+      "text": "Player {player} used the console: repaired {station}.",
+      "wild_fields": []
     }
   },
   "reasons": {
@@ -624,7 +715,21 @@
     "facility_shrine_gate": "{explanation}",
     "no_clue": "No fresh wild-cat trail was found.",
     "station_broken": "Repair the station first.",
-    "station_missing": "The station is unavailable."
+    "station_missing": "The station is unavailable.",
+    "cooldown": "Give it a little time.",
+    "taming_no_food": "You have nothing to offer.",
+    "taming_out_of_range": "Walk a little closer to this cat.",
+    "taming_already_tamed": "This cat is already part of the sanctuary.",
+    "taming_unknown_option": "That taming option is unavailable.",
+    "taming_no_cat_in_reach": "No wild cat is close enough.",
+    "taming_stand_still": "Stand still a moment to observe.",
+    "console_unknown": "Unknown command. Try: rations 20 or repair fireplace",
+    "console_repair_choose": "{explanation}",
+    "console_repair_working": "{explanation}",
+    "console_amount": "{explanation}",
+    "console_bag_full": "Your bag can't hold that many.",
+    "console_off": "The console is turned off.",
+    "console_no_bag": "Your bag isn't ready yet."
   },
   "messages": {
     "Walk to the trail cache to collect its bundles.": "refused_f543619cc2",
@@ -752,7 +857,17 @@
     "Walk to the facility to interact.": "refused_6d5c3ab02f",
     "Rescue more cats to reveal this blueprint.": "refused_885c10a013",
     "This world belongs to an earlier version of the game. It's kept safe but can't be opened here.": "refused_4e2a716cb6",
-    "This world uses an unsupported ruleset. Its files have been preserved.": "refused_c700541e57"
+    "This world uses an unsupported ruleset. Its files have been preserved.": "refused_c700541e57",
+    "You have nothing to offer.": "taming_no_food",
+    "Walk a little closer to this cat.": "taming_out_of_range",
+    "This cat is already part of the sanctuary.": "taming_already_tamed",
+    "That taming option is unavailable.": "taming_unknown_option",
+    "No wild cat is close enough.": "taming_no_cat_in_reach",
+    "Stand still a moment to observe.": "taming_stand_still",
+    "Unknown command. Try: rations 20 or repair fireplace": "console_unknown",
+    "Your bag can't hold that many.": "console_bag_full",
+    "The console is turned off.": "console_off",
+    "Your bag isn't ready yet.": "console_no_bag"
   },
   "ui": {
     "hint": "L Log",
@@ -787,6 +902,22 @@
     {
       "regex": "^Shrine level [0-9]+ reveals this blueprint\\.$",
       "code": "facility_shrine_gate"
+    },
+    {
+      "regex": "^Give it a little time. [0-9]+ in-game min left.$",
+      "code": "cooldown"
+    },
+    {
+      "regex": "^Choose an amount from [0-9]+ to [0-9]+.$",
+      "code": "console_amount"
+    },
+    {
+      "regex": "^Choose a station to repair: .+\\.$",
+      "code": "console_repair_choose"
+    },
+    {
+      "regex": "^.+ is already repaired\\.$",
+      "code": "console_repair_working"
     }
   ]
 }

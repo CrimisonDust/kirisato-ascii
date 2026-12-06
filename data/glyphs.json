@@ -1,22 +1,22 @@
 {
  "source": {
   "version": "0.17.0",
-  "protocol": 17,
-  "commit": "ca96d97754df384e49091612e35cc9e4a70b825b25019641874350603df3da64",
-  "ref": "origin/codex/map-ea-wip",
+  "protocol": 18,
+  "commit": "9fe8b8aabc202009c6d22f2a76c5a4ba667bbe286141a133fe0ea2d7f6d8cbea",
+  "ref": "origin/feature-taming-map-ea",
   "ruleFiles": {
    "scripts/world/clearing.gd": "c1abefa21404dd42368e46a11b179d40cd5251613c0ed43812db5d9ce1aad722",
    "scripts/world/projection.gd": "7d615f1bab2be3dc2b69f1ad11b4c1b2669462b86dc8c06769e96056673c14fa",
    "scripts/world/nature.gd": "4c7affcbc4cc93c688fad942ecc95531bf93434299353e9dd8dc048d2a937723",
    "scripts/world/scenery.gd": "86c32a18b7fc7fb1074341cf3f0139b413b7e13956ba718410079261473951e8",
-   "scripts/bootstrap.gd": "c7d2e5636a7d4c20c9bca8695103ac4f6939e5f09b645bf4ff84d9c2937a97fc",
-   "scripts/network/session.gd": "d9d9afac40393cf8bf48ad21578d528abd41c7fae5e6f271d96b84bf4d823dfc",
-   "scripts/server/cat_sanctuary.gd": "5ec67af2663243d3e096f08b44849c92c7c9b78bd2e5f6f015c658bb8f089ac2",
+   "scripts/bootstrap.gd": "d03c3fe2687329b2c41153b4db960ec305e24e67ee283269e5fc7d5cbbff177c",
+   "scripts/network/session.gd": "85791228f8ccdaa230ce3d98e24b89b935cd825c1ba866c1fb7a138322980bd5",
+   "scripts/server/cat_sanctuary.gd": "8b4368e5832297ae87ae6cf1a3be6e78728a7938f2864ac406db0983628e136b",
    "scripts/server/cats/cat_needs.gd": "47ef9bdad5b4bbf8994278947b7a84aa6705867cbff1b74d6c4c51a890f6e7ab",
    "scripts/server/cats/cat_brain.gd": "021d72725de987116609b78a70c8596feb119b045583c8c0cb01fde554bfd16a",
    "scripts/server/cats/cat_spots.gd": "a280b30798a581b732002e8102a745c39e4c4c83b6ec684e4abb37b7079ac9ee",
    "scripts/server/cats/cat_social.gd": "049ba9cdf9c03ee4abffa55f091f8a936254a7164814f26d0b81ec4c1e327513",
-   "scripts/server/cats/cat_record.gd": "10bf70fd1b6195c27466eb3bfc2c039555d07faef7d37e2572c3bfde96571c34",
+   "scripts/server/cats/cat_record.gd": "0e9e23a966d9f6e85fc33f52c1481a68f75c3ec8426f2ffe41f7eb6aab2b0e1a",
    "scripts/server/cats/cat_rules.gd": "bf5d107cd23cb2b7cadc5b1ff6a4ea118a5315f3700c439c20101ddc8bdd188c",
    "scripts/server/gathering.gd": "57ef590651e7b61527f5b410a8adf51fa825ee3ce2acdf55ff9b0b7bcb6a9b8e",
    "scripts/server/item_registry.gd": "856ebf4d7bc032bef804fe309f13453a8e3144cab76155049cf539bb75da4ddb",
@@ -24,26 +24,29 @@
    "scripts/server/new_world.gd": "173e32f75931f4174d7c59706198614b26a7edf0817255b504dbe425e6ab14c8",
    "scripts/player/traveler_animation.gd": "9a9da3034c29f9d64c0796f459da6154fd65232f5bd6448a49b39c57c84966cc",
    "web/inventory.js": "fba2d701d7ad3b698fe60adb75bd60309fe5ae76b83d6cb4d224d0271ab410bf",
-   "scripts/server/shrine/stations.gd": "3b4c716cd5b6b7d6458fcf524541eb9a53b8948db68543ae1f34f44e04028f91",
+   "scripts/server/shrine/stations.gd": "17b22380ec2192ad1db0d99c8894afecb0f397fdc7bedb90bcd713fc33c8735e",
    "scripts/server/shrine/shrine.gd": "597f867b54c675576f6c5bec85174cfd269dcb32dd8f2f87834ce9bdf9252f3e",
    "scripts/server/cats/cat_jobs.gd": "498341c6f6d6deb311318c90a6002d91f0b87bc8806be962cd7e937afaf56687",
    "scripts/server/hearth_activity.gd": "b146107311be6c491badec69927a38b0c0cd4747816fc61ad23918911d206b6c",
    "scripts/world/station_visual.gd": "05155ac29addf77964e73f665c6070354e13b8b831bbbbb7fdad071993c42bb5",
    "scripts/world/cat_station.gd": "df7062f5e1ac1556bfe959aa98cfc40d2e59e3af5eb4c48e64b3decd5d853ad8",
-   "web/station.js": "c67fa07a08194161bd0df53f0bcf77e745036cdeb854d2b2b5fb2ba0ba5870bd",
+   "web/station.js": "e4d846c142bd3efc69eb221a069bf0482e0e8abe8e5144b5fab32f20939cd575",
    "scripts/server/cats/cat_bonding.gd": "2875167ebeea0cf80be83526e39012a37dcb39d25628b5a2434e8a22ab4e4cf6",
    "scripts/server/cats/cat_orders.gd": "e4cdf38cec5fe8458806c130de62a32a4dca120ac3eb97532b9e4ce73b00127d",
-   "scripts/server/cats/cat_encounter_view.gd": "94acbcdc604b710a0643530ecc77c5d984cb6126bde471c65d250bebc94ddbce",
-   "scripts/server/cats/cat_knowledge.gd": "9e11fa503e52d90bb135a1e4baedf245ce27cd21e24f88c0501863a0db1767c7",
+   "scripts/server/cats/cat_knowledge.gd": "8dd8ede9442eee1e0e37f2f4d9d3ff524c5e8554cac2fce6c7611d32851c423c",
    "scripts/server/cats/cat_dialogue.gd": "31260f4c9c8f8145d7cbeb4768f6fe86b2419a033916f3ab2e0a4dcdf9521395",
    "scripts/server/world_state.gd": "048bf5485f91949b08b108a7d1640ef1eae9b554c5e0a742457a322d4cfa5917",
    "scripts/server/exploration.gd": "5b85335aafc9a854a959edb6f6d07b9360e0b1c32a1bf30a45e0d14516b3b394",
    "scripts/world/journal_map.gd": "080740345c6f59b4e16916168bae2a2d022322524e27d93aab5de6e780c45c41",
    "scripts/server/roster_query.gd": "997db01c03e9295b614f7db795d4cf5b05859b551af1ccd5c0908a91d5216fed",
    "scripts/server/action_log.gd": "35caafa891a3ad4ba141199fb8d50dc7c289617b8120e02ecd771b47ba72f1c8",
-   "web/journal.js": "b3a6848dcc2d89cdd20bb6ae093fad186cce59c521508a0a0e43c183140af3df",
-   "web/overlay.js": "52fd00697397b31503873f435b393204c0f3567bf2839fea2c45a1d1dd4f8178",
-   "web/action_log.js": "ce4efe2839598d7e4b8a36701f35762cd87f052482423bf961aa582cb870837e"
+   "web/journal.js": "c409eb65b90e3d94fc9b0f990c10e0e1bedd4d9463ef0f643f90615dbfa248f8",
+   "web/overlay.js": "ce5b2b64157aca4af834b3682175650ec428c09b24f6e211ac968b52693714bc",
+   "web/action_log.js": "3cfb5374ccf0b879fc79af01451bb7392492b1ce7b71e6495544552141dd8365",
+   "scripts/server/cats/cat_taming.gd": "7456c0b8928358c3b92919901ed7a694bde553967fcda4c830925c1d5e11c0d7",
+   "scripts/server/cats/cat_wild.gd": "8ef7a12d19d068b52742a6fcc186694c08881020f04d756f2bac614d87956327",
+   "scripts/server/dev_console.gd": "cde938b6308f631c27aa122fbd2d0ab1fb3c226e204cb0ef20ccea44938f9f8e",
+   "web/console.js": "be7eabbeb0fcd2421d660409e6ef102fe050cea57daf80f87a91cf97f69eeb2b"
   },
   "artRulesFrom": [
    "scripts/world/nature.gd",
@@ -121,16 +124,6 @@
     {
      "id": "birch-a",
      "baseY": 1900
-    }
-   ],
-   "fixes": [
-    {
-     "id": "lantern-a",
-     "point": [
-      758,
-      450
-     ],
-     "draw_scale": 0.35
     }
    ],
    "things": {
@@ -344,6 +337,8 @@
   "journal-map.json": "data/journal-map.json",
   "exploration.json": "data/exploration.json",
   "log_events.json": "data/log_events.json",
-  "debug.json": "data/debug.json"
+  "debug.json": "data/debug.json",
+  "taming.json": "data/cats/taming.json",
+  "wild_behavior.json": "data/cats/wild_behavior.json"
  }
 }

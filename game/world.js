@@ -56,7 +56,8 @@ KA.world = (() => {
     for (const wall of data.blocked || []) row.blocked.push(Object.assign(poly(wall.polygon), { id: String(wall.id || '') }));
     for (const region of data.regions || []) {
       const polygon = poly(region.polygon);
-      regions.push({ id: String(region.id), name: String(region.name), area: boundsArea(polygon), polygon, mapId: id });
+      const xs = polygon.map(p => p[0]), ys = polygon.map(p => p[1]);
+      regions.push({ id: String(region.id), name: String(region.name), area: boundsArea(polygon), polygon, rect: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], mapId: id });
     }
     for (const prop of data.props || []) {
       const radius = +((prop.collision || {}).radius ?? prop.radius ?? 0);
@@ -492,6 +493,6 @@ KA.world = (() => {
     load, mapAt, canStand, move, spawn, exitAt, regionName, areaAt, cellOf, drawCell, paintCell, makeMasks, motionOf, inFront,
     resolve, navSafe, route, nearestOpen, loadTitle, loadPicture,
     inPoly, baseStand, baseNav, setBuilt, routeCell, navGrid: navigation, getCells, motionAt, resetNav: id => { delete navs[id]; }, // for build.js and things.js
-    get glyphs() { return glyphs; }, get maps() { return maps; }, sites, stations, props,
+    get glyphs() { return glyphs; }, get maps() { return maps; }, sites, stations, props, regions,
   };
 })();

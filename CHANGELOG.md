@@ -2,6 +2,19 @@
 
 Newest first.
 
+## The 0.17 taming (2026-12-06)
+
+This game now follows the game's 0.17 taming build (`feature-taming-map-ea`, 9fe8b8a). The :8444 test server doesn't run it yet, so the title screen says "Ahead of the test server".
+
+- **Three choices: Observe, Approach or Offer food.** Every cat dislikes one, by its personality, and one counts double, by its job. Three points tame it. A try it dislikes gives nothing, and the cat walks off. After any try, it needs an in-game hour. Food is only eaten when the offer works.
+- **You learn as you go.** A wild cat's card shows `Taming ●○○` and a new trait with each point (brave or cautious, sociable or reclusive, hardworking or lazy). The journal and the Action Log show it too.
+- **Tame out in the world.** Near a wild cat, stand still a second and press Q to observe, or F to offer food. Hold C to crouch: slower, and shy cats don't back away. Phones have Observe, Offer and Crouch buttons.
+- **Wild cats act like themselves.** Cautious cats keep their distance and watch you. Brave, sociable ones sometimes come and sit by you. In between they sniff at herbs, keep watch or trot about, by their job.
+- **In worlds from scratch, a few cats get another job**, so that no cat dislikes the very choice its job doubles.
+- **Your worlds carry over.** Tamed cats stay tamed, with their jobs and hearts. A wild cat you were partway through taming starts over.
+- Two small things differ from the game's build on purpose: a cat that stops to sniff at herbs moves on afterwards (there it never does), and the log leaves out an empty "World action" line after each try.
+- The nightly check knows when this game is ahead of the test server, and never copies older rules back.
+
 ## The ~ console (2026-12-06)
 
 - **Press ` (or ~) to open it.** `rations 20` puts rations in your bag (1 to 999), and `repair fireplace` fixes a broken station for free. Options lists every command, and `help` explains them. On a phone, open it from Developer view in the menu.

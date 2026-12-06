@@ -1,0 +1,97 @@
+{
+  "points_to_tame": 3,
+  "points": {
+    "fail": 0,
+    "success": 1,
+    "double": 2
+  },
+  "cooldown_game_minutes": 60,
+  "options": [
+    "observe",
+    "approach",
+    "offer_food"
+  ],
+  "commands": {
+    "observe": "observe",
+    "approach": "approach",
+    "offer": "offer_food"
+  },
+  "fail_by_personality": {
+    "cautious": "approach",
+    "brave_sociable": "observe",
+    "brave_reclusive": "offer_food"
+  },
+  "double_by_job": {
+    "hearthkeeper": "offer_food",
+    "forager": "offer_food",
+    "miner": "observe",
+    "pathfinder": "observe",
+    "courier": "approach"
+  },
+  "generator_job_order": [
+    "hearthkeeper",
+    "forager",
+    "miner",
+    "pathfinder",
+    "courier"
+  ],
+  "reveal_order": [
+    "bravery",
+    "sociability",
+    "work_ethic"
+  ],
+  "reveal_axes": {
+    "bravery": "brave",
+    "sociability": "sociable",
+    "work_ethic": "hardworking"
+  },
+  "walk_away_distance": [
+    300,
+    700
+  ],
+  "walk_away_attempts": 24,
+  "food_tag": "cat_food",
+  "lines": {
+    "fail.approach": "It bolts before you get close.",
+    "fail.observe": "It gets bored of being watched and wanders off.",
+    "fail.offer_food": "It sniffs the food and turns away.",
+    "success": "It edges a little closer.",
+    "double": "It leans in and purrs.",
+    "tamed": "It decides it's yours.",
+    "cooldown": "Give it a little time.",
+    "cooldown_minutes": "{minutes} in-game min left.",
+    "no_food": "You have nothing to offer.",
+    "out_of_range": "Walk a little closer to this cat.",
+    "already_tamed": "This cat is already part of the sanctuary.",
+    "unknown_option": "That taming option is unavailable.",
+    "no_cat_in_reach": "No wild cat is close enough.",
+    "stand_still": "Stand still a moment to observe."
+  },
+  "help": {
+    "observe": "Sit quietly and watch.",
+    "approach": "Move in close.",
+    "offer_food": "Offer one {food}."
+  },
+  "labels": {
+    "observe": "Observe",
+    "approach": "Approach",
+    "offer_food": "Offer {food}"
+  },
+  "in_world": {
+    "_note": "D-102 #15-#22. Both in-world actions call the same host command as the portrait overlay. radius starts from interaction_keep_range in data/cats/cats.json (125); tune it in playtest.",
+    "radius": 125,
+    "target": "nearest",
+    "options": [
+      "observe",
+      "offer_food"
+    ],
+    "observe_still_seconds": 1,
+    "crouch_speed_factor": 0.45,
+    "prompts": {
+      "observe": "Q · Observe",
+      "observe_wait": "Stand still to observe",
+      "offer_food": "F · Offer {food}",
+      "crouching": "Crouching · C"
+    }
+  }
+}
