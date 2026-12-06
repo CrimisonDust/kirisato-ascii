@@ -74,6 +74,8 @@ const PLAY = `(async () => {
   if (six.build) {
     six.version = 6; delete six.build.moved; delete six.build.painting;
     const old = KA.save.check(six);
+    const was = TH.smallLantern([{ id: 'lantern-a', dc: 40, dr: 33, size: 35 }, { id: 'cedar-a', dc: 1, dr: 1 }]);
+    if (JSON.stringify(was) !== '[{"id":"lantern-a","dc":4,"dr":2},{"id":"cedar-a","dc":1,"dr":1}]') throw new Error('an older lantern is not kept in place');
     if (!old.ok || old.save.build.moved.length) throw new Error('an older save does not open: ' + old.why);
   } else throw new Error('no save to check');
   return KA.cats.list.length + ' cats, ' + KA.world.sites.length + ' pick-ups, ' + $('#tVer').textContent;

@@ -60,7 +60,8 @@ KA.world = (() => {
     }
     for (const prop of data.props || []) {
       const radius = +((prop.collision || {}).radius ?? prop.radius ?? 0);
-      props.push({ id: String(prop.id), point: pt(prop.point[0], prop.point[1]), radius, mapId: id });
+      const [px, py] = ((glyphs.maps[id].fixes || []).find(f => f.id === prop.id) || prop).point; // FIXES in tools/sync-maps.mjs
+      props.push({ id: String(prop.id), point: pt(px, py), radius, mapId: id });
     }
     for (const st of data.stations || []) stations.push({ type: String(st.type), region: String(st.region || 'shrine'), point: pt(+st.point[0], +st.point[1]), mapId: id });
     for (const [key, v] of Object.entries(data.spawns || {})) row.spawns[key] = pt(v[0], v[1]);

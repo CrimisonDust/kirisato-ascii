@@ -84,7 +84,7 @@
     },
     {
      "id": "lantern-a",
-     "baseY": 875
+     "baseY": 1125
     },
     {
      "id": "hollow-stone",
@@ -123,6 +123,16 @@
      "baseY": 1900
     }
    ],
+   "fixes": [
+    {
+     "id": "lantern-a",
+     "point": [
+      758,
+      450
+     ],
+     "draw_scale": 0.35
+    }
+   ],
    "things": {
     "painting": "db71bccc24f67d17efaeb518d815377dbc6cad1ee980e36668186de220adb252",
     "boxes": [
@@ -151,10 +161,10 @@
       87
      ],
      [
-      397,
-      42,
-      80,
-      69
+      460,
+      117,
+      28,
+      24
      ],
      [
       771,

@@ -58,7 +58,7 @@ KA.things = (() => {
     { id: 'bamboo', name: 'Bamboo', foot: [446, 806], poly: p('362,686 386,656 398,628 452,644 496,636 534,678 524,704 506,720 500,798 448,810 404,790 408,720 372,716') },
   ];
   const SPRITES = {
-    'cedar-a': 'Tall cedar', 'cedar-b': 'Tall cedar', 'cedar-c': 'Tall cedar', 'birch-a': 'Big maple', 'lantern-a': 'Great lantern', 'decor-shrub': 'Shrub',
+    'cedar-a': 'Tall cedar', 'cedar-b': 'Tall cedar', 'cedar-c': 'Tall cedar', 'birch-a': 'Big maple', 'lantern-a': 'Stone lantern', 'decor-shrub': 'Shrub',
     wood: 'Wood pick-up', stone: 'Stone pick-up', herbs: 'Herb pick-up',
   };
 
@@ -466,6 +466,20 @@ KA.things = (() => {
     return lost;
   }
   const save = () => S.moved.map(m => ({ ...m }));
+  // Saves up to version 7 and layouts of version 1 are from when the stone lantern
+  // was giant and stood on the cliff, 36 cells left and 31 up from where it is now.
+  // One that was only resized is simply right now; one that was moved stays where
+  // it was put, at the nearest size.
+  function smallLantern(list) {
+    if (!Array.isArray(list)) return list;
+    return list.flatMap(m => {
+      if (!m || m.id !== 'lantern-a') return [m];
+      if (!m.dc && !m.dr) return m.gone ? [{ id: m.id, dc: 0, dr: 0, gone: true }] : [];
+      const want = (m.size || 100) / 0.35, size = SIZES.reduce((a, b) => (Math.abs(b - want) < Math.abs(a - want) ? b : a)), out = { ...m, dc: m.dc - 36, dr: m.dr - 31, size };
+      if (size === 100) delete out.size;
+      return [out];
+    });
+  }
   function check(list) {
     if (!Array.isArray(list) || list.length > MAX) return false;
     const ids = new Set();
@@ -498,5 +512,5 @@ KA.things = (() => {
     });
   }
 
-  return { describe, floor, shape, SIZES, sizeOf, MAP, PAINTING, state: S, load, get, spot, at, picture, step, homes, carry, hold, put, goHome, lasso, flip, start, restore, save, check, list: () => things, ready: () => !!orig };
+  return { describe, smallLantern, floor, shape, SIZES, sizeOf, MAP, PAINTING, state: S, load, get, spot, at, picture, step, homes, carry, hold, put, goHome, lasso, flip, start, restore, save, check, list: () => things, ready: () => !!orig };
 })();

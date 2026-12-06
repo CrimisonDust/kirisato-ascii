@@ -21,7 +21,7 @@ window.KA = window.KA || {};
 
 KA.save = (() => {
   const FORMAT = 'kirisato-ascii-save';
-  const VERSION = 7;
+  const VERSION = 8;
   const PROFILES = ['Yasu', 'Crim'];
   const INDEX = 'kirisato-ascii:worlds';
   const worldKey = id => `kirisato-ascii:world:${id}`;
@@ -76,13 +76,13 @@ KA.save = (() => {
     const p = data.player;
     if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return { ok: false, why: 'That save has no position.' };
     if (data.playSeconds != null && !(Number.isFinite(data.playSeconds) && data.playSeconds >= 0)) return { ok: false, why: 'That save has a broken play time.' };
-    if (data.version === 1) return { ok: true, save: upgrade6(upgrade5(upgrade4(upgrade3(upgrade2(upgrade(data)))))) };
+    if (data.version === 1) return { ok: true, save: upgrade7(upgrade6(upgrade5(upgrade4(upgrade3(upgrade2(upgrade(data))))))) };
     const w = data.world;
     if (!w || typeof w.id !== 'string' || typeof w.name !== 'string' || typeof w.seed !== 'string' || !w.seed) return { ok: false, why: 'That save has no world.' };
     if (!Number.isInteger(w.tamed) || w.tamed < 0 || w.tamed > 28) return { ok: false, why: 'That save has a broken cat count.' };
     if (data.cats != null && (typeof data.cats !== 'object' || !Array.isArray(data.cats.cats))) return { ok: false, why: "That save's cats can't be read." };
     let save = data;
-    for (const [from, step] of [[2, upgrade2], [3, upgrade3], [4, upgrade4], [5, upgrade5], [6, upgrade6]]) if (data.version <= from) save = step(save);
+    for (const [from, step] of [[2, upgrade2], [3, upgrade3], [4, upgrade4], [5, upgrade5], [6, upgrade6], [7, upgrade7]]) if (data.version <= from) save = step(save);
     if (!checkItems(save.items)) return { ok: false, why: "That save's bag can't be read." };
     if (!checkShrine(save.shrine)) return { ok: false, why: "That save's stations can't be read." };
     if (!checkJournal(save.journal)) return { ok: false, why: "That save's journal can't be read." };
@@ -150,6 +150,8 @@ KA.save = (() => {
   const upgrade5 = v5 => ({ ...v5, version: VERSION, build: { next: 1, pieces: [] } });
   // Version 6 → 7: nothing on the map moved yet.
   const upgrade6 = v6 => ({ ...v6, version: VERSION, build: { ...v6.build, painting: '', moved: [] } });
+  // Version 7 → 8: the giant lantern is its right size, and stands beside the torii (things.js).
+  const upgrade7 = v7 => ({ ...v7, version: VERSION, build: v7.build && { ...v7.build, moved: KA.things ? KA.things.smallLantern(v7.build.moved) : v7.build.moved } });
   // The journal must be whole and sound (journal.js check).
   function checkJournal(journal) {
     if (KA.journal && KA.journal.data.page) return KA.journal.check(journal);

@@ -291,14 +291,15 @@ KA.build = (() => {
       about: "Changes to Shrine Hollow made in Kirisato ASCII's build mode. To change the game's map to match: shift each moved thing by move_by (from and to are where its foot stands), make it size_percent of its size now if that's given, take it out if it says removed, all along with the rows named in moves_with_it, and fill in what it leaves behind. Things that are part of the painting need repainting there; outline is the area to lift. Built pieces are new: they aren't in the game yet.",
       units: 'pixels of the painting, the same as the points in the map file; x goes right, y goes down',
       map_file: `data/maps/${MAP}.json`, painting_file: `assets/maps/placeholder/backgrounds/${MAP}.png`, painting_size: row.size, game_version: src.version, game_commit: src.commit,
+      ...(W.glyphs.maps[MAP].fixes ? { already_fixed_here: W.glyphs.maps[MAP].fixes, about_the_fixes: "Kirisato ASCII already draws these props with these values instead of the map file's. The moves below start from them." } : {}),
       moved: TH.describe(),
       built: S.pieces.map(p => ({ piece: def(p.type).name, at: px(...middle(p.type, p.gx, p.gy)), tiles: `${def(p.type).size}x${def(p.type).size}`, look: p.look, does: def(p.type).does })),
     };
   }
-  const layout = () => ({ format: LAYOUT, version: 1, for_the_map: forTheMap(), painting: TH.PAINTING, pieces: S.pieces.map(({ type, gx, gy, look }) => ({ type, gx, gy, look })), moved: TH.save() });
+  const layout = () => ({ format: LAYOUT, version: 2, for_the_map: forTheMap(), painting: TH.PAINTING, pieces: S.pieces.map(({ type, gx, gy, look }) => ({ type, gx, gy, look })), moved: TH.save() });
   function checkLayout(d) {
     if (!d || typeof d !== 'object' || d.format !== LAYOUT) return "That file isn't a Kirisato ASCII layout.";
-    if (d.version !== 1) return 'That layout is from a newer version of this page. Reload the page and try again.';
+    if (d.version !== 1 && d.version !== 2) return 'That layout is from a newer version of this page. Reload the page and try again.';
     return Array.isArray(d.pieces) && check({ next: d.pieces.length + 1, pieces: d.pieces.map((p, i) => ({ ...p, id: i + 1 })), moved: d.moved, painting: d.painting }) ? '' : "That layout can't be read.";
   }
   // Changes the hollow into a layout, as far as your materials go. What's the
@@ -306,6 +307,7 @@ KA.build = (() => {
   function openLayout(d, who) {
     const bad = checkLayout(d);
     if (bad) return { why: bad };
+    if (d.version === 1) d = { ...d, moved: TH.smallLantern(d.moved) };
     if (!unlocked()) return { why: "Building opens once Odori's shrine reaches level 1." };
     const same = (a, b) => a.type === b.type && a.gx === b.gx && a.gy === b.gy, want = d.pieces.filter(p => !S.pieces.some(q => same(p, q)));
     for (const p of [...S.pieces]) if (!d.pieces.some(q => same(p, q))) takeBack(p.id);

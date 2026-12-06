@@ -2,6 +2,11 @@
 
 Newest first.
 
+## The giant lantern is the right size (2026-12-06)
+
+- The stone lantern behind the red torii at the shrine stairs is now the size of the other lanterns and stands on the ground beside the torii, as in the game's 0.17 taming + maps build. The :8444 test server still has the giant one; once it's fixed there, this game uses the server's.
+- If you'd already moved it in build mode, it stays where you put it, at the nearest size.
+
 ## No more getting stuck zoomed in on a phone (2026-12-06)
 
 - Double-tapping a button no longer zooms the whole page. If the page does get zoomed, a two-finger pinch works anywhere, the map included, so you can zoom back out.

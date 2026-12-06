@@ -162,6 +162,15 @@ function bakeCells(col, W, H, scale, standable, stampAt) {
   return { cols, rows, body, rgb, counts, chr, kind, stamp };
 }
 
+// Crim's fixes to the map that the test server doesn't have yet. Each is used only
+// while the game's file still has the old numbers, so it steps aside once the
+// server has its own. The copied map file stays as the game has it.
+//   lantern-a: about three times too big, with its foot on the cliff (fixed in
+//   the game's 0.17 taming + maps branch, commit fa0ec1a).
+const FIXES = {
+  shrine_hollow: [{ id: 'lantern-a', was: { point: [700, 350], draw_scale: 1 }, now: { point: [758, 450], draw_scale: 0.35 } }],
+};
+
 const index = json('data/maps/index.json');
 const manifest = json('assets/maps/placeholder/props/props_manifest.json');
 const env = json('data/environment_art.json');
@@ -183,7 +192,13 @@ fs.writeFileSync(path.join(ROOT, 'data/maps/index.json'), text('data/maps/index.
 for (const id of index) {
   const raw = text(`data/maps/${id}.json`);
   fs.writeFileSync(path.join(ROOT, `data/maps/${id}.json`), raw);
-  const map = JSON.parse(raw);
+  const map = JSON.parse(raw), fixed = [];
+  for (const f of FIXES[id] || []) {
+    const p = (map.props || []).find(q => q.id === f.id);
+    if (!p || JSON.stringify(p.point) !== JSON.stringify(f.was.point) || +(p.draw_scale ?? 1) !== f.was.draw_scale) continue;
+    Object.assign(p, f.now);
+    fixed.push({ id: f.id, ...f.now });
+  }
   const bg = img(map.image.path);
   const W = bg.width, H = bg.height, scale = +map.image.scale, [ox, oy] = map.image.origin.map(Number);
 
@@ -283,6 +298,7 @@ for (const id of index) {
 
   fs.writeFileSync(path.join(ROOT, `data/glyphs/${id}.bin`), body);
   out.maps[id] = { cols, rows, stamps: stamps.slice() };
+  if (fixed.length) out.maps[id].fixes = fixed;
 
   // Build mode (ASCII only) moves things about on the map with the stations. For
   // each standing sprite: the box of cells it changes, the bare painting there
