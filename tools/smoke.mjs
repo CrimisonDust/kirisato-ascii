@@ -43,7 +43,7 @@ const PLAY = `(async () => {
   if (!$('#btnLog').hidden) { $('#btnLog').click(); await wait(300); if ($('#actionLog').hidden) throw new Error('the log did not open'); }
   const B = KA.build, me = KA.debug.state.player, stock = () => JSON.stringify(['wood', 'stone', 'herbs'].map(B.have));
   B.state.anytime = true;
-  for (const item of ['wood', 'stone', 'herbs']) KA.gather.state.bag[item] += 20;
+  for (const item of ['wood', 'stone', 'herbs']) KA.gather.state.bag[item] += 60;
   const before = stock();
   $('#btnBuild').click(); await wait(300);
   if ($('#buildBar').hidden) throw new Error('the build bar did not open');
@@ -58,8 +58,24 @@ const PLAY = `(async () => {
   KA.debug.autosave();
   for (const p of [...B.state.pieces]) B.takeBack(p.id);
   if (B.state.pieces.length || stock() !== before) throw new Error('taking pieces back did not return what they cost');
+  const TH = KA.things, shrub = 'decor-shrub';
+  if (B.resize(shrub, -1, null)) throw new Error('a shrub would not shrink');
+  TH.hold(shrub);
+  if (B.setThing(shrub, 20, 10, null)) throw new Error('a shrub would not move');
+  B.remove(shrub);
+  const plan = JSON.parse(JSON.stringify(B.layout()));
+  if (plan.moved.length !== 1 || !plan.for_the_map.moved[0].removed) throw new Error('the layout file missed a change');
+  if (B.bringBack(null) || B.thingHome(shrub, null) || TH.save().length) throw new Error('a shrub would not go back');
+  if (B.openLayout(plan, null).stuck || JSON.stringify(TH.save()) !== JSON.stringify(plan.moved)) throw new Error('the layout did not open as it was saved');
+  B.thingHome(shrub, null);
   $('#bbClose').click();
   KA.debug.autosave();
+  const now = JSON.parse(JSON.stringify(KA.save.read(KA.save.worlds(KA.debug.state.profile)[0].id) || {})), six = now.save || now;
+  if (six.build) {
+    six.version = 6; delete six.build.moved; delete six.build.painting;
+    const old = KA.save.check(six);
+    if (!old.ok || old.save.build.moved.length) throw new Error('an older save does not open: ' + old.why);
+  } else throw new Error('no save to check');
   return KA.cats.list.length + ' cats, ' + KA.world.sites.length + ' pick-ups, ' + $('#tVer').textContent;
 })()`;
 

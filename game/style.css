@@ -523,7 +523,7 @@ body.touch #actionLog { max-height: calc(100vh - 220px); }
 }
 
 /* ---------- Build mode (ASCII only) ---------- */
-#buildBar { position: fixed; z-index: 9; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom)); width: min(820px, calc(100vw - 24px));
+#buildBar { position: fixed; z-index: 9; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom)); width: min(1180px, calc(100vw - 24px));
   background: var(--paper); color: var(--pink); border-radius: 12px; padding: 10px 12px; box-shadow: 0 0 0 1px var(--gold-soft), 0 0 0 4px var(--night2), 0 0 0 5px var(--gold-soft), 0 10px 26px #000a; }
 .bb-head { display: flex; align-items: center; gap: 14px; }
 .bb-head h2 { font: 700 20px var(--display); margin: 0; white-space: nowrap; }
@@ -532,8 +532,8 @@ body.touch #actionLog { max-height: calc(100vh - 220px); }
 #buildBar kbd { font: 600 11px var(--sans); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; opacity: 0.7; }
 #buildBar button { font-size: 13px; padding: 6px 10px; color: var(--gold-ink); background: var(--night2); border: 1px solid var(--gold); border-radius: 8px; white-space: nowrap; }
 #buildBar button:disabled { opacity: 0.45; cursor: not-allowed; }
-#bbPieces { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
-#buildBar #bbPieces button { display: grid; justify-items: center; gap: 1px; padding: 4px; background: #fffaf0; color: var(--pink); border-color: var(--line); min-width: 0; }
+#bbPieces { display: flex; gap: 6px; margin: 8px 0; padding-bottom: 2px; overflow-x: auto; scrollbar-width: thin; }
+#buildBar #bbPieces button { display: grid; justify-items: center; gap: 1px; flex: 1 0 106px; padding: 4px; background: #fffaf0; color: var(--pink); border-color: var(--line); min-width: 0; }
 #buildBar #bbPieces button:hover { border-color: var(--gold-soft); }
 #buildBar #bbPieces button[aria-pressed="true"] { background: #dcebd5; border-color: var(--moss); box-shadow: inset 0 0 0 1px var(--moss); }
 #bbPieces b { font-size: 12.5px; }
@@ -546,6 +546,9 @@ body.touch #actionLog { max-height: calc(100vh - 220px); }
 .bb-acts { display: flex; gap: 6px; justify-content: flex-end; }
 body.building #keys, body.building #btnE, body.building #btnJog, body.building #joyhint { display: none; }
 body.building #view { cursor: crosshair; }
+body.lassoing :is(#joyzone, #joy) { display: none; }
+body.lassoing #view { touch-action: none; }
+#buildBar #bbLasso[aria-pressed="true"] { background: var(--rust); }
 body.touch #buildBar kbd { display: none; }
 @media (max-width: 700px), (max-height: 480px) {
   #buildBar { padding: 7px 8px; width: calc(100vw - 16px); bottom: calc(8px + env(safe-area-inset-bottom)); }
@@ -566,3 +569,5 @@ body.touch #buildBar kbd { display: none; }
   #bbPieces { margin: 4px 0; }
   .bb-foot { flex-wrap: nowrap; min-height: 32px; }
 }
+#bbPieces button { position: relative; }
+#buildBar #bbPieces kbd { position: absolute; left: 7px; top: 7px; background: #fffaf0; color: var(--ink-soft); opacity: 1; border: 0; }

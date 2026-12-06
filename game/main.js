@@ -180,7 +180,7 @@
   // the old picture slides over (with what each cell shows) and only the new edge is painted.
   function paintLayer() {
     const row = currentMap(), cols = view.cols, rows = view.rows;
-    if (laid && laid.map === row.id && laid.cw === view.cw && anim.length === cols * rows) {
+    if (laid && laid.map === row.id && laid.cw === view.cw && laid.moved === KA.things.state.version && anim.length === cols * rows) {
       const dc = cam.c - laid.c, dr = cam.r - laid.r;
       if (!dc && !dr) return;
       if (Math.abs(dc) < cols / 2 && Math.abs(dr) < rows / 2) {
@@ -199,13 +199,13 @@
         if (dc < 0) paintCells(0, -dc, 0, rows);
         if (dr > 0) paintCells(0, cols, rows - dr, rows);
         if (dr < 0) paintCells(0, cols, 0, -dr);
-        laid = { map: row.id, c: cam.c, r: cam.r, cw: view.cw };
+        laid = { map: row.id, c: cam.c, r: cam.r, cw: view.cw, moved: KA.things.state.version };
         return;
       }
     }
     paintCells(0, cols, 0, rows);
     anim = new Uint8Array(cols * rows);
-    laid = { map: row.id, c: cam.c, r: cam.r, cw: view.cw };
+    laid = { map: row.id, c: cam.c, r: cam.r, cw: view.cw, moved: KA.things.state.version };
   }
 
   // Water ripples drift along with a glint on the crest; a slow gust rolls over
@@ -255,6 +255,7 @@
     drawSites(row);
     drawStations(row);
     drawFlatPieces(row);
+    drawThings(row);
 
     // Everyone standing on this map, drawn back to front by where their feet are.
     // Cats and travelers are small 3D models drawn in characters (figure.js,
@@ -265,15 +266,16 @@
     const [psx, psy] = KA.iso.toScreen(state.player.x, state.player.y);
     const figures = [{ y: psy, sx: psx, kind: 'player', c: pc, r: pr }];
     for (const cat of C.all()) {
-      const [x, y] = catPoint(cat);
+      // Asleep on a cat tower, it's up on its perch.
+      const up = cat.nap.state === 'sleep' && B.perch(cat.nap.spot, cat.nap.slot), [x, y] = up ? [up.x, up.y] : catPoint(cat);
       if (W.mapAt(x, y) !== row.id) continue;
       const [sx, sy] = KA.iso.toScreen(x, y);
       const [c, r] = W.cellOf(row.id, sx, sy);
-      figures.push({ y: sy, sx, kind: 'cat', cat, c, r });
+      figures.push({ y: up ? KA.iso.toScreen(...up.foot)[1] + 0.1 + (100 - up.z) / 1000 : sy, sy, sx, kind: 'cat', cat, c, r, up: up ? up.z * KA.fig.KZ : 0 });
     }
     for (const p of piecesOn(row)) {
       if (B.def(p.type).flat) continue;
-      const [sx, sy] = KA.iso.toScreen(...B.middle(p.type, p.gx, p.gy)), [c, r] = W.cellOf(row.id, sx, sy);
+      const [sx, sy] = KA.iso.toScreen(...standing(p)), [c, r] = W.cellOf(row.id, sx, sy);
       figures.push({ y: sy, sx, kind: 'piece', piece: p, c, r });
     }
     figures.sort((a, b) => a.y - b.y);
@@ -290,8 +292,8 @@
         drawPiece(f.piece, f.sx, f.y, hidden);
       } else {
         // A cat asleep on something you've built lies on top of it.
-        const cat = f.cat, up = cat.nap.state === 'sleep' && cat.nap.spot.startsWith('built-') ? 4 : 0;
-        const box = drawSprite(catSprite(cat, t), f.sx, f.y - up, hidden);
+        const cat = f.cat, up = f.up || (cat.nap.state === 'sleep' && cat.nap.spot.startsWith('built-') ? 4 : 0);
+        const box = drawSprite(catSprite(cat, t), f.sx, f.sy - up, hidden);
         hits.push({ id: cat.id, x0: box.x0 * view.k / view.dpr, y0: box.top * view.k / view.dpr, x1: box.x1 * view.k / view.dpr, y1: box.bottom * view.k / view.dpr });
         const mark = catMark(cat, t);
         // A wild cat goes by its coat until it's tamed (D-004).
@@ -353,7 +355,7 @@
   function veil(row, site) {
     const cells = row.cells, cw = view.cw, ch = view.ch;
     let v = veils.get(site.id);
-    if (v && v.cw === cw) return v;
+    if (v && v.cw === cw && v.map === KA.things.state.version) return v;
     const at = site.cells.map(i => [i % cells.cols, (i / cells.cols) | 0]);
     const c0 = Math.min(...at.map(p => p[0])), r0 = Math.min(...at.map(p => p[1]));
     const c1 = Math.max(...at.map(p => p[0])) + 1, r1 = Math.max(...at.map(p => p[1])) + 1;
@@ -370,7 +372,7 @@
       if (g) W.paintCell(img.data, canvas.width, row, g[0], g[1], (mc - c0) * cw, (mr - r0) * ch, cw, ch);
     }
     canvas.getContext('2d').putImageData(img, 0, 0);
-    v = { cw, canvas, c0, r0 };
+    v = { cw, canvas, c0, r0, map: KA.things.state.version };
     veils.set(site.id, v);
     return v;
   }
@@ -380,6 +382,7 @@
     const cells = row.cells, cw = view.cw, ch = view.ch, [gw, gh] = W.glyphs.cell;
     for (const site of row.sites) {
       if (!G.resting(site.id)) continue;
+      if (!site.cells.length) continue; // in your hand
       const v = veil(row, site);
       ctx.globalAlpha = 0.68;
       ctx.drawImage(v.canvas, (v.c0 - cam.c) * cw, (v.r0 - cam.r) * ch);
@@ -516,13 +519,21 @@
     const g = BV.ghost();
     return g ? [...B.state.pieces.filter(p => !BV.hidden(p.id)), g] : B.state.pieces;
   }
-  function drawPiece(p, sx, sy, hidden) {
-    const box = KA.buildArt.BOXES[p.type], [gw, gh] = W.glyphs.cell, row = currentMap();
+  // Where a piece stands: its middle, or a cat tower's post.
+  const standing = p => (p.type === 'tower' ? [p.gx * B.TILE, p.gy * B.TILE] : B.middle(p.type, p.gx, p.gy));
+  // part 'Mat': what lies on the ground under a tower or a shelter.
+  function drawPiece(p, sx, sy, hidden, part = '') {
+    const art = p.type + part;
+    // A toy wobbles while a cat plays with it.
+    if (B.def(p.type).toy && !p.ghost && !reducedMotion.matches && C.list.some(c => c.activity === 'PLAY' && Math.hypot(c.x - p.gx * B.TILE, c.y - p.gy * B.TILE) < 40)) sx += Math.round(Math.sin(performance.now() / 130 + p.id) * 2.5);
+    // The shelter's roof fades while you're under it.
+    const under = p.type === 'shelter' && !part && [p.gx, p.gy].every((v, i) => Math.abs([state.player.x, state.player.y][i] / B.TILE - v - 1) < 2);
+    const box = KA.buildArt.BOXES[art], [gw, gh] = W.glyphs.cell, row = currentMap();
     const x = (sx + box.x0 - row.origin[0]) / gw - cam.c, y = (sy + box.y0 - row.origin[1]) / gh - cam.r;
     if (x > view.cols || y > view.rows || x + box.w / gw < 0 || y + box.h / gh < 0) return;
     const joins = p.type === 'fence' ? B.joins(p) : 0, look = joins ? 0 : p.look;
-    const sp = sprite(`#${p.type}|${look}|${joins}`, box, () => KA.buildArt.look(p.type, look, joins, figDetail()));
-    const b = drawSprite(sp, sx, sy, hidden, p.ghost ? (p.bad ? 0.5 : 0.8) : 1), k = view.k / view.dpr;
+    const sp = sprite(`#${art}|${look}|${joins}`, box, () => KA.buildArt.look(art, look, joins, figDetail()));
+    const b = drawSprite(sp, sx, sy, hidden, p.ghost ? (p.bad ? 0.5 : 0.8) : under ? 0.4 : 1), k = view.k / view.dpr;
     if (!p.ghost) pieceHits.push({ id: p.id, x0: b.x0 * k, y0: b.top * k, x1: b.x1 * k, y1: b.bottom * k });
   }
   // A ground point in screen pixels, and the ground under a click (CSS pixels).
@@ -530,6 +541,7 @@
     const row = currentMap(), [gw, gh] = W.glyphs.cell, [sx, sy] = KA.iso.toScreen(x, y);
     return [((sx - row.origin[0]) / gw - cam.c) * view.cw * view.k, ((sy - row.origin[1]) / gh - cam.r) * view.ch * view.k];
   }
+  const cellUnder = (cx, cy) => [cx * view.dpr / view.k / view.cw + cam.c, cy * view.dpr / view.k / view.ch + cam.r];
   function groundUnder(cx, cy) {
     const row = currentMap(), [gw, gh] = W.glyphs.cell;
     const sx = (cx * view.dpr / view.k / view.cw + cam.c) * gw + row.origin[0], sy = (cy * view.dpr / view.k / view.ch + cam.r) * gh + row.origin[1];
@@ -541,7 +553,7 @@
     pieceHits = [];
     const list = piecesOn(row).map(p => ({ p, s: KA.iso.toScreen(...B.middle(p.type, p.gx, p.gy)) })).sort((a, b) => a.s[1] - b.s[1]);
     if (!list.length && !BV.isOpen()) return;
-    for (const { p, s } of list) if (B.def(p.type).flat) drawPiece(p, s[0], s[1], W.inFront(row, ...W.cellOf(row.id, s[0], s[1]), s[1]));
+    for (const { p, s } of list) if (B.def(p.type).flat || B.def(p.type).mat) drawPiece(p, s[0], s[1], W.inFront(row, ...W.cellOf(row.id, s[0], s[1]), s[1]), B.def(p.type).mat ? 'Mat' : '');
     const rad = 84 * view.cw / W.glyphs.cell[0] * view.k;
     ctx.globalCompositeOperation = 'lighter';
     for (const { p } of list) {
@@ -562,6 +574,23 @@
     if (BV.isOpen()) BV.drawGround(ctx, groundAt, view.dpr);
     ctx.setTransform(view.k, 0, 0, view.k, 0, 0);
     ctx.font = `600 ${view.fs}px ${mono}`;
+  }
+  // While you build: a gold edge round what you point at or have picked, and the thing in your hand.
+  function drawThings(row) {
+    if (!BV.isOpen() || row.id !== B.MAP) return;
+    const V = BV.state, TH = KA.things, cw = view.cw, ch = view.ch;
+    const show = (id, dc, dr, edge, alpha) => {
+      const t = TH.get(id);
+      if (!t || !t.name || t.sort === 'cache') return;
+      const cv = TH.picture(id, cw, ch, edge);
+      ctx.globalAlpha = alpha;
+      const b = TH.shape(id).box;
+      ctx.drawImage(cv, (b[0] + dc - cam.c) * cw, (b[1] + dr - cam.r) * ch);
+      ctx.globalAlpha = 1;
+    };
+    ctx.setTransform(view.k, 0, 0, view.k, 0, 0);
+    if (V.carry) { const bad = !!BV.thingWhy(); show(V.thing, ...V.carry, false, bad ? 0.5 : 0.92); if (!bad) show(V.thing, ...V.carry, true, 0.5); return; }
+    for (const id of new Set([V.over, V.thing])) { const m = id && TH.spot(id); if (id) show(id, m ? m.dc : 0, m ? m.dr : 0, true, id === V.thing ? 1 : 0.55); }
   }
   function openBuild() {
     if (!playing) return;
@@ -666,6 +695,7 @@
     else if (moving) want = 'walk';
     else if (cat.activity === 'OBSERVE' || cat.activity === 'WORK' || cat.activity.startsWith('WAITING')) want = 'sitIdle';
     else if (cat.activity === 'HANG') want = 'groom';
+    else if (cat.activity === 'PLAY' && B.toys().some(p => Math.hypot(cat.x - p[0], cat.y - p[1]) < 40)) want = ['stretch', 'idle', 'sitIdle'][Math.floor(t / 900 + cat.number) % 3];
     else if (cat.activity === 'PLAY' && ((t / 1000 + cat.number * 0.9) % 4) < 0.8) want = 'stretch';
     const opened = state.card === cat.id;
     if (opened && !a.card && want === 'idle' && cat.rescued) { a.kind = 'meow'; a.since = t; }
@@ -752,7 +782,7 @@
     if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
     if (playing && loaded && $('#menu').hidden && $('#title').hidden) {
       if (e.code === 'KeyJ') { e.preventDefault(); if (!e.repeat) toggleJournal(); return; }
-      if (e.code === 'KeyL' && L.enabled()) { e.preventDefault(); if (!e.repeat) KA.logView.toggle(); return; }
+      if (e.code === 'KeyL' && L.enabled() && !BV.isOpen()) { e.preventDefault(); if (!e.repeat) KA.logView.toggle(); return; }
     }
     if (paused) return;
     if (KEYMAP[e.code]) { keys.add(KEYMAP[e.code]); tapped.add(KEYMAP[e.code]); e.preventDefault(); }
@@ -800,7 +830,7 @@
     // While you build, a short tap in the thumb-stick area is a tap on the ground.
     const tap = BV.isOpen() && !paused && e.type === 'pointerup' && performance.now() - stickAt < 350 && Math.hypot(e.clientX - ox, e.clientY - oy) < 10;
     jid = null; jx = jy = 0; joy.hidden = true;
-    if (tap) { BV.tap(e.clientX, e.clientY, true); needsDraw = true; }
+    if (tap) { BV.tap(e.clientX, e.clientY, true); BV.release(e.clientX, e.clientY); needsDraw = true; }
   };
   zone.addEventListener('pointerup', endStick);
   zone.addEventListener('pointercancel', endStick);
@@ -1132,16 +1162,21 @@
   }
   canvas.addEventListener('pointerdown', e => {
     if (BV.isOpen() && !paused) {
-      if (e.button === 0) BV.tap(e.clientX, e.clientY, e.pointerType !== 'mouse');
+      if (e.button === 0 && e.isPrimary) {
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* dragging still works without capture */ }
+        BV.tap(e.clientX, e.clientY, e.pointerType !== 'mouse');
+      }
       needsDraw = true;
       e.preventDefault();
     } else if (tapCat(e)) e.preventDefault();
   });
   canvas.addEventListener('pointermove', e => {
-    if (!BV.isOpen() || paused || e.pointerType !== 'mouse') return;
+    if (!BV.isOpen() || paused || !e.isPrimary || (e.pointerType !== 'mouse' && !BV.state.lasso)) return;
     if (e.buttons & 1) BV.drag(e.clientX, e.clientY); else BV.hover(e.clientX, e.clientY);
     needsDraw = true;
   });
+
+  for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, e => { if (BV.isOpen() && e.isPrimary) { BV.release(e.clientX, e.clientY); needsDraw = true; } });
 
   // ---------- simulation ----------
   // The same movement as the game's host: input turned onto the ground,
@@ -1325,6 +1360,8 @@
     state.lastSaved = null;
     showLastSaved();
     cam.ready = false;
+    oldLayout = null; $('#layoutUndo').hidden = true;
+    laid = null; // the map may have things moved
     needsDraw = true;
     playing = true;
     hideScreens();
@@ -1332,10 +1369,72 @@
     syncMenu();
     autosave();
     keyHint();
-    if (lost) toast(`The map changed, so ${plural(lost, 'piece')} you built didn't fit any more. The materials are back in your bag.`);
+    if (lost) toast(`The map changed, so ${plural(lost, 'piece')} you built didn't fit any more. Materials are back in your bag, and moved things are home.`);
     return moved;
   }
 
+  // Layouts: what you've built and moved, as a file (build.js).
+  let oldLayout = null;
+  function useLayout(data, undoing) {
+    const before = B.layout(), done = B.openLayout(data, { you: [state.player.x, state.player.y], cats: C.all().map(c => [c.x, c.y]) });
+    if (done.why) { toast(done.why); return; }
+    oldLayout = undoing ? null : before;
+    $('#layoutUndo').hidden = !oldLayout;
+    laid = null; state.dirty = true; needsDraw = true;
+    const bits = [undoing ? 'Your old layout is back.' : 'Layout opened.'];
+    if (done.built < done.want) bits.push(`${done.built} of ${plural(done.want, 'new piece')} built.`);
+    if (done.short.length) bits.push(`You need ${done.short.join(' and ')} for the rest.`);
+    if (done.stuck) bits.push(`${done.stuck} didn't fit.`);
+    toast(bits.join(' '));
+  }
+  $('#layoutSave').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(B.layout(), null, 1)], { type: 'application/json' }));
+    a.download = 'shrine-hollow-layout.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('Layout saved. Check your downloads.');
+  });
+  // The whole of Shrine Hollow as it is now, the painting's shape, without people, cats or signs.
+  function hollowPicture() {
+    const row = W.maps[B.MAP], { cols, rows } = row.cells, cw = 4, ch = 8, cv = document.createElement('canvas');
+    cv.width = cols * cw; cv.height = rows * ch;
+    W.makeMasks(cw, ch, `600 8px ${mono}`);
+    const img = new ImageData(cv.width, cv.height), g = cv.getContext('2d');
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) W.paintCell(img.data, cv.width, row, c, r, c * cw, r * ch, cw, ch);
+    W.makeMasks(view.cw, view.ch, `600 ${view.fs}px ${mono}`);
+    g.putImageData(img, 0, 0);
+    const list = B.state.pieces.flatMap(p => {
+      const d = B.def(p.type), at = q => KA.iso.toScreen(...q), m = at(B.middle(p.type, p.gx, p.gy)), joins = p.type === 'fence' ? B.joins(p) : 0, out = [];
+      if (d.mat) out.push({ art: p.type + 'Mat', at: m, y: m[1] - 1e5, p, joins });
+      const s = at(standing(p));
+      out.push({ art: p.type, at: s, y: s[1] - (d.flat ? 1e5 : 0), p, joins });
+      return out;
+    }).sort((a, b) => a.y - b.y);
+    for (const { art, at, p, joins } of list) {
+      const box = KA.buildArt.BOXES[art];
+      g.drawImage(KA.fig.paintCanvas(KA.buildArt.look(art, joins ? 0 : p.look, joins, 1), box.w, box.h, mono), at[0] + box.x0 - row.origin[0], at[1] + box.y0 - row.origin[1]);
+    }
+    return cv;
+  }
+  $('#layoutPic').addEventListener('click', () => hollowPicture().toBlob(blob => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'shrine-hollow-layout.png';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('Picture saved. Check your downloads.');
+  }, 'image/png'));
+  $('#layoutOpen').addEventListener('click', () => $('#layoutFile').click());
+  $('#layoutFile').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    let data = null;
+    try { data = JSON.parse(await file.text()); } catch (err) { /* openLayout says so */ }
+    useLayout(data, false);
+  });
+  $('#layoutUndo').addEventListener('click', () => { if (oldLayout) useLayout(oldLayout, true); });
   $('#saveFile').addEventListener('click', () => {
     KA.save.download(state, worldMeta(), C.save(), G.save(), ST.save(), J.save(), B.save());
     toast('Saved to a file. Check your downloads.');
@@ -1798,6 +1897,15 @@
     ground: groundUnder,
     // The piece drawn under a click, the front one first.
     pieceAt: (x, y) => { const hit = pieceHits.findLast(p => x >= p.x0 - 3 && x <= p.x1 + 3 && y >= p.y0 - 3 && y <= p.y1 + 3); return hit ? hit.id : 0; },
+    // Map cells and things under a click, and the screen place of a map cell.
+    cell: (x, y) => cellUnder(x, y).map(Math.floor),
+    cellExact: (x, y) => cellUnder(x, y),
+    cellAt: (c, r) => [(c - cam.c) * view.cw * view.k, (r - cam.r) * view.ch * view.k],
+    thingAt: (x, y) => {
+      const c = cellUnder(x, y), cp = W.resolve(C.data.cats.cache_point), [sx, sy] = cp ? KA.iso.toScreen(...cp) : [-1e6, 0], q = W.cellOf(B.MAP, sx, sy);
+      return Math.abs(c[0] - q[0]) < 5 && c[1] > q[1] - 4 && c[1] < q[1] + 2 ? 'trail-cache' : KA.things.at(...c.map(Math.floor));
+    },
+    remap: () => { laid = null; needsDraw = true; },
     changed: () => { state.dirty = true; needsDraw = true; },
     resized: () => { cardCover = Math.max(0, window.innerHeight - $('#buildBar').getBoundingClientRect().top); needsDraw = true; },
     close: closeBuild,
@@ -1878,7 +1986,7 @@
   setProfile(KA.save.PROFILES.includes(lastProfile) ? lastProfile : 'Yasu');
   showScreen('#title');
   $('#btnContinue').disabled = $('#btnNew').disabled = $('#btnLoad').disabled = true;
-  Promise.all([W.load(), C.load(), W.loadTitle(), G.load(), ST.load(), L.load(), J.load()]).then(([g, , title]) => {
+  Promise.all([W.load().then(g => KA.things.load().then(() => g)), C.load(), W.loadTitle(), G.load(), ST.load(), L.load(), J.load()]).then(([g, , title]) => {
     KA.portrait.load();
     loaded = true;
     titleCells = title;
@@ -1901,5 +2009,5 @@
   requestAnimationFrame(frame);
 
   // A small window for testing in the browser console.
-  KA.debug = { state, cam, view, step, keys, hits: () => hits, draw: () => { needsDraw = true; }, redraw: () => { resize(); updateCamera(...playerCell()); draw(performance.now()); }, showTitle, play, openCard, fillCard, autosave };
+  KA.debug = { state, cam, view, step, keys, hits: () => hits, draw: () => { needsDraw = true; }, redraw: () => { resize(); updateCamera(...playerCell()); draw(performance.now()); }, showTitle, play, openCard, fillCard, autosave, hollowPicture, useLayout };
 })();

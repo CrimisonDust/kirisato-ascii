@@ -2,6 +2,18 @@
 
 Newest first.
 
+## Move the whole map (2026-12-06)
+
+ASCII only, like building. The game's own map isn't changed.
+
+- **Move what's on the map.** In build mode (B), click a station, Odori's shrine, a tree, gate, lantern, rock or pick-up, then drag it. Stations and the shrine can move once they're repaired. What they do moves too: cats work at the new spot, and you walk round things where they are now.
+- **The lasso (L)** moves any other bit of the painting: draw round it and drag it away. A cut can stand up or lie flat.
+- **Smaller, bigger, remove.** The - and + buttons change a thing's size; Remove takes it off the map and Bring back returns it. Stations, the shrine and pick-ups can't be removed. Put back returns anything to where the game has it.
+- **You still can't block the way** to a station, pick-up, exit, nap spot, cat or yourself.
+- **Layout files.** Under Layout in the menu: Save layout, Save picture and Open layout, with Undo. The file lists every change in the pixels of the game's own map, so it can be given to Claude with "change the map to look like this".
+- **Four new pieces:** a yarn ball and a feather toy that cats play beside, a cat tower with two perches and a mat, and a shelter for three cats. Keys 1 to 9 and 0 choose a piece.
+- **Saves keep what you've moved.** Older worlds open as they were. If the game's painting changes, things cut from it go back to where the game has them.
+
 ## Building (2026-12-06)
 
 ASCII only: this isn't in the game. Crim asked to try base building here first.

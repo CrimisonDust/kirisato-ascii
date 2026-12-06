@@ -609,6 +609,11 @@ KA.cats = (() => {
   function roamPoint(cat) {
     const A = D.activities, allowed = [A.home_region];
     const pick = pickSeed(cat, 'roam', cat.brain.choices);
+    // A cat in the mood to play heads for a toy you've put down (build.js, ASCII only).
+    if (cat.brain.activity === 'play' && KA.build) {
+      const toys = KA.build.toys().filter(p => W.navSafe(p[0], p[1]) && W.mapAt(p[0], p[1]) === W.mapAt(cat.x, cat.y));
+      if (toys.length) { const p = toys[pick % toys.length], a = (pick % 8) / 8 * Math.PI * 2; return [p[0] + Math.cos(a) * 14, p[1] + Math.sin(a) * 14]; }
+    }
     const region = allowed[pick % allowed.length], points = A.roaming_points[region];
     return W.resolve(points[Math.floor(pick / allowed.length) % points.length]);
   }

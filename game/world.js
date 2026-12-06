@@ -53,7 +53,7 @@ KA.world = (() => {
       row.gates[gate.id] = { id: gate.id, open, polygon };
       if (!open) row.blocked.push(polygon);
     }
-    for (const wall of data.blocked || []) row.blocked.push(poly(wall.polygon));
+    for (const wall of data.blocked || []) row.blocked.push(Object.assign(poly(wall.polygon), { id: String(wall.id || '') }));
     for (const region of data.regions || []) {
       const polygon = poly(region.polygon);
       regions.push({ id: String(region.id), name: String(region.name), area: boundsArea(polygon), polygon, mapId: id });
@@ -490,7 +490,7 @@ KA.world = (() => {
   return {
     load, mapAt, canStand, move, spawn, exitAt, regionName, areaAt, cellOf, drawCell, paintCell, makeMasks, motionOf, inFront,
     resolve, navSafe, route, nearestOpen, loadTitle, loadPicture,
-    inPoly, baseStand, baseNav, setBuilt, routeCell, navGrid: navigation, // for build.js
+    inPoly, baseStand, baseNav, setBuilt, routeCell, navGrid: navigation, getCells, motionAt, resetNav: id => { delete navs[id]; }, // for build.js and things.js
     get glyphs() { return glyphs; }, get maps() { return maps; }, sites, stations, props,
   };
 })();

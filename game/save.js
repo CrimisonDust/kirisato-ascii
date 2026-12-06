@@ -21,7 +21,7 @@ window.KA = window.KA || {};
 
 KA.save = (() => {
   const FORMAT = 'kirisato-ascii-save';
-  const VERSION = 6;
+  const VERSION = 7;
   const PROFILES = ['Yasu', 'Crim'];
   const INDEX = 'kirisato-ascii:worlds';
   const worldKey = id => `kirisato-ascii:world:${id}`;
@@ -66,7 +66,7 @@ KA.save = (() => {
   }
 
   // Checks a save strictly. Returns { ok, save } or { ok: false, why }.
-  // Older saves come back as version 6: a version 1 save as its player's world.
+  // Older saves come back as version 7: a version 1 save as its player's world.
   function check(data) {
     const bad = { ok: false, why: "That file isn't a Kirisato ASCII save." };
     if (!data || typeof data !== 'object' || data.format !== FORMAT) return bad;
@@ -76,13 +76,13 @@ KA.save = (() => {
     const p = data.player;
     if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return { ok: false, why: 'That save has no position.' };
     if (data.playSeconds != null && !(Number.isFinite(data.playSeconds) && data.playSeconds >= 0)) return { ok: false, why: 'That save has a broken play time.' };
-    if (data.version === 1) return { ok: true, save: upgrade5(upgrade4(upgrade3(upgrade2(upgrade(data))))) };
+    if (data.version === 1) return { ok: true, save: upgrade6(upgrade5(upgrade4(upgrade3(upgrade2(upgrade(data)))))) };
     const w = data.world;
     if (!w || typeof w.id !== 'string' || typeof w.name !== 'string' || typeof w.seed !== 'string' || !w.seed) return { ok: false, why: 'That save has no world.' };
     if (!Number.isInteger(w.tamed) || w.tamed < 0 || w.tamed > 28) return { ok: false, why: 'That save has a broken cat count.' };
     if (data.cats != null && (typeof data.cats !== 'object' || !Array.isArray(data.cats.cats))) return { ok: false, why: "That save's cats can't be read." };
     let save = data;
-    for (const [from, step] of [[2, upgrade2], [3, upgrade3], [4, upgrade4], [5, upgrade5]]) if (data.version <= from) save = step(save);
+    for (const [from, step] of [[2, upgrade2], [3, upgrade3], [4, upgrade4], [5, upgrade5], [6, upgrade6]]) if (data.version <= from) save = step(save);
     if (!checkItems(save.items)) return { ok: false, why: "That save's bag can't be read." };
     if (!checkShrine(save.shrine)) return { ok: false, why: "That save's stations can't be read." };
     if (!checkJournal(save.journal)) return { ok: false, why: "That save's journal can't be read." };
@@ -148,6 +148,8 @@ KA.save = (() => {
   }
   // Version 5 → 6: nothing built yet.
   const upgrade5 = v5 => ({ ...v5, version: VERSION, build: { next: 1, pieces: [] } });
+  // Version 6 → 7: nothing on the map moved yet.
+  const upgrade6 = v6 => ({ ...v6, version: VERSION, build: { ...v6.build, painting: '', moved: [] } });
   // The journal must be whole and sound (journal.js check).
   function checkJournal(journal) {
     if (KA.journal && KA.journal.data.page) return KA.journal.check(journal);

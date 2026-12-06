@@ -117,12 +117,12 @@
 
 <!-- Build mode (B), ASCII only: not in the game (game/build.js, buildview.js) -->
 <aside id="buildBar" hidden aria-label="Build">
-  <div class="bb-head"><h2>Build <small>ASCII only</small></h2><span id="bbStock"></span><button id="bbClose"><kbd>B</kbd> Done</button></div>
+  <div class="bb-head"><h2>Build <small>ASCII only</small></h2><span id="bbStock"></span><button id="bbLasso" aria-pressed="false" title="Draw round any bit of the painting to move it"><kbd>L</kbd> Lasso</button><button id="bbClose"><kbd>B</kbd> Done</button></div>
   <div id="bbPieces" role="group" aria-label="Pieces"></div>
   <div class="bb-foot">
     <p id="bbSay" role="status"></p>
     <div class="bb-acts">
-      <button id="bbPlace" hidden><kbd>Enter</kbd> Place</button><button id="bbTurn" hidden><kbd>R</kbd> Turn</button><button id="bbMove" hidden><kbd>M</kbd> Move</button><button id="bbBack" hidden><kbd>X</kbd> Take back</button>
+      <button id="bbPlace" hidden><kbd>Enter</kbd> Place</button><button id="bbTurn" hidden><kbd>R</kbd> Turn</button><button id="bbSmaller" hidden aria-label="Smaller"> −</button><button id="bbBigger" hidden aria-label="Bigger"> +</button><button id="bbMove" hidden><kbd>M</kbd> Move</button><button id="bbBack" hidden><kbd>X</kbd> Take back</button><button id="bbRemove" hidden><kbd>Del</kbd> Remove</button><button id="bbBring" hidden> Bring back</button>
     </div>
   </div>
 </aside>
@@ -156,6 +156,11 @@
   <div class="row"><button id="saveFile">Save to file</button></div>
   <p id="lastSaved"></p>
 
+  <h3>Layout</h3>
+  <p>What you've built and moved in Shrine Hollow, as a file. Share it, open it here, or give it to Claude with the picture and ask for the game's map to match. Opening one uses your own materials. (ASCII only)</p>
+  <div class="row"><button id="layoutSave">Save layout</button><button id="layoutPic">Save picture</button><button id="layoutOpen">Open layout…</button><button id="layoutUndo" hidden>Undo</button></div>
+  <input type="file" id="layoutFile" accept=".json,application/json" hidden>
+
   <h3>Developer view</h3>
   <div class="devbox open">
     <label class="devrow" for="devTamed"><span>Cats tamed</span><input type="range" id="devTamed" min="0" max="28" step="1"><b id="devTamedV">0</b></label>
@@ -179,7 +184,7 @@
   </div>
 
   <h3>About</h3>
-  <p>A one-player copy of the game on the :8444 test server, drawn in characters. Mugi waits wild at the shrine steps: cook rations at the repaired Fireplace, then Observe, Offer a ration and Approach when she's ready. Once Odori's shrine is raised, more wild cats turn up one at a time. Pet and feed tamed cats once a day for trust hearts; at two hearts they'll change jobs or follow you. Gather wood, stone and herbs (E by a pick-up) and repair the stations, where tamed cats work. With the shrine raised, B lets you build in Shrine Hollow: beds and cushions cats nap on, lanterns, fences and more (ASCII only, not in the game). J opens the journal, L the Action Log, I your bag; click or tap a cat, or press E near one, for its card.</p>
+  <p>A one-player copy of the game on the :8444 test server, drawn in characters. Mugi waits wild at the shrine steps: cook rations at the repaired Fireplace, then Observe, Offer a ration and Approach when she's ready. Once Odori's shrine is raised, more wild cats turn up one at a time. Pet and feed tamed cats once a day for trust hearts; at two hearts they'll change jobs or follow you. Gather wood, stone and herbs (E by a pick-up) and repair the stations, where tamed cats work. With the shrine raised, B lets you build in Shrine Hollow: beds and cushions cats nap on, toys, lanterns, fences and more, and move what's on the map (ASCII only, not in the game). J opens the journal, L the Action Log, I your bag; click or tap a cat, or press E near one, for its card.</p>
   <p id="syncNote" class="sync"></p>
   <p>Copied from the game's <span id="mapVersion">loading…</span>. A nightly check compares it with the test server. The cast is rolled with Crim's Cat Maker mock.</p>
   <div class="row"><a href="plan/">Read the plan</a></div>
@@ -263,6 +268,7 @@
 <script src="game/travelers.js"></script>
 <script src="game/gather.js"></script>
 <script src="game/stations.js"></script>
+<script src="game/things.js"></script>
 <script src="game/build.js"></script>
 <script src="game/buildart.js"></script>
 <script src="game/buildview.js"></script>

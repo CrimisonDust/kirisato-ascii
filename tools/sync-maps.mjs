@@ -9,6 +9,7 @@
 //   data/maps/*.json      the game's own map files, copied as they are
 //   data/glyphs.json      the glyph grid for each map, and where it came from
 //   data/glyphs/<id>.bin  the cells (deflated): colour, character, kind, standing sprite
+//   data/glyphs/<id>-things.bin  each standing sprite on its own, and the painting behind it, so build mode can move it
 //   data/glyphs/title.bin the title painting, as glyphs
 //   data/glyphs/portrait-mugi.bin  Mugi's portrait, as colours (needs ffmpeg)
 //   data/game/*.json      the game's cat, item and gathering data (cats, rhythm, nap spots, items, bag…), copied as it is
@@ -158,7 +159,7 @@ function bakeCells(col, W, H, scale, standable, stampAt) {
     }
   }
   const body = zlib.deflateSync(Buffer.concat([planes, chr, kind, stamp]), { level: 9 });
-  return { cols, rows, body, rgb, counts };
+  return { cols, rows, body, rgb, counts, chr, kind, stamp };
 }
 
 const index = json('data/maps/index.json');
@@ -268,6 +269,7 @@ for (const id of index) {
     } });
   }
   for (const g of ground.sort((a, b) => a.y - b.y)) g.draw();
+  const bare = col.slice();
   for (const s of standing.sort((a, b) => a.y - b.y)) s.draw();
   if (stamps.length > 255) throw new Error(`${id}: too many standing sprites`);
 
@@ -280,7 +282,39 @@ for (const id of index) {
   const { cols, rows, body, rgb, counts } = bakeCells(col, W, H, scale, standable, stampAt);
 
   fs.writeFileSync(path.join(ROOT, `data/glyphs/${id}.bin`), body);
-  out.maps[id] = { cols, rows, stamps };
+  out.maps[id] = { cols, rows, stamps: stamps.slice() };
+
+  // Build mode (ASCII only) moves things about on the map with the stations. For
+  // each standing sprite: the box of cells it changes, the bare painting there
+  // (R, G, B, character, kind), then the sprite alone on it (the same, and 1 where it stands).
+  if ((map.stations || []).length) {
+    const plain = bakeCells(bare, W, H, scale, standable, new Uint8Array(W * H)), parts = [], boxes = [];
+    standing.forEach(s => {
+      col.set(bare); stampAt.fill(0); stamps.length = 0;
+      s.draw();
+      const one = bakeCells(col, W, H, scale, standable, stampAt), n = cols * rows;
+      let c0 = cols, r0 = rows, c1 = 0, r1 = 0;
+      for (let i = 0; i < n; i++) {
+        if (one.rgb[i * 3] === plain.rgb[i * 3] && one.rgb[i * 3 + 1] === plain.rgb[i * 3 + 1] && one.rgb[i * 3 + 2] === plain.rgb[i * 3 + 2] && !one.stamp[i]) continue;
+        const c = i % cols, r = (i / cols) | 0;
+        c0 = Math.min(c0, c); c1 = Math.max(c1, c + 1); r0 = Math.min(r0, r); r1 = Math.max(r1, r + 1);
+      }
+      const w = Math.max(0, c1 - c0), h = Math.max(0, r1 - r0), box = Buffer.alloc(w * h * 11);
+      for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+        const i = (r + r0) * cols + c + c0, k = r * w + c;
+        [plain, one].forEach((b, q) => {
+          for (let p = 0; p < 3; p++) box[(q * 5 + p) * w * h + k] = Math.min(252, Math.round(b.rgb[i * 3 + p] / 4) * 4);
+          box[(q * 5 + 3) * w * h + k] = b.chr[i]; box[(q * 5 + 4) * w * h + k] = b.kind[i];
+        });
+        box[10 * w * h + k] = one.stamp[i] ? 1 : 0;
+      }
+      boxes.push([c0, r0, w, h]); parts.push(box);
+    });
+    const things = zlib.deflateSync(Buffer.concat(parts), { level: 9 });
+    fs.writeFileSync(path.join(ROOT, `data/glyphs/${id}-things.bin`), things);
+    out.maps[id].things = { painting: execFileSync('git', ['-C', repo, 'rev-parse', `${commit}:${map.image.path.replace(/^res:\/\//, '')}`]).toString().trim(), boxes };
+    console.log(`  ${id}: ${parts.length} movable sprites, ${(things.length / 1024).toFixed(0)} KB`);
+  }
   console.log(`  ${id}: ${cols}×${rows} cells, ${stamps.length} standing sprites, ${(body.length / 1024).toFixed(0)} KB` +
     ` (ground ${counts[1]}, foliage ${counts[2]}, water ${counts[3]})`);
   if (args.preview) {
