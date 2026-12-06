@@ -1,0 +1,792 @@
+{
+  "categories": {
+    "work": {
+      "label": "Work"
+    },
+    "needs": {
+      "label": "Rest"
+    },
+    "cats": {
+      "label": "Cats"
+    },
+    "cat": {
+      "label": "Orders"
+    },
+    "bonds": {
+      "label": "Bonds"
+    },
+    "wild": {
+      "label": "Wild"
+    },
+    "stock": {
+      "label": "Stock"
+    },
+    "inventory": {
+      "label": "Inventory"
+    },
+    "players": {
+      "label": "Players"
+    },
+    "world": {
+      "label": "World"
+    }
+  },
+  "types": {
+    "cat_gathered": {
+      "category": "work",
+      "level": "normal",
+      "fields": [
+        "item",
+        "amount",
+        "place"
+      ],
+      "text": "{cat0} gathered {amount} {item} at {place}.",
+      "wild_fields": []
+    },
+    "cat_found_gem": {
+      "category": "work",
+      "level": "normal",
+      "fields": [
+        "amount",
+        "nth"
+      ],
+      "text": "{cat0} found {amount} gem (task {nth}).",
+      "wild_fields": []
+    },
+    "cat_cooked": {
+      "category": "work",
+      "level": "normal",
+      "fields": [
+        "used",
+        "made"
+      ],
+      "text": "{cat0} cooked {made}, using {used}.",
+      "wild_fields": []
+    },
+    "cat_delivered": {
+      "category": "work",
+      "level": "normal",
+      "fields": [
+        "items",
+        "to"
+      ],
+      "text": "{cat0} delivered {items} to {to}.",
+      "wild_fields": [],
+      "values": {
+        "to": {
+          "shared": "shared storage"
+        }
+      }
+    },
+    "cat_found_clue": {
+      "category": "work",
+      "level": "normal",
+      "fields": [
+        "clue",
+        "what"
+      ],
+      "text": "{cat0} found a clue: {clue}.",
+      "wild_fields": [],
+      "variants": {
+        "found": "{cat0} found a clue: {clue}.",
+        "none": "{cat0} searched the trail."
+      }
+    },
+    "cat_task_blocked": {
+      "category": "work",
+      "level": "normal",
+      "fields": [
+        "job",
+        "explanation"
+      ],
+      "text": "{cat0} could not work as {job}.",
+      "wild_fields": []
+    },
+    "cat_job_level": {
+      "category": "work",
+      "level": "normal",
+      "fields": [
+        "job",
+        "level"
+      ],
+      "text": "{cat0} reached {job} level {level}.",
+      "wild_fields": []
+    },
+    "cat_signature": {
+      "category": "cat",
+      "level": "normal",
+      "fields": [
+        "signature",
+        "what",
+        "amount",
+        "item"
+      ],
+      "text": "{cat0}'s {signature}: {what}.",
+      "wild_fields": [],
+      "variants": {
+        "extra": "{cat0}'s {signature} added {amount} {item}.",
+        "revealed": "{cat0}'s signature was revealed: {signature}."
+      }
+    },
+    "cat_rest_start": {
+      "category": "needs",
+      "level": "normal",
+      "fields": [
+        "energy",
+        "spot",
+        "comfort"
+      ],
+      "text": "{cat0} headed to {spot} for a nap (energy {energy}, comfort {comfort}).",
+      "wild_fields": []
+    },
+    "cat_rest_end": {
+      "category": "needs",
+      "level": "normal",
+      "fields": [
+        "energy",
+        "woken_by"
+      ],
+      "text": "{cat0} finished resting (energy {energy}; {woken_by}).",
+      "wild_fields": []
+    },
+    "cat_job_changed": {
+      "category": "cat",
+      "level": "normal",
+      "fields": [
+        "from",
+        "to",
+        "focus",
+        "queued",
+        "by"
+      ],
+      "text": "{cat0}: {from} → {to}, {focus}{queued}{by}.",
+      "wild_fields": [],
+      "values": {
+        "queued": {
+          "true": " (queued)",
+          "false": ""
+        },
+        "by": {
+          "tamed": " (tamed)",
+          "": " "
+        }
+      }
+    },
+    "cat_follow": {
+      "category": "cat",
+      "level": "normal",
+      "fields": [
+        "started"
+      ],
+      "text": "{cat0} {started} following Player {player}.",
+      "wild_fields": [],
+      "values": {
+        "started": {
+          "true": "started",
+          "false": "stopped"
+        }
+      }
+    },
+    "cat_activity": {
+      "category": "cats",
+      "level": "detail",
+      "fields": [
+        "activity",
+        "weights"
+      ],
+      "text": "{cat0} chose {activity} ({weights}).",
+      "wild_fields": []
+    },
+    "cat_crowded": {
+      "category": "needs",
+      "level": "normal",
+      "fields": [
+        "count",
+        "minutes",
+        "who"
+      ],
+      "text": "{cat0} moved away from a crowd ({count} nearby: {who}, {minutes} minutes).",
+      "wild_fields": []
+    },
+    "cat_mood": {
+      "category": "needs",
+      "level": "detail",
+      "fields": [
+        "from",
+        "to",
+        "cause"
+      ],
+      "text": "{cat0} became {to} ({cause}).",
+      "wild_fields": []
+    },
+    "bond_action": {
+      "category": "bonds",
+      "level": "normal",
+      "fields": [
+        "action",
+        "points",
+        "explanation"
+      ],
+      "text": "Player {player}: {action} for {cat0}. +{points} bond.",
+      "wild_fields": []
+    },
+    "bond_heart": {
+      "category": "bonds",
+      "level": "normal",
+      "fields": [
+        "hearts"
+      ],
+      "text": "{cat0} now trusts you with {hearts} hearts.",
+      "wild_fields": []
+    },
+    "wild_logged": {
+      "category": "wild",
+      "level": "normal",
+      "fields": [
+        "region"
+      ],
+      "text": "{cat0} was logged near {region}.",
+      "wild_fields": [
+        "region"
+      ]
+    },
+    "wild_step": {
+      "category": "wild",
+      "level": "normal",
+      "fields": [
+        "step",
+        "explanation"
+      ],
+      "text": "Player {player}: {step} for {cat0}.",
+      "wild_fields": [
+        "step",
+        "explanation"
+      ]
+    },
+    "wild_tamed": {
+      "category": "wild",
+      "level": "normal",
+      "fields": [],
+      "text": "{cat0} joined the sanctuary.",
+      "wild_fields": []
+    },
+    "stock_spent": {
+      "category": "stock",
+      "level": "normal",
+      "fields": [
+        "items",
+        "source"
+      ],
+      "text": "Spent {items} on {source}.",
+      "wild_fields": []
+    },
+    "stock_added": {
+      "category": "stock",
+      "level": "normal",
+      "fields": [
+        "items",
+        "source"
+      ],
+      "text": "Added {items} from {source}.",
+      "wild_fields": []
+    },
+    "inventory_transfer": {
+      "category": "inventory",
+      "level": "normal",
+      "fields": [
+        "direction",
+        "items"
+      ],
+      "text": "Player {player}: {direction} {items}.",
+      "wild_fields": []
+    },
+    "inventory_gathered": {
+      "category": "inventory",
+      "level": "normal",
+      "fields": [
+        "item",
+        "amount",
+        "place"
+      ],
+      "text": "Player {player} gathered {amount} {item} at {place}.",
+      "wild_fields": []
+    },
+    "player_command_refused": {
+      "category": "players",
+      "level": "normal",
+      "fields": [
+        "command",
+        "explanation"
+      ],
+      "text": "Player {player} could not {command}.",
+      "wild_fields": [
+        "command",
+        "explanation"
+      ]
+    },
+    "world_command": {
+      "category": "world",
+      "level": "normal",
+      "fields": [
+        "command"
+      ],
+      "text": "World action: {command}.",
+      "wild_fields": []
+    },
+    "world_day": {
+      "category": "world",
+      "level": "normal",
+      "fields": [
+        "day"
+      ],
+      "text": "Day {day} begins.",
+      "wild_fields": []
+    },
+    "world_facility": {
+      "category": "world",
+      "level": "normal",
+      "fields": [
+        "facility",
+        "change"
+      ],
+      "text": "{facility}: {change}.",
+      "wild_fields": [],
+      "values": {
+        "change": {
+          "restored": "restored",
+          "unlocked": "blueprint unlocked",
+          "used": "used",
+          "repair_started": "repair started"
+        }
+      }
+    },
+    "world_saved": {
+      "category": "world",
+      "level": "normal",
+      "fields": [
+        "schema"
+      ],
+      "text": "World saved (format {schema}).",
+      "wild_fields": []
+    },
+    "world_save_failed": {
+      "category": "world",
+      "level": "normal",
+      "fields": [
+        "schema",
+        "explanation"
+      ],
+      "text": "World save failed (format {schema}).",
+      "wild_fields": []
+    },
+    "world_loaded": {
+      "category": "world",
+      "level": "normal",
+      "fields": [
+        "from",
+        "to",
+        "backup"
+      ],
+      "text": "World loaded (format {from} → {to}, backup {backup}).",
+      "wild_fields": []
+    },
+    "player_joined": {
+      "category": "players",
+      "level": "normal",
+      "fields": [],
+      "text": "Player {player} joined.",
+      "wild_fields": []
+    },
+    "player_left": {
+      "category": "players",
+      "level": "normal",
+      "fields": [],
+      "text": "Player {player} left.",
+      "wild_fields": []
+    },
+    "world_explored": {
+      "category": "world",
+      "level": "detail",
+      "fields": [
+        "cells",
+        "total"
+      ],
+      "text": "Explored {cells} map cells ({total} known).",
+      "wild_fields": []
+    },
+    "world_discovered": {
+      "category": "world",
+      "level": "normal",
+      "fields": [
+        "place"
+      ],
+      "text": "Discovered {place}.",
+      "wild_fields": []
+    },
+    "world_tutorial": {
+      "category": "world",
+      "level": "normal",
+      "fields": [
+        "step"
+      ],
+      "text": "Shrine encounter: {step}.",
+      "values": {
+        "step": {
+          "cat_returned": "the cat returned",
+          "cat_eating": "the cat is eating",
+          "cat_ready": "the cat is ready to approach",
+          "repair_stage": "repair progressed"
+        }
+      },
+      "wild_fields": []
+    },
+    "station_contribution": {
+      "category": "world",
+      "level": "normal",
+      "fields": [
+        "station",
+        "item",
+        "amount",
+        "source"
+      ],
+      "text": "{station}: contributed {amount} {item} from {source}.",
+      "wild_fields": [],
+      "values": {
+        "source": {
+          "bag": "bag",
+          "cache": "supply cache"
+        }
+      }
+    },
+    "station_level_up": {
+      "category": "world",
+      "level": "normal",
+      "fields": [
+        "station",
+        "level"
+      ],
+      "text": "{station} reached level {level}.",
+      "wild_fields": []
+    },
+    "shrine_level_up": {
+      "category": "world",
+      "level": "normal",
+      "fields": [
+        "shrine",
+        "level"
+      ],
+      "text": "{shrine} reached level {level}.",
+      "wild_fields": []
+    }
+  },
+  "reasons": {
+    "bonded_today": "No bond: already bonded today.",
+    "no_food": "No cat food in your bag.",
+    "gesture_cooldown": "Give this moment time.",
+    "counter_limit": "The pet counter is full.",
+    "not_tamed": "This cat is not tamed.",
+    "host_refused": "{explanation}",
+    "no_input": "No herbs in stock.",
+    "no_cache": "The trail cache is empty.",
+    "save_failed": "The checkpoint could not be saved.",
+    "refused_f543619cc2": "Walk to the trail cache to collect its bundles.",
+    "refused_e1c23f3a80": "The trail cache is empty.",
+    "refused_fd12626fd3": "That cat is unavailable.",
+    "refused_27cdb3d9a4": "Meet the cat at the shrine steps.",
+    "refused_926876e55d": "Only rescued cats can be favorites.",
+    "refused_16cb756fbe": "Find this cat in person and walk closer.",
+    "refused_b25af7014d": "That cat action is unavailable.",
+    "refused_7eba301d93": "Meet the wild cat before choosing an action.",
+    "refused_16fbc1c105": "Wait quietly while the cat settles.",
+    "refused_155b757b1b": "That wild-cat action is unavailable.",
+    "refused_4e0eec5d07": "That job option is unavailable.",
+    "refused_2bf7c34fea": "Rescue this cat first.",
+    "refused_a17d21309a": "Release the companion before changing its routine.",
+    "refused_b0b7c4c724": "Two trust hearts unlock all five jobs.",
+    "refused_8bfa634f90": "Choose an available forage option.",
+    "refused_d867c2b8bd": "Only the companion's traveler can release it.",
+    "refused_bdeb36518d": "Two trust hearts unlock companionship.",
+    "refused_3f3a6874e6": "This cat already accompanies a traveler.",
+    "refused_c949686fa0": "Release your current companion first.",
+    "refused_b8b2d4a724": "Move closer to the shrine steps.",
+    "refused_538e8340eb": "Meet the cat before choosing an action.",
+    "refused_17c80a8ecb": "Observe first. Let the cat show you how it feels.",
+    "refused_a5cfe46702": "A ration is already waiting. Give the cat time.",
+    "refused_ddd231ef29": "There are no rations in shared storage.",
+    "refused_0b816580fd": "The cat slips back. Wait quietly; your ration is still there.",
+    "refused_72d6cf6c48": "That action is unavailable.",
+    "refused_fd4b400b7c": "Earn the cat's trust to discover the first repair.",
+    "refused_dc52a51d8b": "Move closer to the shrine steps to repair.",
+    "refused_7bdcaad182": "The shrine is already restored.",
+    "refused_4bce2ee949": "Your companion is working on the shrine.",
+    "refused_6d603ea017": "Gather the materials shown in the repair ledger.",
+    "refused_79aab23233": "That resource is unavailable.",
+    "refused_dffb7c4009": "You are already gathering.",
+    "refused_cc4fb68fce": "Move closer to gather.",
+    "refused_5445fc7635": "This site is resting. Try another nearby.",
+    "refused_7cd7d05f01": "Your companion is gathering here.",
+    "refused_d21455e520": "That transfer is unavailable.",
+    "refused_e03974b97d": "That stack is too large to transfer safely.",
+    "refused_a91a330c90": "You are already restoring a project.",
+    "refused_0aa5d2a8f2": "This project is already complete.",
+    "refused_8e0cf206b2": "Walk to the project to restore it.",
+    "refused_fff4b2fc35": "Your companion is restoring this project.",
+    "refused_fdc861108e": "Gather the materials shown in the journal.",
+    "refused_7921cd050b": "That project is unavailable.",
+    "refused_90ab0e03b1": "Waiting for the owner to reconnect.",
+    "refused_277eeece7a": "Paused after a host interruption. Choose Resume when ready.",
+    "refused_14c2056d8c": "Paused while the Game Menu is open.",
+    "refused_b8f6e8eabd": "Paused while nobody is viewing the game.",
+    "refused_9367be81cc": "That name or older identity is already registered. Select its player profile instead.",
+    "refused_f079d3512f": "This traveller is already connected. Close that game window before reconnecting.",
+    "refused_4db56664bf": "The owner must open a co-op session before you can join.",
+    "refused_633a3265ff": "This game already has two travellers.",
+    "refused_60e0f9a09e": "Invalid library request.",
+    "refused_c44adeae5b": "The service restarted. Refresh the library before continuing.",
+    "refused_8a57527922": "That request ID was already used.",
+    "refused_dc692ea230": "The session changed. Refresh the library before continuing.",
+    "refused_31d6d740bc": "Use this session's invitation to join as a guest.",
+    "refused_61afcc0850": "Return to title before starting another game.",
+    "refused_7a745dc7eb": "Enter a game name and choose Solo or Co-op.",
+    "refused_7fd2b7723a": "That game is unavailable.",
+    "refused_aee4235ca4": "That game could not be recovered safely. Choose a valid recovery point.",
+    "refused_5f7def59d3": "Could not create the initial recovery point. Check server storage and try again.",
+    "refused_f163a7db27": "Could not create a durable game. Check server storage and try again.",
+    "refused_476a0977ec": "That save point is unavailable.",
+    "refused_e97a9ca6f9": "A pause request is unavailable right now.",
+    "refused_3cd815f3fa": "Only this game's owner can manage its saves and session.",
+    "refused_f24474f433": "Wait for the owner to enter the game before managing play or save points.",
+    "refused_efb79ca85a": "Enter a valid save label.",
+    "refused_ad85e96c8b": "Enter a valid save label within the displayed limit.",
+    "refused_c8c2344822": "Could not save. The world is paused; retry after fixing server storage.",
+    "refused_62a99266a4": "Could not commit the manual save point. Automatic progress remains intact.",
+    "refused_e3f9da1e2b": "Invalid pause request.",
+    "refused_a35da1cf3e": "Invalid co-op request.",
+    "refused_20453bac5f": "Unknown library action.",
+    "refused_ea47ee2be7": "Another game is already open. Save and return to title first.",
+    "refused_0cdb829629": "That save is corrupt, missing or from a newer version. Choose a valid recovery point.",
+    "refused_c0b599fcf6": "Latest requires a newer game version. Install that version before loading or restoring this game.",
+    "refused_161b083d5a": "Could not preserve the current game. The older save was not loaded.",
+    "refused_eae1e33eb6": "Could not preserve the damaged files. The recovery point was not loaded.",
+    "refused_88029e9f9d": "Could not commit the restored game. Your save points remain intact.",
+    "refused_df84c3bb8a": "Could not save. The game remains paused; retry after fixing server storage.",
+    "refused_0be9848e97": "Finish or leave your current interaction first.",
+    "refused_26ed5160f3": "Finish your current work before meeting the cat.",
+    "refused_c458b288e4": "Finish gathering before repairing.",
+    "refused_11f1d0dd00": "Meet this cat in person to interact.",
+    "refused_1211e10118": "Finish your current interaction first.",
+    "refused_fd7faaa21d": "Give this moment time.",
+    "refused_19d0c9482d": "Meet this cat in person to give orders.",
+    "refused_effbae4b34": "That order is unavailable.",
+    "refused_be3bc75cdf": "Let this cat wake before bonding.",
+    "refused_16ed02f3ed": "Let this cat enjoy its first hour awake.",
+    "refused_377b9a4a6d": "No cat food in your bag. Withdraw some at the hearth.",
+    "refused_e27822ebbc": "Walk to the hearth fire to transfer items.",
+    "refused_ec1c67c2fd": "Meet this cat before choosing an action.",
+    "refused_7aa76371ba": "Already observed this encounter.",
+    "refused_456c4445ac": "Observe first and let the cat settle.",
+    "refused_018a6364e8": "Food is already waiting for this cat.",
+    "refused_4d0cb5a087": "Wait until the cat is ready to approach.",
+    "session_paused": "The shared world is paused.",
+    "command_rate": "Too many commands; this connection was closed.",
+    "stale_command": "This command was already handled or arrived out of order.",
+    "unknown_facility": "That facility is unavailable.",
+    "refused_0d1b2a496c": "Walk closer to wake this cat.",
+    "refused_f7c5a7859e": "This cat is already awake or waking.",
+    "refused_ae91bbe112": "{explanation}",
+    "refused_00eaffd02d": "Nothing to transfer.",
+    "refused_ed1767a2ff": "The owner paused this session.",
+    "refused_b909e67838": "Could not select or save that player profile. Check its name, appearance and server storage.",
+    "refused_836a9f8374": "Another game is already open. Resume or close it before creating a new game.",
+    "refused_2e9669ebf2": "Connect to your private library to create games.",
+    "refused_4c9110e297": "This game requires a newer version; its files have been preserved.",
+    "refused_4127bd4bfa": "Return to title before loading a different save.",
+    "refused_6dc95f8ae6": "Another game is already open.",
+    "refused_9eabe4b7c6": "Latest is unavailable; choose a valid historical save.",
+    "refused_1acc86f894": "Library request refused.",
+    "refused_bae44064b0": "The owner was asked to pause.",
+    "refused_fca046ccd5": "Saved.",
+    "refused_91fdf3f222": "Saved and returned to title.",
+    "refused_e923a41bbe": "Saving failed. The world is paused until storage is fixed and a save is retried.",
+    "refused_29332ca755": "KIRISATO_JOIN_SECRET must contain at least 24 characters.",
+    "refused_e3107c98aa": "Walk to the completed facility to use it.",
+    "refused_e2c91fe264": "Bring a herb in your bag to cook rations.",
+    "refused_a72ceef843": "Restore the Covered hearth to cook.",
+    "refused_c09fba9aab": "Bring a herb in your bag.",
+    "refused_a22e0d2c84": "Deposited into shared storage.",
+    "refused_e1c12702f0": "Withdrawn into your bag.",
+    "refused_6d5c3ab02f": "Walk to the facility to interact.",
+    "refused_885c10a013": "Rescue more cats to reveal this blueprint.",
+    "refused_4e2a716cb6": "This world belongs to an earlier version of the game. It's kept safe but can't be opened here.",
+    "refused_c700541e57": "This world uses an unsupported ruleset. Its files have been preserved.",
+    "inventory_empty": "{explanation}",
+    "facility_rescue_gate": "{explanation}",
+    "facility_shrine_gate": "{explanation}",
+    "no_clue": "No fresh wild-cat trail was found.",
+    "station_broken": "Repair the station first.",
+    "station_missing": "The station is unavailable."
+  },
+  "messages": {
+    "Walk to the trail cache to collect its bundles.": "refused_f543619cc2",
+    "The trail cache is empty.": "refused_e1c23f3a80",
+    "That cat is unavailable.": "refused_fd12626fd3",
+    "Meet the cat at the shrine steps.": "refused_27cdb3d9a4",
+    "Only rescued cats can be favorites.": "refused_926876e55d",
+    "Find this cat in person and walk closer.": "refused_16cb756fbe",
+    "That cat action is unavailable.": "refused_b25af7014d",
+    "Meet the wild cat before choosing an action.": "refused_7eba301d93",
+    "Wait quietly while the cat settles.": "refused_16fbc1c105",
+    "That wild-cat action is unavailable.": "refused_155b757b1b",
+    "That job option is unavailable.": "refused_4e0eec5d07",
+    "Rescue this cat first.": "refused_2bf7c34fea",
+    "Release the companion before changing its routine.": "refused_a17d21309a",
+    "Two trust hearts unlock all five jobs.": "refused_b0b7c4c724",
+    "Choose an available forage option.": "refused_8bfa634f90",
+    "Only the companion's traveler can release it.": "refused_d867c2b8bd",
+    "Two trust hearts unlock companionship.": "refused_bdeb36518d",
+    "This cat already accompanies a traveler.": "refused_3f3a6874e6",
+    "Release your current companion first.": "refused_c949686fa0",
+    "Move closer to the shrine steps.": "refused_b8b2d4a724",
+    "Meet the cat before choosing an action.": "refused_538e8340eb",
+    "Observe first. Let the cat show you how it feels.": "refused_17c80a8ecb",
+    "A ration is already waiting. Give the cat time.": "refused_a5cfe46702",
+    "There are no rations in shared storage.": "refused_ddd231ef29",
+    "The cat slips back. Wait quietly; your ration is still there.": "refused_0b816580fd",
+    "That action is unavailable.": "refused_72d6cf6c48",
+    "Earn the cat's trust to discover the first repair.": "refused_fd4b400b7c",
+    "Move closer to the shrine steps to repair.": "refused_dc52a51d8b",
+    "The shrine is already restored.": "refused_7bdcaad182",
+    "Your companion is working on the shrine.": "refused_4bce2ee949",
+    "Gather the materials shown in the repair ledger.": "refused_6d603ea017",
+    "That resource is unavailable.": "refused_79aab23233",
+    "You are already gathering.": "refused_dffb7c4009",
+    "Move closer to gather.": "refused_cc4fb68fce",
+    "This site is resting. Try another nearby.": "refused_5445fc7635",
+    "Your companion is gathering here.": "refused_7cd7d05f01",
+    "That transfer is unavailable.": "refused_d21455e520",
+    "That stack is too large to transfer safely.": "refused_e03974b97d",
+    "You are already restoring a project.": "refused_a91a330c90",
+    "This project is already complete.": "refused_0aa5d2a8f2",
+    "Walk to the project to restore it.": "refused_8e0cf206b2",
+    "Your companion is restoring this project.": "refused_fff4b2fc35",
+    "Gather the materials shown in the journal.": "refused_fdc861108e",
+    "That project is unavailable.": "refused_7921cd050b",
+    "Waiting for the owner to reconnect.": "refused_90ab0e03b1",
+    "Paused after a host interruption. Choose Resume when ready.": "refused_277eeece7a",
+    "Paused while the Game Menu is open.": "refused_14c2056d8c",
+    "Paused while nobody is viewing the game.": "refused_b8f6e8eabd",
+    "That name or older identity is already registered. Select its player profile instead.": "refused_9367be81cc",
+    "This traveller is already connected. Close that game window before reconnecting.": "refused_f079d3512f",
+    "The owner must open a co-op session before you can join.": "refused_4db56664bf",
+    "This game already has two travellers.": "refused_633a3265ff",
+    "Invalid library request.": "refused_60e0f9a09e",
+    "The service restarted. Refresh the library before continuing.": "refused_c44adeae5b",
+    "That request ID was already used.": "refused_8a57527922",
+    "The session changed. Refresh the library before continuing.": "refused_dc692ea230",
+    "Use this session's invitation to join as a guest.": "refused_31d6d740bc",
+    "Return to title before starting another game.": "refused_61afcc0850",
+    "Enter a game name and choose Solo or Co-op.": "refused_7a745dc7eb",
+    "That game is unavailable.": "refused_7fd2b7723a",
+    "That game could not be recovered safely. Choose a valid recovery point.": "refused_aee4235ca4",
+    "Could not create the initial recovery point. Check server storage and try again.": "refused_5f7def59d3",
+    "Could not create a durable game. Check server storage and try again.": "refused_f163a7db27",
+    "That save point is unavailable.": "refused_476a0977ec",
+    "A pause request is unavailable right now.": "refused_e97a9ca6f9",
+    "Only this game's owner can manage its saves and session.": "refused_3cd815f3fa",
+    "Wait for the owner to enter the game before managing play or save points.": "refused_f24474f433",
+    "Enter a valid save label.": "refused_efb79ca85a",
+    "Enter a valid save label within the displayed limit.": "refused_ad85e96c8b",
+    "Could not save. The world is paused; retry after fixing server storage.": "refused_c8c2344822",
+    "Could not commit the manual save point. Automatic progress remains intact.": "refused_62a99266a4",
+    "Invalid pause request.": "refused_e3f9da1e2b",
+    "Invalid co-op request.": "refused_a35da1cf3e",
+    "Unknown library action.": "refused_20453bac5f",
+    "Another game is already open. Save and return to title first.": "refused_ea47ee2be7",
+    "That save is corrupt, missing or from a newer version. Choose a valid recovery point.": "refused_0cdb829629",
+    "Latest requires a newer game version. Install that version before loading or restoring this game.": "refused_c0b599fcf6",
+    "Could not preserve the current game. The older save was not loaded.": "refused_161b083d5a",
+    "Could not preserve the damaged files. The recovery point was not loaded.": "refused_eae1e33eb6",
+    "Could not commit the restored game. Your save points remain intact.": "refused_88029e9f9d",
+    "Could not save. The game remains paused; retry after fixing server storage.": "refused_df84c3bb8a",
+    "Finish or leave your current interaction first.": "refused_0be9848e97",
+    "Finish your current work before meeting the cat.": "refused_26ed5160f3",
+    "Finish gathering before repairing.": "refused_c458b288e4",
+    "Meet this cat in person to interact.": "refused_11f1d0dd00",
+    "Finish your current interaction first.": "refused_1211e10118",
+    "Give this moment time.": "refused_fd7faaa21d",
+    "Meet this cat in person to give orders.": "refused_19d0c9482d",
+    "That order is unavailable.": "refused_effbae4b34",
+    "Let this cat wake before bonding.": "refused_be3bc75cdf",
+    "Let this cat enjoy its first hour awake.": "refused_16ed02f3ed",
+    "No cat food in your bag. Withdraw some at the hearth.": "refused_377b9a4a6d",
+    "Walk to the hearth fire to transfer items.": "refused_e27822ebbc",
+    "Meet this cat before choosing an action.": "refused_ec1c67c2fd",
+    "Already observed this encounter.": "refused_7aa76371ba",
+    "Observe first and let the cat settle.": "refused_456c4445ac",
+    "Food is already waiting for this cat.": "refused_018a6364e8",
+    "Wait until the cat is ready to approach.": "refused_4d0cb5a087",
+    "Walk closer to wake this cat.": "refused_0d1b2a496c",
+    "This cat is already awake or waking.": "refused_f7c5a7859e",
+    "Mugi is already part of the sanctuary.": "refused_ae91bbe112",
+    "Nothing to transfer.": "refused_00eaffd02d",
+    "The owner paused this session.": "refused_ed1767a2ff",
+    "Could not select or save that player profile. Check its name, appearance and server storage.": "refused_b909e67838",
+    "Another game is already open. Resume or close it before creating a new game.": "refused_836a9f8374",
+    "Connect to your private library to create games.": "refused_2e9669ebf2",
+    "This game requires a newer version; its files have been preserved.": "refused_4c9110e297",
+    "Return to title before loading a different save.": "refused_4127bd4bfa",
+    "Another game is already open.": "refused_6dc95f8ae6",
+    "Latest is unavailable; choose a valid historical save.": "refused_9eabe4b7c6",
+    "Library request refused.": "refused_1acc86f894",
+    "The owner was asked to pause.": "refused_bae44064b0",
+    "Saved.": "refused_fca046ccd5",
+    "Saved and returned to title.": "refused_91fdf3f222",
+    "Saving failed. The world is paused until storage is fixed and a save is retried.": "refused_e923a41bbe",
+    "KIRISATO_JOIN_SECRET must contain at least 24 characters.": "refused_29332ca755",
+    "Walk to the completed facility to use it.": "refused_e3107c98aa",
+    "Bring a herb in your bag to cook rations.": "refused_e2c91fe264",
+    "Restore the Covered hearth to cook.": "refused_a72ceef843",
+    "Bring a herb in your bag.": "refused_c09fba9aab",
+    "Deposited into shared storage.": "refused_a22e0d2c84",
+    "Withdrawn into your bag.": "refused_e1c12702f0",
+    "Walk to the facility to interact.": "refused_6d5c3ab02f",
+    "Rescue more cats to reveal this blueprint.": "refused_885c10a013",
+    "This world belongs to an earlier version of the game. It's kept safe but can't be opened here.": "refused_4e2a716cb6",
+    "This world uses an unsupported ruleset. Its files have been preserved.": "refused_c700541e57"
+  },
+  "ui": {
+    "hint": "L Log",
+    "title": "Action Log",
+    "close": "Close log",
+    "all": "All",
+    "problems": "Problems",
+    "normal": "Normal",
+    "detail": "Detail",
+    "search": "Search log",
+    "pause": "Pause",
+    "resume": "Resume",
+    "waiting": "waiting",
+    "copy": "Copy visible",
+    "download": "Download",
+    "clear_cat": "All cats",
+    "empty": "No matching events.",
+    "paused": "Log paused",
+    "copied": "Visible lines copied.",
+    "copy_failed": "Clipboard unavailable. Use Download.",
+    "disconnected": "Log closed: session changed."
+  },
+  "patterns": [
+    {
+      "regex": "^There are no .+ available to (deposit|withdraw)\\.$",
+      "code": "inventory_empty"
+    },
+    {
+      "regex": "^[0-9]+ lifetime rescues reveal this blueprint\\.$",
+      "code": "facility_rescue_gate"
+    },
+    {
+      "regex": "^Shrine level [0-9]+ reveals this blueprint\\.$",
+      "code": "facility_shrine_gate"
+    }
+  ]
+}

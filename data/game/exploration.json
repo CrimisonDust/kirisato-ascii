@@ -1,0 +1,67 @@
+{
+  "cell_size": 64,
+  "repair_seconds": 6.0,
+  "landmarks": [
+    {
+      "id": "shrine",
+      "name": "Kirisato shrine",
+      "point": ["shrine_hollow", 410, 225],
+      "note": "A quiet roof, repaired by patient hands."
+    },
+    {
+      "id": "cedar",
+      "name": "Cedar Whisperwood",
+      "point": [3450, 700],
+      "note": "Old cedars carry the scent of tiny paws."
+    },
+    {
+      "id": "ford",
+      "archived": true,
+      "name": "Kawa stepping ford",
+      "point": [820, -100],
+      "note": "Shallow stones link the two banks. No bridge toll, no hurry."
+    },
+    {
+      "id": "reeds",
+      "archived": true,
+      "name": "Reed shelter",
+      "point": [1010, 210],
+      "note": "The reeds whisper even when the wind rests."
+    }
+  ],
+  "facilities": [
+    {
+      "id": "hearth",
+      "name": "Covered hearth",
+      "point": [3100, 700],
+      "wood": 12,
+      "stone": 6,
+      "benefit": "Cook rations at the fireplace station.",
+      "converted": true,
+      "replaced_by": "fireplace",
+      "converted_reason": "Replaced by the fireplace station."
+    },
+    {
+      "id": "storage",
+      "name": "Storage baskets",
+      "point": [3050, 775],
+      "wood": 14,
+      "stone": 8,
+      "benefit": "The supply cache station holds shared goods.",
+      "converted": true,
+      "replaced_by": "supply_cache",
+      "converted_reason": "Replaced by the supply cache station."
+    },
+    {
+      "id": "garden",
+      "name": "Rest garden",
+      "point": [2900, 850],
+      "wood": 14,
+      "stone": 8,
+      "benefit": "Share a gentle rest with nearby rescued cats.",
+      "gate_reason": "Shrine level %d reveals this blueprint.",
+      "unlock_key": "garden"
+    }
+  ],
+  "interaction_range": 90
+}

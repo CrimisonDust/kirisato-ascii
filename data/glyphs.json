@@ -30,7 +30,20 @@
    "scripts/server/hearth_activity.gd": "b146107311be6c491badec69927a38b0c0cd4747816fc61ad23918911d206b6c",
    "scripts/world/station_visual.gd": "05155ac29addf77964e73f665c6070354e13b8b831bbbbb7fdad071993c42bb5",
    "scripts/world/cat_station.gd": "df7062f5e1ac1556bfe959aa98cfc40d2e59e3af5eb4c48e64b3decd5d853ad8",
-   "web/station.js": "c67fa07a08194161bd0df53f0bcf77e745036cdeb854d2b2b5fb2ba0ba5870bd"
+   "web/station.js": "c67fa07a08194161bd0df53f0bcf77e745036cdeb854d2b2b5fb2ba0ba5870bd",
+   "scripts/server/cats/cat_bonding.gd": "2875167ebeea0cf80be83526e39012a37dcb39d25628b5a2434e8a22ab4e4cf6",
+   "scripts/server/cats/cat_orders.gd": "e4cdf38cec5fe8458806c130de62a32a4dca120ac3eb97532b9e4ce73b00127d",
+   "scripts/server/cats/cat_encounter_view.gd": "94acbcdc604b710a0643530ecc77c5d984cb6126bde471c65d250bebc94ddbce",
+   "scripts/server/cats/cat_knowledge.gd": "9e11fa503e52d90bb135a1e4baedf245ce27cd21e24f88c0501863a0db1767c7",
+   "scripts/server/cats/cat_dialogue.gd": "31260f4c9c8f8145d7cbeb4768f6fe86b2419a033916f3ab2e0a4dcdf9521395",
+   "scripts/server/world_state.gd": "048bf5485f91949b08b108a7d1640ef1eae9b554c5e0a742457a322d4cfa5917",
+   "scripts/server/exploration.gd": "5b85335aafc9a854a959edb6f6d07b9360e0b1c32a1bf30a45e0d14516b3b394",
+   "scripts/world/journal_map.gd": "080740345c6f59b4e16916168bae2a2d022322524e27d93aab5de6e780c45c41",
+   "scripts/server/roster_query.gd": "997db01c03e9295b614f7db795d4cf5b05859b551af1ccd5c0908a91d5216fed",
+   "scripts/server/action_log.gd": "35caafa891a3ad4ba141199fb8d50dc7c289617b8120e02ecd771b47ba72f1c8",
+   "web/journal.js": "b3a6848dcc2d89cdd20bb6ae093fad186cce59c521508a0a0e43c183140af3df",
+   "web/overlay.js": "52fd00697397b31503873f435b393204c0f3567bf2839fea2c45a1d1dd4f8178",
+   "web/action_log.js": "ce4efe2839598d7e4b8a36701f35762cd87f052482423bf961aa582cb870837e"
   },
   "artRulesFrom": [
    "scripts/world/nature.gd",
@@ -198,6 +211,15 @@
    875
   ]
  },
+ "journalMap": {
+  "cols": 141,
+  "rows": 88,
+  "size": [
+   1122,
+   1402
+  ],
+  "scale": 0.5
+ },
  "data": {
   "world.json": "data/world.json",
   "cats.json": "data/cats/cats.json",
@@ -213,6 +235,12 @@
   "new_world.json": "data/new_world.json",
   "stations.json": "data/stations.json",
   "odori.json": "data/shrines/odori.json",
-  "jobs.json": "data/cats/jobs.json"
+  "jobs.json": "data/cats/jobs.json",
+  "dialogue.json": "data/cats/dialogue.json",
+  "dialogue_rules.json": "data/cats/dialogue_rules.json",
+  "journal-map.json": "data/journal-map.json",
+  "exploration.json": "data/exploration.json",
+  "log_events.json": "data/log_events.json",
+  "debug.json": "data/debug.json"
  }
 }

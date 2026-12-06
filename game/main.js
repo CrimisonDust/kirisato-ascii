@@ -1,10 +1,12 @@
-// Kirisato ASCII, step 6: stations and the shrine, on the :8444 test server's maps (0.17.0 MapEA).
+// Kirisato ASCII, step 7: taming, the journal and the Action Log, on the :8444
+// test server's maps (0.17.0 MapEA).
 // Walking the game's painted maps, turned into glyphs, with the game's own
-// speeds, collision and exits; tamed cats living their routine and working at
-// repaired stations; pick-ups to gather into your bag (gather.js); the shrine
-// stations and Odori's shrine to restore (stations.js); a title screen,
-// New Game and Load from Crim's Cat Maker mock; phone and keyboard controls;
-// autosave and save/load as a file.
+// speeds, collision and exits; wild cats to meet and tame, and tamed cats living
+// their routine, bonding with you and working at repaired stations (cats.js);
+// pick-ups to gather into your bag (gather.js); the shrine stations and Odori's
+// shrine to restore (stations.js); the journal (journal.js) and the Action Log
+// (log.js, logview.js); a title screen, New Game and Load from Crim's Cat Maker
+// mock; phone and keyboard controls; autosave and save/load as a file.
 (() => {
   const $ = s => document.querySelector(s);
   const R = KA.rules;
@@ -12,6 +14,8 @@
   const C = KA.cats;
   const G = KA.gather;
   const ST = KA.stations;
+  const J = KA.journal;
+  const L = KA.log;
 
   // ---------- state ----------
   const state = {
@@ -256,7 +260,7 @@
     const [pc, pr] = playerCell();
     const [psx, psy] = KA.iso.toScreen(state.player.x, state.player.y);
     const figures = [{ y: psy, sx: psx, kind: 'player', c: pc, r: pr }];
-    for (const cat of C.list) {
+    for (const cat of C.all()) {
       const [x, y] = catPoint(cat);
       if (W.mapAt(x, y) !== row.id) continue;
       const [sx, sy] = KA.iso.toScreen(x, y);
@@ -264,7 +268,7 @@
       figures.push({ y: sy, sx, kind: 'cat', cat, c, r });
     }
     figures.sort((a, b) => a.y - b.y);
-    const tags = [];
+    const tags = [], bowls = [];
     let arc = null;
     hits = [];
     for (const f of figures) {
@@ -277,8 +281,11 @@
         const cat = f.cat, box = drawSprite(catSprite(cat, t), f.sx, f.y, hidden);
         hits.push({ id: cat.id, x0: box.x0 * view.k / view.dpr, y0: box.top * view.k / view.dpr, x1: box.x1 * view.k / view.dpr, y1: box.bottom * view.k / view.dpr });
         const mark = catMark(cat, t);
-        tags.push({ x: box.mid, y: box.top, text: cat.name + (mark ? ' ' + mark : ''), colour: state.card === cat.id ? '#ffd56a' : '#f3e6c6',
-          sub: state.labels ? `${C.labelOf(cat.activity, cat)} · ${C.energyLabel(cat)} ${Math.round(cat.energy)}` : '' });
+        // A wild cat goes by its coat until it's tamed (D-004).
+        const name = cat.rescued ? cat.name : cat.seen ? C.shortLabel(cat) : 'Wild cat';
+        tags.push({ x: box.mid, y: box.top, text: name + (mark ? ' ' + mark : ''), colour: state.card === cat.id ? '#ffd56a' : cat.rescued ? '#f3e6c6' : '#d8c8f0',
+          sub: state.labels ? (cat.rescued ? `${C.labelOf(cat.activity, cat)} · ${C.energyLabel(cat)} ${Math.round(cat.energy)}` : `${cat.phase}${cat.met ? ' · met' : ''}`) : '' });
+        if (!cat.rescued && cat.food_offered && ['SNIFF', 'EATING', 'READY', 'ACCEPTING'].includes(cat.phase)) bowls.push({ x: box.mid, y: box.bottom, full: cat.phase !== 'READY' && cat.phase !== 'ACCEPTING' });
       }
     }
     // The name tags keep one size at every zoom.
@@ -297,6 +304,14 @@
         ctx.fillStyle = '#cfe6d2';
         ctx.fillText(tag.sub, tx, ty - 14 * view.dpr);
       }
+    }
+    // The ration you set down for a wild cat, by its front paws: full, then licked clean.
+    for (const b of bowls) {
+      const bx = b.x * view.k + 16 * view.dpr, by = b.y * view.k - 4 * view.dpr;
+      ctx.font = `700 ${Math.round(13 * view.dpr)}px ${mono}`;
+      ctx.strokeText(b.full ? '(●)' : '(_)', bx, by);
+      ctx.fillStyle = b.full ? '#e8c27a' : '#b9a684';
+      ctx.fillText(b.full ? '(●)' : '(_)', bx, by);
     }
     // The stations' and trail cache's labels, the game's light tags.
     drawPlaceLabels(row);
@@ -555,17 +570,23 @@
     if (!a) { a = { h: (cat.number * 2.4) % TAU, want: (cat.number * 2.4) % TAU, kind: 'idle', since: t, t, card: false }; anims.set(cat.id, a); }
     const moving = catMoving(cat);
     if (moving) a.want = Math.atan2(cat.y - cat.py, cat.x - cat.px);
+    // A wild cat keeps an eye on you once you've met, and turns away when you rush it.
+    else if (!cat.rescued && cat.met) {
+      const toward = Math.atan2(state.player.y - cat.y, state.player.x - cat.x);
+      a.want = cat.phase === 'RETREAT' ? toward + Math.PI : toward;
+    }
     turnToward(a, a.want, Math.min(0.2, (t - a.t) / 1000));
     a.t = t;
     let want = 'idle';
-    if (cat.nap.state === 'sleep') want = 'sleep';
+    if (!cat.rescued) want = ['SNIFF', 'EATING'].includes(cat.phase) ? 'groom' : cat.phase === 'RETREAT' ? 'idle' : 'sitIdle';
+    else if (cat.nap.state === 'sleep') want = 'sleep';
     else if (cat.nap.state === 'waking') want = 'stretch';
     else if (moving) want = 'walk';
     else if (cat.activity === 'OBSERVE' || cat.activity === 'WORK' || cat.activity.startsWith('WAITING')) want = 'sitIdle';
     else if (cat.activity === 'HANG') want = 'groom';
     else if (cat.activity === 'PLAY' && ((t / 1000 + cat.number * 0.9) % 4) < 0.8) want = 'stretch';
     const opened = state.card === cat.id;
-    if (opened && !a.card && want === 'idle') { a.kind = 'meow'; a.since = t; }
+    if (opened && !a.card && want === 'idle' && cat.rescued) { a.kind = 'meow'; a.since = t; }
     a.card = opened;
     const busy = ONCE.has(a.kind) && (t - a.since) / 1000 * FPS[a.kind] < A.FRAMES[a.kind];
     if (!busy || (want === 'walk' && a.kind !== 'walk')) {
@@ -587,6 +608,8 @@
   }
   // What floats by a cat's name: the game's activity marks, and z's while asleep.
   function catMark(cat, t) {
+    if (!cat.rescued) return cat.phase === 'READY' ? '♥' : cat.phase === 'RETREAT' ? '!' : cat.seen ? '' : '?';
+    if (cat.follow) return '♪';
     if (cat.nap.state === 'sleep') return ['z', 'z z', 'z z z'][Math.floor(t / 700 + cat.number) % 3];
     return C.markOf(cat.activity);
   }
@@ -637,8 +660,17 @@
   addEventListener('keydown', e => {
     if (e.code === 'Escape') {
       e.preventDefault();
-      if (!$('#newGame').hidden || !$('#loadGame').hidden) showTitle(); else toggleMenu();
+      if (!$('#newGame').hidden || !$('#loadGame').hidden) showTitle();
+      else if (J.isOpen() && $('#menu').hidden) closeJournal();
+      else if (KA.logView.isOpen() && $('#menu').hidden && !state.card && !state.bag && !state.station) KA.logView.toggle(false);
+      else toggleMenu();
       return;
+    }
+    // Typing in the journal's or log's search box isn't walking.
+    if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
+    if (playing && loaded && $('#menu').hidden && $('#title').hidden) {
+      if (e.code === 'KeyJ') { e.preventDefault(); if (!e.repeat) toggleJournal(); return; }
+      if (e.code === 'KeyL' && L.enabled()) { e.preventDefault(); if (!e.repeat) KA.logView.toggle(); return; }
     }
     if (paused) return;
     if (KEYMAP[e.code]) { keys.add(KEYMAP[e.code]); tapped.add(KEYMAP[e.code]); e.preventDefault(); }
@@ -712,7 +744,7 @@
   function stationInReach() {
     const x = state.player.x, y = state.player.y, t = ST.target(x, y);
     if (!t || G.state.active) return null;
-    for (const c of C.list) if (Math.hypot(c.x - x, c.y - y) < t.distance) return null;
+    for (const c of C.all()) if (Math.hypot(c.x - x, c.y - y) < t.distance) return null;
     const site = G.nearest(x, y);
     if (site && Math.hypot(site.point[0] - x, site.point[1] - y) < t.distance) return null;
     return t;
@@ -722,6 +754,7 @@
     return !!cp && ST.cacheTotal() > 0 && Math.hypot(cp[0] - state.player.x, cp[1] - state.player.y) <= C.data.cats.interaction_keep_range;
   }
   function use() {
+    if (J.isOpen()) { closeJournal(); return; }
     if (state.station) { closeStation(); return; }
     if (state.bag) { closeBag(); return; }
     if (state.card) { closeCard(); return; }
@@ -732,7 +765,12 @@
     if (cat) { openCard(cat.id); return; }
     const site = G.state.active ? G.siteById(G.state.active.site) : G.nearest(x, y);
     if (site) { const why = G.begin(x, y, site.id); if (why) toast(why); needsDraw = true; return; }
-    if (cacheInReach()) { ST.collect(G.state.bag); toast(G.data.inventory.collect_success); state.dirty = true; return; }
+    if (cacheInReach()) {
+      const before = { ...G.state.bag };
+      ST.collect(G.state.bag); toast(G.data.inventory.collect_success); state.dirty = true;
+      L.emit('stock_added', { items: Object.fromEntries(Object.keys(G.state.bag).map(k => [k, G.state.bag[k] - (before[k] || 0)]).filter(([, n]) => n > 0)), source: 'trail cache' }, [], '', 1);
+      return;
+    }
     if (restingInReach()) { toast('This site is resting. Try another nearby.'); return; }
     toast(C.list.length ? 'Nothing in reach. Walk up to a cat, a pick-up or a station.' : 'Nothing in reach. Walk up to a pick-up or a station, or add cats in the menu.');
   }
@@ -742,11 +780,11 @@
   let hintShown = null;
   function showHint() {
     let text = '';
-    if (playing && !paused && !state.card && !state.bag && !state.station) {
+    if (playing && !paused && !state.card && !state.bag && !state.station && !J.isOpen()) {
       const x = state.player.x, y = state.player.y, cat = C.nearest(x, y), t = stationInReach();
       if (G.state.active) text = `Gathering ${G.label(G.siteById(G.state.active.site).kind).toLowerCase()}…`;
       else if (t) text = t.hint;
-      else if (cat) text = `E · Look at ${cat.name}`;
+      else if (cat) text = cat.rescued ? `E · Look at ${cat.name}` : `E · Meet ${cat.seen ? C.shortLabel(cat) : 'the wild cat'}`;
       else {
         const site = G.nearest(x, y), rest = site ? null : restingInReach();
         if (site) text = `E · Gather ${G.label(site.kind).toLowerCase()} (+${site.amount})`;
@@ -781,56 +819,173 @@
   function openCard(id) {
     if (state.bag) closeBag();
     if (state.station) closeStation();
+    if (state.card !== id) cardNote = '';
     state.card = id;
     C.attend(id);
     $('#catCard').hidden = false;
+    // Opening a wild cat's card is meeting it, if you're near enough (overlay begin).
+    const cat = C.get(id);
+    if (cat && !cat.rescued) meet(cat, true);
     fillCard();
+    KA.logView.focusCat(id);
     needsDraw = true;
   }
   function closeCard() {
+    if (state.card) { const cat = C.get(state.card); if (cat && !cat.rescued && cat.met) C.command(cat.id, 'leave', '', here(), G.state.bag); }
     state.card = '';
+    cardNote = '';
     C.attend('');
+    KA.logView.focusCat('');
     $('#catCard').hidden = true;
+    if (document.activeElement && $('#catCard').contains(document.activeElement)) document.activeElement.blur();
     needsDraw = true;
+  }
+  const here = () => [state.player.x, state.player.y];
+  // Meets a wild cat when you're within reach (silently when you've only walked up).
+  function meet(cat, asked) {
+    if (cat.rescued || cat.met) return;
+    const near = Math.hypot(cat.x - state.player.x, cat.y - state.player.y) <= C.data.cats.interaction_keep_range;
+    if (near || asked) C.command(cat.id, 'begin', '', here(), G.state.bag);
   }
   $('#ccClose').addEventListener('click', closeCard);
   const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const facts = rows => rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('');
-  let cardShown = '';
+  let cardShown = '', cardNote = '';
+  // What the card's buttons may do now, and why not: the game's overlay (web/overlay.js)
+  // with cat_encounter_view.gd for a wild cat and cat_knowledge.gd for a tamed one.
+  const act = (label, a, ok, help, extra = '') => `<div class="cc-act${extra}"><button data-act="${esc(a)}"${ok ? '' : ' disabled'} aria-label="${esc(label)}"${ok ? '' : ` aria-description="${esc(help)}"`}>${esc(label)}</button><small>${esc(help)}</small></div>`;
+  function hearts(cat) {
+    const n = C.trustOf(cat), max = +C.data.cats.trust.maximum, prog = C.bondProgress(cat);
+    let h = '';
+    for (let i = 0; i < max; i++) h += `<span class="heart"><span style="width:${(i < n ? 1 : i === n ? prog : 0) * 100}%"></span></span>`;
+    return `<span class="hearts" role="img" aria-label="${n} of ${max} trust hearts">${h}</span>`;
+  }
   function fillCard() {
-    const cat = C.state.byId[state.card];
+    const cat = C.get(state.card);
     if (!cat) { closeCard(); return; }
-    const K = KA.cast, D = C.data;
+    const K = KA.cast, D = C.data, M = D.cats.overlay_messages;
     const coat = cat.painted ? `${D.cats.coat_labels[cat.coatId] || 'Painted coat'} · painted art` : K.coatLabel(cat.coat);
-    const traitLabels = cat.traits.map(id => (D.traits.traits[id] || {}).label || id).join(' · ');
-    const doing = C.labelOf(cat.activity, cat) + (C.markOf(cat.activity) ? ' ' + C.markOf(cat.activity) : '');
-    const type = ST.typeForJob(cat.job), stLabel = type ? ST.def(type).label : '', stLevel = type ? ST.level(type) : -1;
-    const jobNote = !type ? '' : stLevel >= 1 ? `works at the ${stLabel} · ${cat.task_count} ${cat.task_count === 1 ? 'task' : 'tasks'} done` : `the ${stLabel} is broken`;
-    const where = W.regionName(cat.x, cat.y) || W.maps[W.mapAt(cat.x, cat.y)]?.name || '';
-    const html = facts([
-      ['Coat', esc(coat) + `<br><small>${esc(K.BREEDS[cat.breed]?.label || '')} · ${esc(K.EYE_LABEL[cat.eyes] || '')} eyes</small>`],
-      ['Personality', esc(traitLabels)],
-      ['Talent job', `${esc(K.JOB_LABEL[cat.job] || cat.job)}${jobNote ? ` <small>(${esc(jobNote)})</small>` : ''}`],
-      ['Doing', esc(doing)],
-      ['Mood', esc(cat.mood)],
-      ['Energy', esc(C.energyLabel(cat))],
-      ['Where', esc(where)],
-    ]);
-    const tm = K.taming({ bravery: cat.traits[2], sociability: cat.traits[1], work: cat.traits[0] }, cat.job);
+    const where = C.regionLabel(cat.x, cat.y);
+    const line = C.lineOf(cat);
+    let name, sub, body = '', html;
+    if (!cat.rescued) {
+      // A wild cat: its coat and where it was first seen; the rest stays hidden (D-004).
+      const v = C.encounterView(cat, G.state.bag);
+      name = cat.seen ? C.shortLabel(cat) : 'Wild cat';
+      sub = 'Wild · ' + (cat.first_seen_region || where);
+      body += `<div class="cc-steps" role="list">${v.steps.map(st => `<span role="listitem" class="step ${st.state}"${st.state === 'current' ? ' aria-current="step"' : ''}>${esc(st.label)}</span>`).join('<span class="arrow" aria-hidden="true">→</span>')}</div>`;
+      if (!cat.met) body += `<p class="cc-wait">${esc(Math.hypot(cat.x - state.player.x, cat.y - state.player.y) <= D.cats.interaction_keep_range ? M.meet_first : 'Walk up to this cat to meet it.')}</p>`;
+      body += `<div class="cc-acts">${['observe', 'offer', 'approach'].map(k => act(M.wild_steps[['observe', 'offer', 'approach'].indexOf(k)], k, !v.why[k], v.help[k])).join('')}</div>`;
+      html = facts([
+        ['Coat', esc(coat)],
+        ['Mood', esc(cat.mood)],
+        ['Traits', '<span class="q">? · ? · ?</span> <small>revealed when tamed</small>'],
+        ['Last seen', esc(where)],
+      ]);
+    } else {
+      const bv = C.bondView(cat, G.state.bag, here()), jobs = D.jobs.jobs;
+      name = cat.name;
+      sub = `${cat.pronoun === 'he' ? 'He' : 'She'} · ${jobs[cat.job] ? jobs[cat.job].label : cat.job}${cat.aptitude === cat.job ? ' · ★ prefers this job' : cat.aptitude ? ' · prefers ' + (jobs[cat.aptitude] || {}).label : ''}`;
+      const len = +D.world.day_length_seconds, left = len - (((C.state.worldSeconds % len) + len) % len);
+      body += `<div class="cc-bond">${hearts(cat)}<span class="bond-state">${bv.bondedToday ? 'Done today ✓' : 'Today: open'}</span>${cat.favorite ? '<span class="fav" title="Favorite">★</span>' : ''}</div>`;
+      const sig = C.signatureText(cat);
+      if (sig) body += `<p class="cc-gift">${C.signatureState(cat) === 'unlocked' ? '✦ ' : '… '}${esc(sig)}</p>`;
+      body += '<div class="cc-acts">';
+      if (bv.napping) {
+        body += act('Wake', 'wake', bv.wake, bv.wake ? 'Wake gently' : bv.inRange ? (bv.sleeping ? '' : 'Heading for a nap.') : 'Walk closer to wake this cat.');
+      } else {
+        const feedHelp = !bv.inRange ? 'Walk closer.' : bv.bondedToday ? `${cat.name} is content for today.` : !bv.food ? G.data.inventory.empty_food_reason : 'One meal from your bag';
+        body += act('Offer ' + bv.foodLabel, 'feed', bv.feed, feedHelp);
+        body += act('Pet', 'pet', bv.pet, !bv.inRange ? 'Walk closer.' : bv.bondedToday ? `No bond until tomorrow · ~${Math.max(1, Math.ceil(left / 60 / state.timeScale))} min` : 'Earns today’s bond');
+      }
+      body += '</div>';
+      const traitLabels = cat.traits.map(id => (D.traits.traits[id] || {}).label || id).join(' · ');
+      const doing = C.labelOf(cat.activity, cat) + (C.markOf(cat.activity) ? ' ' + C.markOf(cat.activity) : '');
+      const type = ST.typeForJob(cat.job), stLabel = type ? ST.def(type).label : '', stLevel = type ? ST.level(type) : -1;
+      const jobNote = !type ? '' : stLevel >= 1 ? `works at the ${stLabel} · ${cat.task_count} ${cat.task_count === 1 ? 'task' : 'tasks'} done` : `the ${stLabel} is broken`;
+      html = facts([
+        ['Doing', esc(doing) + (cat.nap.has_pending_job ? `<br><small>Next: ${esc((jobs[cat.nap.pending_job] || {}).label || '')} when ${cat.pronoun === 'he' ? 'he' : 'she'} wakes</small>` : '')],
+        ['Mood', esc(cat.mood)],
+        ['Energy', esc(C.energyLabel(cat))],
+        ['Job', `${esc(jobs[cat.job] ? jobs[cat.job].label : cat.job)} · level ${C.jobLevel(cat.xp[cat.job] || 0)}${jobNote ? ` <small>(${esc(jobNote)})</small>` : ''}`],
+        ['Personality', esc(traitLabels)],
+        ['Coat', esc(coat) + `<br><small>${esc(K.BREEDS[cat.breed]?.label || '')} · ${esc(K.EYE_LABEL[cat.eyes] || '')} eyes</small>`],
+        ['Pets', `${bv.petsToday.toLocaleString('en-US')} today · ${cat.pets_total.toLocaleString('en-US')} total`],
+        ['Where', esc(where)],
+      ]);
+      // Orders: every job and the forager's focus, follow, rest, and favorite.
+      const rows = C.orders(cat);
+      let ord = '';
+      for (const r of rows.filter(r => r.kind !== 'command')) {
+        ord += `<button class="ord ${r.kind}" data-act="${esc(r.action + ':' + r.option)}" aria-pressed="${r.selected}"${r.ok ? '' : ` disabled title="${esc(r.why)}" aria-description="${esc(r.why)}"`}>${esc(r.label)}</button>`;
+      }
+      const cmds = rows.filter(r => r.kind === 'command');
+      if (cat.rest_requested && !cat.nap.state) cmds.push({ action: 'resume', option: '', label: D.cats.orders.resume, ok: true, why: '' });
+      const firstWhy = rows.find(r => r.kind === 'job' && !r.ok);
+      body += `<details class="cc-orders" id="ccOrders"${ordersOpen ? ' open' : ''}><summary>${esc('Orders')}</summary>` +
+        `<div class="ord-jobs">${ord}</div>${firstWhy ? `<p class="hint">${esc(firstWhy.why)}</p>` : ''}` +
+        `<div class="ord-cmds">${cmds.map(r => `<button data-act="${esc(r.action + ':' + r.option)}"${r.ok ? '' : ` disabled title="${esc(r.why)}" aria-description="${esc(r.why)}"`}>${esc(r.label)}</button>${r.ok ? '' : `<small>${esc(r.why)}</small>`}`).join('')}` +
+        `<button data-act="favorite:${cat.favorite ? 'no' : 'yes'}" aria-pressed="${cat.favorite}">${cat.favorite ? '★ Favorite' : '☆ Favorite'}</button></div></details>`;
+    }
+    const tm = K.taming({ bravery: cat.traits[2], sociability: cat.traits[1], work: cat.traits[0] }, cat.aptitude);
     const nap = cat.nap, hr = C.hours(1);
-    const devHtml = facts([
+    const devHtml = facts(cat.rescued ? [
       ['Arrived', `#${cat.slot} of the cast · ${esc(cat.category)}`],
+      ['Bond', `${cat.bond_points} points · ${C.trustOf(cat)} hearts · last bond day ${cat.last_bond_day || '—'} (${esc(cat.last_bond_action || '—')})`],
       ['Energy', `${cat.energy.toFixed(1)} of 100 · naps at ${C.tiredLine(cat) - 10}, tired at ${C.tiredLine(cat)}`],
       ['Awake', `${(nap.awake / hr).toFixed(1)} h${nap.grace > 0 ? ` · first-hour grace ${(nap.grace / hr).toFixed(2)} h` : ''}`],
       ['Nap', nap.state ? `${esc(nap.state)} at ${esc(nap.spot)}${nap.slot ? ' slot ' + nap.slot : ''} · ${(nap.remaining / hr).toFixed(2)} h left · pose ${nap.pose}` : `none yet (${nap.count} so far)`],
-      ['Activity', cat.brain.activity ? `${esc(cat.brain.activity)} · ${(cat.brain.remaining / hr).toFixed(2)} h left${cat.brain.partner ? ' with ' + esc(C.state.byId[cat.brain.partner]?.name || '') : ''}` : '—'],
+      ['Activity', cat.brain.activity ? `${esc(cat.brain.activity)} · ${(cat.brain.remaining / hr).toFixed(2)} h left${cat.brain.partner ? ' with ' + esc(C.get(cat.brain.partner)?.name || '') : ''}` : '—'],
       ['Work', `level ${C.jobLevel(cat.xp[cat.job] || 0)} (${cat.xp[cat.job] || 0} xp) · task ${Math.round(cat.task_progress * 100)}%${C.state.workRetry[cat.id] ? ` · waiting: ${esc(C.state.workRetry[cat.id].reason)}` : ''}`],
-      ['Taming', `<span class="x">✗ ${K.OPT_LABEL[tm.fail]}</span> · <span class="d">✓✓ ${K.OPT_LABEL[tm.double]}</span> · ✓ ${K.OPT_LABEL[tm.success]}`],
+      ['Taming (0.17)', `<span class="x">✗ ${K.OPT_LABEL[tm.fail]}</span> · <span class="d">✓✓ ${K.OPT_LABEL[tm.double]}</span> · ✓ ${K.OPT_LABEL[tm.success]}`],
+    ] : [
+      ['Name', `${esc(cat.name)} (hidden in the game until tamed)`],
+      ['Arrived', `#${cat.slot} of the cast · ${esc(cat.category)} · talent ${esc(cat.aptitude)}`],
+      ['Meeting', `${esc(cat.phase)} · ${cat.phase_time.toFixed(1)} s · ${cat.met ? 'met' : 'not met'}${cat.observed ? ' · observed' : ''}${cat.food_offered ? ' · ration down' : ''}`],
+      ['Taming (0.17)', `<span class="x">✗ ${K.OPT_LABEL[tm.fail]}</span> · <span class="d">✓✓ ${K.OPT_LABEL[tm.double]}</span> · ✓ ${K.OPT_LABEL[tm.success]} <small>(D-102, not on :8444 yet)</small>`],
     ]);
-    $('#ccName').textContent = cat.name;
-    $('#ccSub').textContent = `${cat.pronoun === 'he' ? 'He' : 'She'} · tamed · ${K.cap(cat.category === 'first' ? 'first cat' : cat.category)}`;
-    if (html + devHtml !== cardShown) { $('#ccFacts').innerHTML = html; $('#ccDevFacts').innerHTML = devHtml; cardShown = html + devHtml; }
+    const note = cardNote;
+    const key = name + sub + line + body + html + devHtml + note;
+    if (key === cardShown) return;
+    cardShown = key;
+    const focused = document.activeElement && $('#catCard').contains(document.activeElement) ? document.activeElement.dataset.act : '';
+    $('#catCard').dataset.state = cat.rescued ? 'tamed' : 'wild';
+    $('#ccName').textContent = name;
+    $('#ccSub').textContent = sub;
+    $('#ccLine').textContent = line ? `“${line}”` : '';
+    $('#ccLine').hidden = !line;
+    $('#ccNote').textContent = note;
+    $('#ccNote').hidden = !note;
+    $('#ccBody').innerHTML = body;
+    $('#ccFacts').innerHTML = html;
+    $('#ccDevFacts').innerHTML = devHtml;
+    if (focused) { const b = $('#catCard').querySelector(`[data-act="${CSS.escape(focused)}"]`); (b && !b.disabled ? b : $('#ccClose')).focus({ preventScroll: true }); }
   }
+  let ordersOpen = false;
+  $('#catCard').addEventListener('toggle', e => { if (e.target.id === 'ccOrders') ordersOpen = e.target.open; }, true);
+  // The card's buttons send the game's commands (cat_sanctuary.gd command).
+  $('#catCard').addEventListener('click', e => {
+    const b = e.target.closest('button[data-act]');
+    if (!b || b.disabled || !state.card) return;
+    const cat = C.get(state.card);
+    if (!cat) return;
+    const [action, ...rest] = b.dataset.act.split(':'), option = rest.join(':');
+    const M = C.data.cats.overlay_messages, jobs = C.data.jobs.jobs;
+    const why = C.command(cat.id, action, option, here(), G.state.bag);
+    if (why) cardNote = C.reasonText(why);
+    else if (cat.nap.has_pending_job && ['assign', 'assign-focus', 'focus'].includes(action)) cardNote = M.queued.replace('{name}', cat.name);
+    else if (M.confirmations[action]) {
+      const [j, f] = action === 'assign-focus' ? option.split('|') : [option, option];
+      const job = jobs[action === 'focus' ? cat.job : j];
+      cardNote = M.confirmations[action].replace('{name}', cat.name).replace('{job}', job ? job.label : '').replace('{focus}', ((jobs[cat.job] || {}).option_labels || {})[f] || f);
+    } else if (action === 'feed') cardNote = '';
+    else if (action === 'observe' && !cat.rescued) cardNote = '';
+    else cardNote = '';
+    state.dirty = true;
+    cardShown = '';
+    fillCard();
+    needsDraw = true;
+  });
 
   // Clicking or tapping a cat opens its card (and a tap in the thumb-stick area
   // that lands on a cat does too).
@@ -871,19 +1026,33 @@
   function stepCats(dt) {
     // Pick-ups rest and gathers finish in real seconds, menu open or not.
     const got = G.advance(dt, state.player.x, state.player.y);
-    if (got) { toast(`+${got.amount} ${got.label}`); state.dirty = true; if (state.bag) fillBag(); }
+    if (got) {
+      toast(`+${got.amount} ${got.label}`); state.dirty = true; if (state.bag) fillBag();
+      L.emit('inventory_gathered', { item: got.kind, amount: got.amount, place: C.regionLabel(state.player.x, state.player.y) }, [], '', 1);
+    }
     if (G.state.active || Object.keys(G.state.rest).length) state.dirty = true;
     C.advance(dt * state.timeScale, [state.player.x, state.player.y]);
-    if (C.list.length) state.dirty = true;
+    if (C.list.length || C.wild.length) state.dirty = true;
     // A station's panel closes when you walk out of its reach (session.gd _sweep_stations).
     if (state.station && !ST.inRange(state.station.kind, state.station.id, state.player.x, state.player.y)) closeStation();
     // A card stays open until you close it, wherever the cat goes; the cat only
     // stops for you while you stand within cats.json interaction_keep_range.
     if (state.card) {
-      const cat = C.state.byId[state.card];
+      const cat = C.get(state.card);
       if (!cat) closeCard();
-      else C.attend(Math.hypot(cat.x - state.player.x, cat.y - state.player.y) <= C.data.cats.interaction_keep_range ? cat.id : '');
+      else {
+        C.attend(Math.hypot(cat.x - state.player.x, cat.y - state.player.y) <= C.data.cats.interaction_keep_range ? cat.id : '');
+        if (!cat.rescued && !cat.met) meet(cat, false);
+      }
     }
+    // What happened to the cats: a wild cat tamed shows its name (name_reveal_message).
+    for (const ev of C.state.events.splice(0)) {
+      const cat = C.get(ev.id);
+      if (!cat) continue;
+      if (ev.type === 'rescue') { toast(C.data.cats.name_reveal_message.replace('%s', cat.name)); if (state.card === cat.id) { cardNote = ''; cardShown = ''; fillCard(); } needsDraw = true; }
+      if (ev.type === 'sighting') { J.noteSighting(cat); needsDraw = true; }
+    }
+    J.advance(state.player.x, state.player.y);
   }
 
   // session.gd _handle_exit: standing in an exit carries you to its spawn on the next map.
@@ -916,9 +1085,9 @@
       const sel = selectedSite();
       let key = pc + ',' + pr + ',' + Math.floor(stride / 10) % 8 + ',' + turnOf(walker.h) + ',' + state.labels +
         `|${sel ? sel.id : ''},${G.state.active ? gatherFrame() + ',' + Math.floor(G.progress() * 40) : ''},${Object.keys(G.state.rest).join()}`;
-      for (const cat of C.list) {
+      for (const cat of C.all()) {
         const [x, y] = catPoint(cat), [sx, sy] = KA.iso.toScreen(x, y);
-        key += `|${Math.round(sx / 4)},${Math.round(sy / 8)},${cat.nap.state},${cat.activity},${catMoving(cat) ? Math.floor(C.state.elapsed * 4) % 4 : 0}`;
+        key += `|${Math.round(sx / 4)},${Math.round(sy / 8)},${cat.nap.state},${cat.activity},${cat.phase},${cat.seen},${cat.follow},${catMoving(cat) ? Math.floor(C.state.elapsed * 4) % 4 : 0}`;
       }
       if (updateCamera(pc, pr - 8) || key !== lastCell) needsDraw = true;
       lastCell = key;
@@ -927,7 +1096,7 @@
       if (!reducedMotion.matches && now - lastAnim > 50) needsDraw = true;
       if (needsDraw) { draw(now); needsDraw = false; lastAnim = now; showPlace(); }
       showHint();
-      if ((state.card || state.station || state.bag) && now - lastCard > 250) { if (state.card) fillCard(); if (state.station) fillStation(); if (state.bag) fillBag(); lastCard = now; }
+      if ((state.card || state.station || state.bag || J.isOpen()) && now - lastCard > 250) { if (state.card) fillCard(); if (state.station) fillStation(); if (state.bag) fillBag(); J.render(); lastCard = now; }
       if (!$('#menu').hidden && now - lastCard > 240) showClock();
     }
     requestAnimationFrame(frame);
@@ -944,7 +1113,7 @@
   }
   function autosave() {
     if (!playing || !state.dirty) return;
-    if (KA.save.store(state, worldMeta(), C.save(), G.save(), ST.save())) {
+    if (KA.save.store(state, worldMeta(), C.save(), G.save(), ST.save(), J.save())) {
       state.dirty = false;
       state.lastSaved = new Date();
       showLastSaved();
@@ -978,21 +1147,28 @@
     closeCard();
     closeBag();
     closeStation();
+    closeJournal();
+    KA.logView.toggle(false);
+    // The log starts empty each time, as the game's does (it isn't saved).
+    L.reset();
     let moved = false;
+    // The stations first: which wild cats are about depends on Odori's shrine.
     if (save) {
       state.player.x = save.player.x;
       state.player.y = save.player.y;
       state.playSeconds = save.playSeconds || 0;
       if (!W.canStand(state.player.x, state.player.y)) { toArrival(); moved = true; }
-      C.restore(world, save.cats);
       G.restore(save.items);
       ST.restore(save.shrine);
+      C.restore(world, save.cats);
+      J.restore(save.journal);
     } else {
       toArrival();
       state.playSeconds = 0;
-      C.start(world);
       G.start();
       ST.start();
+      C.start(world);
+      J.start();
     }
     state.player.vx = state.player.vy = 0;
     state.dirty = true;
@@ -1010,7 +1186,7 @@
   }
 
   $('#saveFile').addEventListener('click', () => {
-    KA.save.download(state, worldMeta(), C.save(), G.save(), ST.save());
+    KA.save.download(state, worldMeta(), C.save(), G.save(), ST.save(), J.save());
     toast('Saved to a file. Check your downloads.');
   });
 
@@ -1043,7 +1219,7 @@
     keys.clear(); tapped.clear();
   }
   function showTitle() {
-    if (playing) { autosave(); playing = false; closeCard(); closeBag(); closeStation(); }
+    if (playing) { autosave(); playing = false; closeCard(); closeBag(); closeStation(); closeJournal(); KA.logView.toggle(false); }
     showHint();
     closeMenu();
     showScreen('#title');
@@ -1080,7 +1256,7 @@
     const lc = tl.getContext('2d'), img = lc.createImageData(tl.width, tl.height);
     W.makeMasks(cw, ch, `600 ${Math.max(4, Math.round(cw / 0.6))}px ${mono}`);
     const row = { cells };
-    for (let r = 0; r < cells.rows; r++) for (let c = 0; c < cells.cols; c++) W.paintCell(img.data, tl.width, row, c, r, c * cw, r * ch, cw, ch, 0, 0);
+    for (let r = 0; r < cells.rows; r++) for (let c = 0; c < cells.cols; c++) W.paintCell(img.data, tl.width, row, c, r, c * cw, r * ch, cw, ch, 0);
     lc.putImageData(img, 0, 0);
     tctx.fillStyle = '#140f0c';
     tctx.fillRect(0, 0, el.width, el.height);
@@ -1218,10 +1394,11 @@
   function closeMenu() {
     $('#menu').hidden = true;
     $('#btnMenu').setAttribute('aria-expanded', 'false');
-    if (playing && $('#title').hidden) paused = false;
+    if (playing && $('#title').hidden && !J.isOpen()) paused = false;
   }
   function toggleMenu() {
     if (!playing) return;
+    if (J.isOpen() && $('#menu').hidden) { closeJournal(); return; }
     if (state.station && $('#menu').hidden) { closeStation(); return; }
     if (state.bag && $('#menu').hidden) { closeBag(); return; }
     if (state.card && $('#menu').hidden) { closeCard(); return; }
@@ -1366,7 +1543,7 @@
       }
       html += `<div class="row">${btn(v.collect.label, 'collect', v.collect.available, v.collect.reason)}<span class="hint">${esc(ST.data.stations.strings.panel_collect_reason)}${ST.cacheTotal() ? ` (${ST.cacheTotal()} materials)` : ''}</span></div>`;
     }
-    if (v.unlocks && v.unlocks.length) html += `<div class="st-unlocks">${v.unlocks.map(u => `<p>${esc(u)}</p>`).join('')}<p class="hint">Taming comes in step 7 of Kirisato ASCII.</p></div>`;
+    if (v.unlocks && v.unlocks.length) html += `<div class="st-unlocks">${v.unlocks.map(u => `<p>${esc(u)}</p>`).join('')}</div>`;
     const note = stationNote || v.note;
     const key = html + '|' + v.label + v.state_label + note;
     if (key === stationShown) return;
@@ -1387,22 +1564,76 @@
     const [act, a, c, d] = b.dataset.act.split(':'), { kind, id } = state.station;
     const bag = G.state.bag, stock = source === 'bag' ? bag : G.state.shared;
     let msg = '';
+    const label = ST.panel(kind, id, bag, G.state.shared, C.list).label, from = source === 'bag' ? 'bag' : 'shared storage';
+    const before = { bag: { ...bag }, shared: { ...G.state.shared } };
+    const diff = (a0, a1, sign) => Object.fromEntries(Object.keys(a1).map(k => [k, (a1[k] - (a0[k] || 0)) * sign]).filter(([, n]) => n > 0));
     if (act === 'source') { source = a; stationNote = ''; }
     else if (act === 'give') {
       const res = ST.contribute(kind, id, a, c, stock);
       if (!res.ok) msg = ST.reasonText(kind, res.reason, res.max_level || 0, res.level || 0);
-      else if (res.levelUp) {
-        const v = ST.panel(kind, id, bag, G.state.shared, C.list);
-        toast(`${v.label} · ${v.state_label}` + (kind === 'shrine' && v.unlocks.length ? `. ${v.unlocks.join(' ')}` : ''));
-        needsDraw = true;
+      else {
+        L.emit('station_contribution', { station: label, item: a, amount: res.spent, source: from }, [], '', 1);
+        if (res.levelUp) {
+          const v = ST.panel(kind, id, bag, G.state.shared, C.list);
+          L.emit(kind === 'shrine' ? 'shrine_level_up' : 'station_level_up', kind === 'shrine' ? { shrine: label, level: res.level } : { station: label, level: res.level });
+          toast(`${v.label} · ${v.state_label}` + (kind === 'shrine' && v.unlocks.length ? `. ${v.unlocks.join(' ')}` : ''));
+          needsDraw = true;
+        }
       }
-    } else if (act === 'cook') msg = ST.cook(stock, bag) || G.data.inventory.cook_success;
-    else if (act === 'move') { msg = ST.transfer(a, c, d, bag, G.state.shared) || ST.data.stations.strings[a === 'deposit' ? 'deposit_ok' : 'withdraw_ok']; }
-    else if (act === 'collect') msg = ST.collect(bag) || G.data.inventory.collect_success;
+    } else if (act === 'cook') {
+      const why = ST.cook(stock, bag);
+      msg = why || G.data.inventory.cook_success;
+      if (!why) {
+        const spent = diff(before[source === 'bag' ? 'bag' : 'shared'], source === 'bag' ? bag : G.state.shared, -1), made = diff(before.bag, bag, 1);
+        L.emit('world_facility', { facility: label, change: 'cooked by hand' }, [], '', 1);
+        if (Object.keys(spent).length) L.emit('stock_spent', { items: spent, source: 'cook' }, [], '', 1);
+        if (Object.keys(made).length) L.emit('stock_added', { items: made, source: 'cook' }, [], '', 1);
+      }
+    } else if (act === 'move') {
+      const why = ST.transfer(a, c, d, bag, G.state.shared);
+      msg = why || ST.data.stations.strings[a === 'deposit' ? 'deposit_ok' : 'withdraw_ok'];
+      if (!why) L.emit('inventory_transfer', { direction: a === 'deposit' ? 'deposited' : 'withdrew', items: a === 'deposit' ? diff(before.bag, bag, -1) : diff(before.bag, bag, 1) }, [], '', 1);
+    } else if (act === 'collect') {
+      const why = ST.collect(bag);
+      msg = why || G.data.inventory.collect_success;
+      if (!why) L.emit('stock_added', { items: diff(before.bag, bag, 1), source: 'trail cache' }, [], '', 1);
+    }
+    if (msg && msg !== G.data.inventory.cook_success && msg !== G.data.inventory.collect_success && !['source', 'give', 'move'].includes(act)) L.emit('player_command_refused', { command: act, explanation: msg }, [], msg, 1);
     stationNote = msg;
     state.dirty = true;
     fillStation();
   });
+
+  // ---------- the journal and the Action Log ----------
+  // The journal (J) covers the world while it's open, so you stand still; the
+  // world goes on (the game's menus don't pause it either). The log (L) sits at
+  // the side and you can keep walking.
+  function openJournal(tab) {
+    if (!playing) return;
+    closeCard(); closeBag(); closeStation();
+    G.cancel();
+    J.open(tab);
+    paused = true;
+    keys.clear(); tapped.clear();
+    $('#btnJournal').setAttribute('aria-expanded', 'true');
+  }
+  function closeJournal() {
+    if (!J.isOpen()) return;
+    J.close();
+    $('#btnJournal').setAttribute('aria-expanded', 'false');
+    if (playing && $('#title').hidden && $('#menu').hidden) paused = false;
+  }
+  function toggleJournal() { J.isOpen() ? closeJournal() : openJournal(); }
+  $('#btnJournal').addEventListener('click', () => { if (playing && $('#menu').hidden) toggleJournal(); });
+  $('#btnLog').addEventListener('click', () => { if (playing) KA.logView.toggle(); });
+  J.init({
+    player: () => state.player,
+    toast,
+    close: closeJournal,
+    card: id => { closeJournal(); openCard(id); },
+    restoreMasks: () => W.makeMasks(view.cw, view.ch, `600 ${view.fs}px ${mono}`),
+  });
+  KA.logView.init();
 
   // World zoom, as the game's HUD does it: − and + step 15%, from 70% to 175%,
   // and the mouse wheel over the world zooms too.
@@ -1464,7 +1695,7 @@
   setProfile(KA.save.PROFILES.includes(lastProfile) ? lastProfile : 'Yasu');
   showScreen('#title');
   $('#btnContinue').disabled = $('#btnNew').disabled = $('#btnLoad').disabled = true;
-  Promise.all([W.load(), C.load(), W.loadTitle(), G.load(), ST.load()]).then(([g, , title]) => {
+  Promise.all([W.load(), C.load(), W.loadTitle(), G.load(), ST.load(), L.load(), J.load()]).then(([g, , title]) => {
     loaded = true;
     titleCells = title;
     resize();
@@ -1474,7 +1705,8 @@
     ($('#btnContinue').disabled ? $('#btnNew') : $('#btnContinue')).focus();
     const s = g.source;
     $('#mapVersion').textContent = `${s.version} MapEA, maps from ${s.commit.slice(0, 7)}`;
-    $('#tVer').textContent = `Kirisato ASCII · step 6 of 8 · follows ${s.version}`;
+    $('#tVer').textContent = `Kirisato ASCII · step 7 of 8 · follows ${s.version}`;
+    $('#btnLog').hidden = !L.enabled();
   }).catch(err => {
     $('#tStatus').textContent = "The game couldn't load. Check your connection and reload the page.";
     console.error(err);
@@ -1484,5 +1716,5 @@
   requestAnimationFrame(frame);
 
   // A small window for testing in the browser console.
-  KA.debug = { state, cam, view, step, keys, hits: () => hits, draw: () => { needsDraw = true; }, redraw: () => { resize(); updateCamera(...playerCell()); draw(performance.now()); }, showTitle, play };
+  KA.debug = { state, cam, view, step, keys, hits: () => hits, draw: () => { needsDraw = true; }, redraw: () => { resize(); updateCamera(...playerCell()); draw(performance.now()); }, showTitle, play, openCard, fillCard, autosave };
 })();

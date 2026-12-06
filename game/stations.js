@@ -8,7 +8,7 @@
 //   - A station can't go more than one level above the shrine, nor past the
 //     shrine's max_level_enabled (1 for now).
 //   - The shrine rises only once every station is at its next level. Level 1
-//     unlocks wild cats (taming comes in step 7).
+//     unlocks wild cats (cats.js brings them, step 7).
 //   - The Fireplace cooks herbs into rations; the Supply cache moves items
 //     between your bag and shared storage, and collects the trail cache, where
 //     working cats leave what they find.
@@ -82,6 +82,12 @@ KA.stations = (() => {
     return false;
   }
   const wildCatsUnlocked = () => unlocked('wild_cats');
+  // shrines.gd unlock_level: the first shrine level that unlocks something (0 if none).
+  function unlockLevel(kind) {
+    const levels = shrineDef().levels;
+    for (const n of Object.keys(levels).map(Number).sort((a, b) => a - b)) if (unlockActive(((levels[n] || {}).unlocks || {})[kind])) return n;
+    return 0;
+  }
 
   // What the next level costs, and what's still owed.
   function cost(kind, id) {
@@ -353,7 +359,7 @@ KA.stations = (() => {
 
   return {
     load, start, restore, save, check, panel, target, inRange, contribute, cook, transfer, collect, markers,
-    jobStationReady, typeForJob, level, shrineLevel, wildCatsUnlocked, hearthLit, cacheTotal, repairAll, breakAll, reasonText,
+    jobStationReady, typeForJob, level, shrineLevel, wildCatsUnlocked, unlockLevel, hearthLit, cacheTotal, repairAll, breakAll, reasonText,
     position: type => position(regionForType(type), type), def,
     get data() { return D; }, state: S,
   };

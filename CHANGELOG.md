@@ -2,6 +2,18 @@
 
 Newest first.
 
+## Step 7: taming, the journal and the Action Log (2026-12-06)
+
+- **Wild cats, from the :8444 test server.** A New Game starts with Mugi wild at the shrine steps. Once Odori's shrine reaches level 1, the next cat of your world's cast turns up at the game's sighting spots, one at a time. Walk within about 300 steps and it's logged: until it's tamed you know only its coat and where you first saw it ("Ginger tabby · Shrine Hollow"); its name, job and traits stay hidden, as in the game.
+- **Taming, the test server's way (one meeting).** Open a wild cat's card up close, then Observe, Offer one ration from your bag, give it space while it sniffs and eats, and Approach when it's ready. Its name is revealed, it gets its first trust heart and starts its talent job. The 0.17 taming Crim and Yasu agreed isn't on the test server yet; the developer view shows those choices.
+- **Bonding.** Pet and Offer food on a tamed cat's card; the first each day earns trust (1 and 2 points), and hearts come at 2, 5, 9 and 14 points. At two hearts you can change a cat's job, set a forager's focus and ask it to follow you. Petting after that is just for fun. Mugi's gift is hinted at three hearts and works at four: an extra ration each time she cooks.
+- **Orders, naps and favorites.** Nap now, Resume routine, Wake a sleeping cat, and ☆ Favorite. A job change for a sleeping cat waits until it wakes. A follower walks with you and earns Pathfinder experience, but waits at the edge if you take a path to another map.
+- **The journal (J, or the Journal button).** Cats: everyone you know, with search, filters, sorting and a profile; wild cats show ??? where the game hides things. Map: the test server's journal page in characters, with markers for your cats, wild cats where they were last seen, and you; mist covers areas you haven't walked into yet. Field Notes: landmarks you've found, the help line and the shrine's history.
+- **The Action Log (L, or the Log button).** What the game logs: cats at work, resting and at play, bonds, wild cats, stock, inventory and the world. Filter by kind, by cat (tap a name) or problems only, show detail, search, pause, copy and download. It's not saved, like the game's.
+- **Saves keep** wild cats and how far a meeting got, trust hearts and bonds, favorites, following, and the journal's finds. A world from step 6 opens with its tamed cats at one heart.
+- **The title painting shows its real characters** now; before, every one was drawn as a dash.
+- The sync now copies the game's dialogue, log events, exploration data and the journal's map page, and flags "rules behind" if the taming, bonding, orders, journal or log code changes.
+
 ## Step 6: stations and the shrine (2026-12-06)
 
 - **The five stations and Odori's shrine, from the :8444 test server.** The fireplace, wood pile, mining pile, supply cache and map stand stand at their spots in Shrine Hollow. Until their pictures arrive, the test server draws each as a small hut, grey with a ring round it while broken; here it's the same hut in characters, with a label like "Fireplace · Broken" or "Level 1". The trail cache, where working cats leave what they find, is there too.

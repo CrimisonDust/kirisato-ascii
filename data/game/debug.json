@@ -1,0 +1,19 @@
+{
+  "action_log": {
+    "enabled": true,
+    "toggle_key": "L",
+    "buffer_size": 5000,
+    "backlog_size": 400,
+    "per_update_max": 40,
+    "detail_min_gap_hours": 0.25,
+    "default_level": "normal",
+    "file_output": false,
+    "file_rotate_mb": 5,
+    "file_keep": 5,
+    "max_string": 512,
+    "max_collection": 32,
+    "max_depth": 3,
+    "subscribe_interval_ms": 250,
+    "update_seconds": 0.2
+  }
+}

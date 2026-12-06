@@ -44,14 +44,23 @@ const RULE_FILES = ['scripts/world/clearing.gd', 'scripts/world/projection.gd', 
   'scripts/player/traveler_animation.gd', 'web/inventory.js',
   // Step 6: stations, the shrine and cats at work, ported by hand to game/stations.js and game/cats.js.
   'scripts/server/shrine/stations.gd', 'scripts/server/shrine/shrine.gd', 'scripts/server/cats/cat_jobs.gd',
-  'scripts/server/hearth_activity.gd', 'scripts/world/station_visual.gd', 'scripts/world/cat_station.gd', 'web/station.js'];
+  'scripts/server/hearth_activity.gd', 'scripts/world/station_visual.gd', 'scripts/world/cat_station.gd', 'web/station.js',
+  // Step 7: wild cats, taming, bonding, orders, the journal and the Action Log, ported by hand
+  // to game/cats.js, game/journal.js and game/log.js.
+  'scripts/server/cats/cat_bonding.gd', 'scripts/server/cats/cat_orders.gd', 'scripts/server/cats/cat_encounter_view.gd',
+  'scripts/server/cats/cat_knowledge.gd', 'scripts/server/cats/cat_dialogue.gd', 'scripts/server/world_state.gd',
+  'scripts/server/exploration.gd', 'scripts/world/journal_map.gd', 'scripts/server/roster_query.gd', 'scripts/server/action_log.gd',
+  'web/journal.js', 'web/overlay.js', 'web/action_log.js'];
 // Step 4: the game's own data for the cats, copied as it is into data/game/.
 const DATA_FILES = ['data/world.json', 'data/cats/cats.json', 'data/cats/rhythm.json', 'data/cats/activities.json', 'data/cats/social.json',
   'data/cats/traits.json', 'data/cats/authored.json', 'data/regions/nap_spots.json',
   // Step 5: items, gathering, the bag and a new world's starting stock.
   'data/items.json', 'data/gathering.json', 'data/inventory.json', 'data/new_world.json',
   // Step 6: the stations, Odori's shrine and the cats' jobs.
-  'data/stations.json', 'data/shrines/odori.json', 'data/cats/jobs.json'];
+  'data/stations.json', 'data/shrines/odori.json', 'data/cats/jobs.json',
+  // Step 7: the cats' lines, the journal's map page and landmarks, and the Action Log's events.
+  'data/cats/dialogue.json', 'data/cats/dialogue_rules.json', 'data/journal-map.json', 'data/exploration.json',
+  'data/log_events.json', 'data/debug.json'];
 const ruleHashes = Object.fromEntries(RULE_FILES.map(f => [f, execFileSync('git', ['-C', repo, 'rev-parse', `${commit}:${f}`]).toString().trim()]));
 
 // One character cell, in game screen pixels. A monospace cell is about twice as tall as wide.
@@ -303,6 +312,24 @@ for (const id of index) {
   out.title = { cols, rows, size: [W, H], menu: [mx0, my0, mx1, my1] };
   console.log(`  title: ${cols}×${rows} cells, ${(body.length / 1024).toFixed(0)} KB`);
   if (args.preview) fs.writeFileSync(path.resolve(args.preview, 'title.png'), encodePngRgb(cols, rows, rgb));
+}
+
+// ---------- the journal's map page ----------
+// The test server's early-access journal map (data/journal-map.json pages.map_ea,
+// assets/maps/placeholder/journal/journal_map_ea.png), as glyphs, for the
+// journal's Map tab. Its own pixel size is kept so the page's anchors still fit.
+{
+  const page = json('data/journal-map.json').pages.map_ea;
+  const img = decodePng(show('assets/maps/placeholder/journal/' + path.basename(page.image)));
+  const W = img.width, H = img.height;
+  const col = new Float32Array(W * H * 3);
+  for (let i = 0; i < W * H; i++) { col[i * 3] = img.data[i * 4]; col[i * 3 + 1] = img.data[i * 4 + 1]; col[i * 3 + 2] = img.data[i * 4 + 2]; }
+  // The page is drawn smaller than its pixels: one character covers 8×16 page pixels.
+  const { cols, rows, body, rgb } = bakeCells(col, W, H, 0.5, () => false, new Uint8Array(W * H));
+  fs.writeFileSync(path.join(ROOT, 'data/glyphs/journal-map.bin'), body);
+  out.journalMap = { cols, rows, size: [W, H], scale: 0.5 };
+  console.log(`  journal map: ${cols}×${rows} cells, ${(body.length / 1024).toFixed(0)} KB`);
+  if (args.preview) fs.writeFileSync(path.resolve(args.preview, 'journal-map.png'), encodePngRgb(cols, rows, rgb));
 }
 
 // ---------- the cats' data ----------

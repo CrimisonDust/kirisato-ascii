@@ -441,6 +441,16 @@ KA.world = (() => {
 
   // ---------- the title painting ----------
   let titleCells = null;
+  // Another baked picture (the journal's map page), the same way.
+  const pictures = {};
+  async function loadPicture(key, file) {
+    if (pictures[key]) return pictures[key];
+    if (!glyphs) glyphs = await getJson('data/glyphs.json');
+    const meta = glyphs[key], cells = decodeCells(meta, await getCells(`data/glyphs/${file}.bin`), key);
+    cells.meta = meta;
+    pictures[key] = cells;
+    return cells;
+  }
   async function loadTitle() {
     if (titleCells) return titleCells;
     if (!glyphs) glyphs = await getJson('data/glyphs.json');
@@ -452,7 +462,7 @@ KA.world = (() => {
 
   return {
     load, mapAt, canStand, move, spawn, exitAt, regionName, areaAt, cellOf, drawCell, paintCell, makeMasks, motionOf, inFront,
-    resolve, navSafe, route, nearestOpen, loadTitle,
+    resolve, navSafe, route, nearestOpen, loadTitle, loadPicture,
     get glyphs() { return glyphs; }, get maps() { return maps; }, sites, stations, props,
   };
 })();

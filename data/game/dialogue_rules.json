@@ -1,0 +1,18 @@
+{
+  "conditions": [
+    "resting",
+    "tired",
+    "not_petted_today",
+    "bonded_today",
+    "following",
+    "working",
+    "period"
+  ],
+  "event_priority": {
+    "pet": 1,
+    "offer": 1,
+    "signature_hint": 2,
+    "named": 3,
+    "pet_milestone": 3
+  }
+}

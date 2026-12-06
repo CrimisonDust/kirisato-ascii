@@ -1,0 +1,366 @@
+{
+  "wild_wary": [
+    {
+      "id": "wild_wary_1",
+      "text": "Soft paws wait beside the path."
+    },
+    {
+      "id": "wild_wary_2",
+      "text": "A pair of ears turns toward you."
+    },
+    {
+      "id": "wild_wary_3",
+      "text": "A little patience makes room for trust."
+    }
+  ],
+  "wild_sniff": [
+    {
+      "id": "wild_sniff_1",
+      "text": "A careful nose finds the offered meal."
+    },
+    {
+      "id": "wild_sniff_2",
+      "text": "Small steps cross the quiet ground."
+    },
+    {
+      "id": "wild_sniff_3",
+      "text": "The scent is worth a closer look."
+    }
+  ],
+  "wild_eating": [
+    {
+      "id": "wild_eating_1",
+      "text": "The little meal is being enjoyed."
+    },
+    {
+      "id": "wild_eating_2",
+      "text": "A quiet moment belongs to this cat."
+    },
+    {
+      "id": "wild_eating_3",
+      "text": "There is no need to hurry."
+    }
+  ],
+  "wild_ready": [
+    {
+      "id": "wild_ready_1",
+      "text": "Relaxed ears invite a gentle approach."
+    },
+    {
+      "id": "wild_ready_2",
+      "text": "The cat looks back without flinching."
+    },
+    {
+      "id": "wild_ready_3",
+      "text": "A new friend may be close."
+    }
+  ],
+  "wild_accepting": [
+    {
+      "id": "wild_accepting_1",
+      "text": "A small friendship is taking root."
+    },
+    {
+      "id": "wild_accepting_2",
+      "text": "Your hand has found a welcome."
+    },
+    {
+      "id": "wild_accepting_3",
+      "text": "The path feels less lonely now."
+    }
+  ],
+  "wild_retreat": [
+    {
+      "id": "wild_retreat_1",
+      "text": "Let the quiet return for a moment."
+    },
+    {
+      "id": "wild_retreat_2",
+      "text": "The offered food is still waiting."
+    },
+    {
+      "id": "wild_retreat_3",
+      "text": "A little space can help."
+    }
+  ],
+  "wild_rescued": [
+    {
+      "id": "wild_rescued_1",
+      "text": "A new friend has found the sanctuary."
+    },
+    {
+      "id": "wild_rescued_2",
+      "text": "The village has room for another friend."
+    },
+    {
+      "id": "wild_rescued_3",
+      "text": "A warm welcome waits at home."
+    }
+  ],
+  "working_hearthkeeper": [
+    {
+      "id": "working_hearthkeeper_1",
+      "text": "The broth smells warm and comforting."
+    },
+    {
+      "id": "working_hearthkeeper_2",
+      "text": "A pot simmers beside the hearth."
+    },
+    {
+      "id": "working_hearthkeeper_3",
+      "text": "Good food takes a little care."
+    }
+  ],
+  "working_forager": [
+    {
+      "id": "working_forager_1",
+      "text": "There are useful things along this path."
+    },
+    {
+      "id": "working_forager_2",
+      "text": "A bundle is waiting to be gathered."
+    },
+    {
+      "id": "working_forager_3",
+      "text": "The woodland has plenty to share."
+    }
+  ],
+  "working_miner": [
+    {
+      "id": "working_miner_1",
+      "text": "Stone dust settles on busy paws."
+    },
+    {
+      "id": "working_miner_2",
+      "text": "A bright pebble catches the light."
+    },
+    {
+      "id": "working_miner_3",
+      "text": "Another sturdy stone joins the pile."
+    }
+  ],
+  "working_courier": [
+    {
+      "id": "working_courier_1",
+      "text": "This bundle has somewhere to be."
+    },
+    {
+      "id": "working_courier_2",
+      "text": "The trail cache is in good paws."
+    },
+    {
+      "id": "working_courier_3",
+      "text": "Supplies make their way home."
+    }
+  ],
+  "working_pathfinder": [
+    {
+      "id": "working_pathfinder_1",
+      "text": "Fresh pawprints lead around the bend."
+    },
+    {
+      "id": "working_pathfinder_2",
+      "text": "A new scent drifts through the cedars."
+    },
+    {
+      "id": "working_pathfinder_3",
+      "text": "There is more of the village to find."
+    }
+  ],
+  "resting": [
+    {
+      "id": "resting_1",
+      "text": "A quiet rest makes the paws lighter."
+    },
+    {
+      "id": "resting_2",
+      "text": "The village sounds soft from here."
+    },
+    {
+      "id": "resting_3",
+      "text": "This is a comfortable place to rest."
+    }
+  ],
+  "following": [
+    {
+      "id": "following_1",
+      "text": "There is room for one more on the path."
+    },
+    {
+      "id": "following_2",
+      "text": "A familiar traveler makes good company."
+    },
+    {
+      "id": "following_3",
+      "text": "The next bend is better together."
+    }
+  ],
+  "idle": [
+    {
+      "id": "idle_1",
+      "text": "A small breeze stirs the whiskers."
+    },
+    {
+      "id": "idle_2",
+      "text": "The village is a good place to wander."
+    },
+    {
+      "id": "idle_3",
+      "text": "There is time to enjoy the quiet."
+    }
+  ],
+  "bonded_today": [
+    {
+      "id": "bonded_today_1",
+      "text": "Today has already held a kind moment."
+    },
+    {
+      "id": "bonded_today_2",
+      "text": "Your company has made today warmer."
+    },
+    {
+      "id": "bonded_today_3",
+      "text": "This cat is content for today."
+    }
+  ],
+  "morning": [
+    {
+      "id": "morning_1",
+      "text": "Morning light reaches the mossy steps."
+    },
+    {
+      "id": "morning_2",
+      "text": "The village is waking softly."
+    },
+    {
+      "id": "morning_3",
+      "text": "A new day waits beyond the gate."
+    }
+  ],
+  "evening": [
+    {
+      "id": "evening_1",
+      "text": "Evening gathers around the lanterns."
+    },
+    {
+      "id": "evening_2",
+      "text": "The last light warms the rooftops."
+    },
+    {
+      "id": "evening_3",
+      "text": "The village settles into a gentler pace."
+    }
+  ],
+  "night": [
+    {
+      "id": "night_1",
+      "text": "The lanterns keep a little warmth."
+    },
+    {
+      "id": "night_2",
+      "text": "Quiet paws cross the moonlit path."
+    },
+    {
+      "id": "night_3",
+      "text": "The night has room for peaceful company."
+    }
+  ],
+  "tired": [
+    {
+      "id": "tired_1",
+      "text": "Those busy paws could use a little rest."
+    },
+    {
+      "id": "tired_2",
+      "text": "A slower step follows each careful task."
+    },
+    {
+      "id": "tired_3",
+      "text": "One long stretch may be just the thing."
+    }
+  ],
+  "not_petted_today": [
+    {
+      "id": "not_petted_today_1",
+      "text": "A hopeful nose nudges toward your hand."
+    },
+    {
+      "id": "not_petted_today_2",
+      "text": "A small friend is looking for pets."
+    },
+    {
+      "id": "not_petted_today_3",
+      "text": "Those whiskers seem to ask for a little fuss."
+    }
+  ],
+  "event_pet": [
+    {
+      "id": "event_pet_1",
+      "text": "A soft purr answers your gentle hand."
+    },
+    {
+      "id": "event_pet_2",
+      "text": "A warm head leans into your palm."
+    },
+    {
+      "id": "event_pet_3",
+      "text": "A little tail curls happily beside you."
+    }
+  ],
+  "event_offer": [
+    {
+      "id": "event_offer_1",
+      "text": "A warm meal earns a grateful little chirp."
+    },
+    {
+      "id": "event_offer_2",
+      "text": "The last bite disappears with a purr."
+    },
+    {
+      "id": "event_offer_3",
+      "text": "A contented nose checks the empty bowl."
+    }
+  ],
+  "event_named": [
+    {
+      "id": "event_named_1",
+      "text": "Meet {name}. A new friendship begins."
+    },
+    {
+      "id": "event_named_2",
+      "text": "{name} has found a place beside you."
+    },
+    {
+      "id": "event_named_3",
+      "text": "This little friend is called {name}."
+    }
+  ],
+  "event_pet_milestone": [
+    {
+      "id": "event_pet_milestone_1",
+      "text": "{count} recorded pets. So many little purrs!"
+    },
+    {
+      "id": "event_pet_milestone_2",
+      "text": "A happy milestone: {count} recorded pets."
+    },
+    {
+      "id": "event_pet_milestone_3",
+      "text": "{count} gentle pets, and counting."
+    }
+  ],
+  "event_signature_hint": [
+    {
+      "id": "event_signature_hint_1",
+      "text": "A familiar little talent is beginning to show."
+    },
+    {
+      "id": "event_signature_hint_2",
+      "text": "There may be more to this helpful friend."
+    },
+    {
+      "id": "event_signature_hint_3",
+      "text": "A small gift is waiting to be understood."
+    }
+  ]
+}

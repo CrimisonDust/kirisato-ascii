@@ -18,8 +18,8 @@
 
 <canvas id="view" aria-label="The world, drawn in characters"></canvas>
 
-<div id="status"><b id="who">…</b> · <span id="where">Shrine Hollow</span><span class="step"> · Kirisato ASCII · step 6 of 8</span></div>
-<div id="keys">WASD or arrows: walk · Shift: jog · Wheel: zoom · E: a station, a cat or a pick-up · I: bag · Click a cat: its card · Esc: menu</div>
+<div id="status"><b id="who">…</b> · <span id="where">Shrine Hollow</span><span class="step"> · Kirisato ASCII · step 7 of 8</span></div>
+<div id="keys">WASD or arrows: walk · Shift: jog · Wheel: zoom · E: a station, a cat or a pick-up · I: bag · J: journal · L: log · Click a cat: its card · Esc: menu</div>
 <div id="hint" aria-live="polite" hidden></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
@@ -29,18 +29,25 @@
 <div id="joyhint" class="touchonly">Thumb stick: drag anywhere down here</div>
 <button id="btnJog" class="touchonly" aria-pressed="false">Jog</button>
 <button id="btnE" class="touchonly" aria-label="Use what's in reach: a station, a cat or a pick-up">E</button>
-<div id="zoomBar" role="group" aria-label="World zoom" title="The mouse wheel over the world also zooms">
-  <button id="zoomOut" aria-label="Zoom world out">−</button><span id="zoomReadout" aria-label="Current world zoom">100%</span><button id="zoomIn" aria-label="Zoom world in">+</button>
+<div id="hud">
+  <button id="btnJournal" aria-label="Journal (J)" aria-expanded="false" aria-controls="journal">Journal</button>
+  <button id="btnLog" aria-label="Action Log (L)" aria-expanded="false" aria-controls="actionLog" hidden>Log</button>
+  <div id="zoomBar" role="group" aria-label="World zoom" title="The mouse wheel over the world also zooms">
+    <button id="zoomOut" aria-label="Zoom world out">−</button><span id="zoomReadout" aria-label="Current world zoom">100%</span><button id="zoomIn" aria-label="Zoom world in">+</button>
+  </div>
+  <button id="btnBag" aria-label="Bag (I)" aria-expanded="false" aria-controls="bag">Bag</button>
+  <button id="btnMenu" aria-label="Menu" aria-expanded="false">☰</button>
 </div>
-<button id="btnBag" aria-label="Bag (I)" aria-expanded="false" aria-controls="bag">Bag</button>
-<button id="btnMenu" aria-label="Menu" aria-expanded="false">☰</button>
 
-<!-- A cat's card: what the game shows a player about a tamed cat -->
-<aside id="catCard" hidden aria-label="Cat card" aria-live="polite">
+<!-- A cat's card: what the game's overlay shows (web/overlay.js): meeting a wild cat, or a tamed cat's bond and orders -->
+<aside id="catCard" hidden aria-label="Cat card">
   <div class="cc-head">
     <div><h2 id="ccName">…</h2><p id="ccSub"></p></div>
     <button id="ccClose" aria-label="Close the card">✕</button>
   </div>
+  <p id="ccLine" class="cc-line" hidden></p>
+  <p id="ccNote" role="status" hidden></p>
+  <div id="ccBody"></div>
   <dl id="ccFacts"></dl>
   <details id="ccDev" class="devbox"><summary>Developer view</summary><dl id="ccDevFacts"></dl></details>
 </aside>
@@ -66,6 +73,12 @@
   <div id="stBody"></div>
   <p class="hint" id="stHint"></p>
 </aside>
+
+<!-- The journal (J): Cats, Map, Field Notes (web/journal.js); built by game/journal.js -->
+<section id="journal" hidden aria-labelledby="jTitle"></section>
+
+<!-- The Action Log (L) (web/action_log.js); built by game/logview.js -->
+<aside id="actionLog" hidden aria-labelledby="alTitle"></aside>
 
 <aside id="menu" hidden aria-label="Menu">
   <div class="row spread"><h2>Kirisato ASCII</h2><button id="menuClose">Close ✕</button></div>
@@ -101,7 +114,7 @@
   </div>
 
   <h3>About</h3>
-  <p>A one-player copy of the game on the :8444 test server, drawn in characters. This is step 6 of 8: stations and the shrine. Gather wood, stone and herbs (E by a pick-up), repair the five stations in Shrine Hollow, then raise Odori's shrine. Tamed cats work at their repaired stations: cooking, foraging, mining and carrying. Click or tap a cat, or press E near one, for its card; I or the Bag button shows your bag. Taming wild cats, the journal and the Action Log come in step 7.</p>
+  <p>A one-player copy of the game on the :8444 test server, drawn in characters. This is step 7 of 8: taming, the journal and the Action Log. Mugi waits wild at the shrine steps: cook rations at the repaired Fireplace, then Observe, Offer a ration and Approach when she's ready. Once Odori's shrine is raised, more wild cats turn up one at a time. Pet and feed tamed cats once a day for trust hearts; at two hearts they'll change jobs or follow you. Gather wood, stone and herbs (E by a pick-up) and repair the stations, where tamed cats work. J opens the journal, L the Action Log, I your bag; click or tap a cat, or press E near one, for its card.</p>
   <p>Follows the :8444 test server: <span id="mapVersion">loading…</span>. Rules copied from <span id="previewVersion"></span>. The cast is rolled with Crim's Cat Maker mock.</p>
   <div class="row"><a href="plan/">Read the plan</a></div>
 </aside>
@@ -146,7 +159,7 @@
         <h3>This world's cats, in arrival order</h3>
         <p class="note">Players never see this table. In the game, everything past the coat stays hidden until a cat is tamed.</p>
         <label class="devrow" for="ngTamed"><span>Start with</span><input type="range" id="ngTamed" min="0" max="28" step="1" value="5"><b id="ngTamedV">5</b></label>
-        <p class="hint">Cats tamed when the world starts, from the top of the table. On :8444 a new world starts with none: Mugi waits by the arrival path (step 6).</p>
+        <p class="hint">Cats tamed when the world starts, from the top of the table. On :8444 a new world starts with none: Mugi waits wild at the shrine steps.</p>
         <label class="toggle"><input type="checkbox" id="ngMugi"> Roll Mugi's coat (off until layered portrait art exists)</label>
         <label class="toggle"><input type="checkbox" id="ngBreeds" checked> Generated cats can use the mock breeds (in the game, painted breeds only)</label>
         <p class="hint">Job deal: Mugi first, then the other four jobs once each, then shuffled rounds of five. Outlined jobs belong to named characters; the deal holds their job back so it never repeats inside a round.</p>
@@ -183,6 +196,9 @@
 <script src="game/travelers.js"></script>
 <script src="game/gather.js"></script>
 <script src="game/stations.js"></script>
+<script src="game/log.js"></script>
+<script src="game/journal.js"></script>
+<script src="game/logview.js"></script>
 <script src="game/save.js"></script>
 <script src="game/main.js"></script>
 </body>

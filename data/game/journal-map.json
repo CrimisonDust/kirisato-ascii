@@ -1,0 +1,88 @@
+{
+  "reference": "Illustrated atlas; positions are approximate within each region.",
+  "zones": [
+    {"id":"shrine","name":"Shrine Hollow","rect":[-448,-384,896,768],"uv":[0.12,0.43,0.54,0.49]},
+    {"id":"woodland","name":"Cedar Whisperwood","rect":[128,-832,640,512],"uv":[0.18,0.08,0.57,0.34]},
+    {"id":"river","name":"Kawa Footpaths","rect":[448,-384,704,768],"uv":[0.67,0.42,0.25,0.48]}
+  ],
+  "pages": {
+    "map_ea": {
+      "_note": "Early-access journal page (0.16m). Journal-side pixels are measured by eye from assets/maps/placeholder/journal/journal_map_ea.png (1122x1402, staged unchanged); shrine anchors +/-25 px, wilds anchors +/-40 px. World anchor coordinates are derived from the pack's source-image pixels through screen = origin + scale * pixel, then the inverse of IsoProjection.to_screen. They must be re-measured if the page art or the map origins/scales change.",
+      "image": "map-ea/journal_map_ea.png",
+      "size": [1122, 1402],
+      "map_label": "Illustrated journal map of the shrine hollow and the surrounding wilds",
+      "key_text": "P1 indigo · P2 russet · Wild markers show last-seen locations. Numbers group nearby cats; select repeatedly to browse. Drag to pan. Atlas positions are approximate.",
+      "off_page_text": "N cats beyond the mapped hollow. Find them through the roster.",
+      "legend_box": [30, 1208, 350, 170],
+      "legend": ["Paw — rescued or last-seen cats", "You — a traveler"],
+      "starts_discovered": ["arrival"],
+      "maps": {
+        "shrine_hollow": {
+          "origin": [0, 0], "scale": 2.5, "size": [1672, 941],
+          "anchors": [
+            [1075.0, 50.0, 270, 388],
+            [3250.0, 200.0, 688, 862],
+            [3106.25, -806.25, 763, 700]
+          ],
+          "anchor_labels": ["shrine_base", "torii_1_base", "exit_east_torii_base"]
+        },
+        "south_wilds": {
+          "origin": [0, 2600], "scale": 1.6, "size": [1672, 941],
+          "anchors": [
+            [3504.0, 2160.0, 472, 942],
+            [4144.0, 2912.0, 555, 1055],
+            [4528.0, 2464.0, 700, 1100]
+          ],
+          "anchor_labels": ["entry_torii_base", "herb_patch", "rock_outcrop_stone"]
+        },
+        "east_wilds": {
+          "origin": [4400, 0], "scale": 1.6, "size": [1671, 941],
+          "anchors": [
+            [3140.0, -1540.0, 763, 700],
+            [3512.0, -1656.0, 833, 762],
+            [3240.0, -2312.0, 880, 462]
+          ],
+          "anchor_labels": ["entry_torii_base", "rock_outcrop_stone", "fallen_cedar_wood"]
+        }
+      },
+      "areas": {
+        "shrine_terrace": {"rect": [60, 140, 600, 420], "includes": ["shrine", "sanctuary"]},
+        "work_yard": {"rect": [280, 590, 420, 250]},
+        "arrival": {"rect": [640, 800, 482, 330]},
+        "east_wilds": {"rect": [640, 380, 470, 420]},
+        "south_wilds": {"rect": [200, 840, 600, 390]}
+      },
+      "plaques": {
+        "shrine": {"rect": [185, 458, 140, 38], "text": "Odori's Shrine", "area": "shrine_terrace"},
+        "sanctuary": {"rect": [441, 400, 114, 37], "text": "Sanctuary", "area": "shrine_terrace"},
+        "work_yard": {"rect": [433, 746, 150, 39], "text": "Work Yard", "area": "work_yard"},
+        "east_wilds": {"rect": [862, 654, 141, 36], "text": "East Wilds", "area": "east_wilds"},
+        "arrival": {"rect": [782, 870, 154, 40], "text": "Arrival", "area": "arrival"},
+        "south_wilds": {"rect": [461, 1003, 145, 37], "text": "South Wilds", "area": "south_wilds"}
+      },
+      "mist": {
+        "_note": "Fixed per-area placements drawn over undiscovered areas; rects are journal pixels [x,y,w,h]. Pieces are soft transparent clouds, so neighbouring placements overlap on purpose. Piece native sizes are not read at runtime; each piece is drawn into its recorded rect.",
+        "shrine_terrace": [
+          {"sprite": "map-ea/mist_a02.png", "rect": [70, 130, 580, 218]},
+          {"sprite": "map-ea/mist_b08.png", "rect": [55, 150, 620, 443]},
+          {"sprite": "map-ea/mist_b07.png", "rect": [60, 340, 590, 274]}
+        ],
+        "work_yard": [
+          {"sprite": "map-ea/mist_a03.png", "rect": [275, 585, 440, 165]},
+          {"sprite": "map-ea/mist_b08.png", "rect": [290, 650, 400, 285]},
+          {"sprite": "map-ea/mist_a00.png", "rect": [285, 700, 425, 225]}
+        ],
+        "east_wilds": [
+          {"sprite": "map-ea/mist_b07.png", "rect": [635, 380, 480, 223]},
+          {"sprite": "map-ea/mist_b08.png", "rect": [650, 520, 450, 320]},
+          {"sprite": "map-ea/mist_a04.png", "rect": [640, 560, 470, 83]}
+        ],
+        "south_wilds": [
+          {"sprite": "map-ea/mist_b08.png", "rect": [210, 830, 580, 414]},
+          {"sprite": "map-ea/mist_a01.png", "rect": [200, 1000, 610, 265]},
+          {"sprite": "map-ea/mist_b05.png", "rect": [560, 860, 260, 311]}
+        ]
+      }
+    }
+  }
+}
