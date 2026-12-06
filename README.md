@@ -7,6 +7,8 @@ A one-player version of *Cats of Kirisato* drawn in coloured characters. It foll
 
 Plain HTML and JavaScript, no build step. To try it locally, serve the folder with any small web server and open it in a browser.
 
-Status: step 2 of 7 (the map): walk the three 0.16m painted maps, turned into glyphs, with phone or keyboard controls and saves.
+Status: step 4 of 7 (the cats). Walk the three 0.16m painted maps in glyphs. Tamed cats wander, nap at the nap spots and notice you; tap one for its card. Start a world with a few cats already tamed, from a cast rolled like Crim's Cat Maker mock. Day and weather (step 3) are skipped for now.
 
-To update the maps from the game repo (read only): `node tools/sync-maps.mjs --repo ../catsofkirisato --commit origin/codex/map-ea-wip`. It needs only Node.
+The cats and travelers are small 3D models printed in characters (`game/figure.js`, `game/catart.js`, `game/travelers.js`). `tools/cat-preview.html` shows every pose, direction and coat, big.
+
+To update the maps and the cat data from the game repo (read only): `node tools/sync-maps.mjs --repo ../catsofkirisato --commit origin/codex/map-ea-wip`. It needs only Node.

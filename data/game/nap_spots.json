@@ -1,0 +1,553 @@
+{
+  "quiet_minimum": 0.7,
+  "comfort_weight": 1000,
+  "company_weight": 150,
+  "fallback_spacing_cost": 10000,
+  "spots": [
+    {
+      "id": "shrine-nap-0",
+      "region": "shrine",
+      "position": [
+        2420,
+        310
+      ],
+      "comfort": 1.4,
+      "quiet": 0.9,
+      "capacity": 1,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "shrine-nap-1",
+      "region": "shrine",
+      "position": [
+        2430,
+        440
+      ],
+      "comfort": 1.2,
+      "quiet": 0.9,
+      "capacity": 1,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "shrine-nap-2",
+      "region": "shrine",
+      "position": [
+        2460,
+        600
+      ],
+      "comfort": 1.2,
+      "quiet": 0.9,
+      "capacity": 1,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "shrine-nap-3",
+      "region": "shrine",
+      "position": [
+        2560,
+        660
+      ],
+      "comfort": 1.2,
+      "quiet": 0.8,
+      "capacity": 1,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "shrine-nap-4",
+      "region": "shrine",
+      "position": [
+        2740,
+        650
+      ],
+      "comfort": 1.4,
+      "quiet": 0.8,
+      "capacity": 1,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "shrine-nap-5",
+      "region": "shrine",
+      "position": [
+        2940,
+        500
+      ],
+      "comfort": 1.2,
+      "quiet": 0.8,
+      "capacity": 1,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "shrine-nap-6",
+      "region": "shrine",
+      "position": [
+        3000,
+        440
+      ],
+      "comfort": 1.2,
+      "quiet": 0.8,
+      "capacity": 1,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "shrine-nap-7",
+      "region": "shrine",
+      "position": [
+        3040,
+        360
+      ],
+      "comfort": 1.2,
+      "quiet": 0.8,
+      "capacity": 1,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "shrine-nap-8",
+      "region": "shrine",
+      "position": [
+        2410,
+        250
+      ],
+      "comfort": 1.4,
+      "quiet": 0.5,
+      "capacity": 4,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ],
+        [
+          -36,
+          36
+        ],
+        [
+          -72,
+          0
+        ],
+        [
+          -36,
+          -36
+        ]
+      ]
+    },
+    {
+      "id": "shrine-nap-9",
+      "region": "shrine",
+      "position": [
+        2480,
+        400
+      ],
+      "comfort": 1.2,
+      "quiet": 0.4,
+      "capacity": 4,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ],
+        [
+          -36,
+          36
+        ],
+        [
+          -72,
+          0
+        ],
+        [
+          -108,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "shrine-nap-10",
+      "region": "shrine",
+      "position": [
+        2600,
+        550
+      ],
+      "comfort": 1.4,
+      "quiet": 0.4,
+      "capacity": 4,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ],
+        [
+          -36,
+          36
+        ],
+        [
+          36,
+          36
+        ],
+        [
+          0,
+          72
+        ]
+      ]
+    },
+    {
+      "id": "shrine-nap-11",
+      "region": "shrine",
+      "position": [
+        2790,
+        550
+      ],
+      "comfort": 1.2,
+      "quiet": 0.4,
+      "capacity": 4,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ],
+        [
+          -36,
+          36
+        ],
+        [
+          36,
+          36
+        ],
+        [
+          0,
+          72
+        ]
+      ]
+    },
+    {
+      "id": "shrine-nap-12",
+      "region": "shrine",
+      "position": [
+        2870,
+        470
+      ],
+      "comfort": 1.2,
+      "quiet": 0.4,
+      "capacity": 4,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ],
+        [
+          -36,
+          36
+        ],
+        [
+          36,
+          -36
+        ],
+        [
+          36,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "shrine-nap-13",
+      "region": "shrine",
+      "position": [
+        2700,
+        670
+      ],
+      "comfort": 1.2,
+      "quiet": 0.7,
+      "capacity": 4,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ],
+        [
+          -36,
+          36
+        ],
+        [
+          36,
+          36
+        ],
+        [
+          0,
+          72
+        ]
+      ]
+    },
+    {
+      "id": "shrine-nap-14",
+      "region": "shrine",
+      "position": [
+        3030,
+        520
+      ],
+      "comfort": 1.2,
+      "quiet": 0.7,
+      "capacity": 4,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ],
+        [
+          36,
+          -36
+        ],
+        [
+          72,
+          0
+        ],
+        [
+          36,
+          36
+        ]
+      ]
+    }
+  ],
+  "fallbacks": [
+    {
+      "id": "shrine-ground-0",
+      "region": "shrine",
+      "position": [
+        2330,
+        320
+      ],
+      "comfort": 1,
+      "quiet": 0.8,
+      "capacity": 0,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "shrine-ground-1",
+      "region": "shrine",
+      "position": [
+        2340,
+        430
+      ],
+      "comfort": 1,
+      "quiet": 0.8,
+      "capacity": 0,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "shrine-ground-2",
+      "region": "shrine",
+      "position": [
+        2350,
+        640
+      ],
+      "comfort": 1,
+      "quiet": 0.8,
+      "capacity": 0,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "shrine-ground-3",
+      "region": "shrine",
+      "position": [
+        2420,
+        660
+      ],
+      "comfort": 1,
+      "quiet": 0.8,
+      "capacity": 0,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "shrine-ground-4",
+      "region": "shrine",
+      "position": [
+        2570,
+        720
+      ],
+      "comfort": 1,
+      "quiet": 0.8,
+      "capacity": 0,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "shrine-ground-5",
+      "region": "shrine",
+      "position": [
+        2740,
+        720
+      ],
+      "comfort": 1,
+      "quiet": 0.8,
+      "capacity": 0,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "shrine-ground-6",
+      "region": "shrine",
+      "position": [
+        2900,
+        690
+      ],
+      "comfort": 1,
+      "quiet": 0.8,
+      "capacity": 0,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "shrine-ground-7",
+      "region": "shrine",
+      "position": [
+        3060,
+        650
+      ],
+      "comfort": 1,
+      "quiet": 0.8,
+      "capacity": 0,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "shrine-ground-8",
+      "region": "shrine",
+      "position": [
+        3070,
+        460
+      ],
+      "comfort": 1,
+      "quiet": 0.8,
+      "capacity": 0,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "shrine-ground-9",
+      "region": "shrine",
+      "position": [
+        3050,
+        280
+      ],
+      "comfort": 1,
+      "quiet": 0.8,
+      "capacity": 0,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "shrine-ground-10",
+      "region": "shrine",
+      "position": [
+        2340,
+        210
+      ],
+      "comfort": 1,
+      "quiet": 0.8,
+      "capacity": 0,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "shrine-ground-11",
+      "region": "shrine",
+      "position": [
+        2440,
+        50
+      ],
+      "comfort": 1,
+      "quiet": 0.8,
+      "capacity": 0,
+      "slot_offsets": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  ]
+}

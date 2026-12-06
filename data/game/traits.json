@@ -1,0 +1,54 @@
+{
+  "axes": [
+    [
+      "hardworking",
+      "lazy"
+    ],
+    [
+      "sociable",
+      "reclusive"
+    ],
+    [
+      "brave",
+      "cautious"
+    ]
+  ],
+  "traits": {
+    "hardworking": {
+      "label": "Hardworking",
+      "effects": {
+        "work_speed": 1.1
+      }
+    },
+    "lazy": {
+      "label": "Lazy",
+      "effects": {
+        "work_speed": 0.9
+      }
+    },
+    "sociable": {
+      "label": "Sociable",
+      "effects": {},
+      "flags": {
+        "socialize": true
+      }
+    },
+    "reclusive": {
+      "label": "Reclusive",
+      "effects": {}
+    },
+    "brave": {
+      "label": "Brave",
+      "effects": {
+        "work_speed": {
+          "pathfinder": 1.05
+        },
+        "gem_interval": 4
+      }
+    },
+    "cautious": {
+      "label": "Cautious",
+      "effects": {}
+    }
+  }
+}

@@ -64,23 +64,8 @@ body.touch .touchonly { display: block; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .row.spread { justify-content: space-between; }
 
-/* Who's playing? */
-#pick { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px;
-  background: radial-gradient(ellipse at center, rgba(11, 16, 14, 0.78), rgba(11, 16, 14, 0.96)); }
-#pick .card { text-align: center; max-width: 420px; }
-#pick pre { font: 14px/1.15 var(--mono); color: #e3b45c; margin: 0 0 12px; }
-#pick h1 { font: 700 clamp(28px, 7vw, 40px) var(--mono); margin: 0 0 6px; }
-#pick p { color: var(--muted); margin: 0 0 18px; }
-#pick .who { display: flex; gap: 14px; justify-content: center; margin-bottom: 18px; }
-#pick .who button { font: 700 20px var(--mono); padding: 16px 26px; min-width: 130px; }
-#pick .who small { display: block; font: 12px var(--sans); color: var(--muted); margin-top: 4px; font-weight: 400; }
-#pick .foot { font-size: 13px; }
-
 [hidden] { display: none !important; }
 
-/* Step 2 */
-#pickNote:empty { display: none; }
-#pickNote { color: #ffd56a; }
 @media (max-width: 600px) { #status .step { display: none; } }
 
 /* World zoom, like the game's HUD */
@@ -89,3 +74,123 @@ body.touch .touchonly { display: block; }
 #zoomBar button { border: 0; background: transparent; font-size: 18px; padding: 4px 10px; line-height: 1; }
 #zoomBar button:disabled { opacity: 0.35; cursor: default; }
 #zoomReadout { font: 12px var(--mono); min-width: 38px; text-align: center; color: var(--muted); }
+
+/* ---------- Step 4: title, New Game, Load (from Crim's Cat Maker mock) ---------- */
+:root {
+  --night2: #16303a; --night3: #1f3f4a; --gold-soft: #a98243; --gold-ink: #f3dba8;
+  --paper: #f4ecda; --paper2: #e9dec6; --pink: #21343a; --ink-soft: #5b6a68; --moss: #3f6b55; --rust: #a4452e; --line: #cdbf9f;
+  --display: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+}
+#title { position: fixed; inset: 0; z-index: 20; background: #140f0c; overflow: hidden; }
+#titleArt { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.t-overlay { position: absolute; inset: 0; pointer-events: none; }
+.t-overlay > * { pointer-events: auto; }
+.t-name { display: none; }
+.t-frame { position: absolute; background: rgba(27, 42, 46, 0.94); border: 2px solid #c9a356; border-radius: 14px;
+  box-shadow: inset 0 0 0 4px #1b2a2e, inset 0 0 0 5px #8f7238, 0 6px 18px #0008; padding: 14px; display: grid; gap: 8px; align-content: center; }
+.t-btn { display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(#fbf0cf, #eedcab);
+  border: 1.5px solid #c29a4f; border-radius: 7px; box-shadow: inset 0 1px 0 #fff8, 0 1px 4px #0005; color: #1d2a2f;
+  font: 800 clamp(14px, 1.15vw, 19px) var(--display); padding: 9px 12px; position: relative; }
+.t-btn .g { font: 700 0.9em var(--sans); color: #5b4524; }
+.t-btn.primary { background: linear-gradient(#ffeec0, #f6d98e); border: 2px solid #d0a24a; }
+.t-btn:disabled { opacity: 0.55; cursor: not-allowed; filter: none; }
+.t-btn .newtag { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font: 700 10px var(--sans); letter-spacing: 0.08em;
+  text-transform: uppercase; background: #2c5560; color: #f3dba8; border-radius: 10px; padding: 1px 7px; }
+.t-status { position: absolute; background: rgba(27, 42, 46, 0.94); border-radius: 5px; color: #e9eee9; font-size: 13px;
+  padding: 7px 10px; box-shadow: 0 1px 6px #0006; }
+.t-meta { position: absolute; display: grid; gap: 6px; justify-items: start; }
+.t-ver { background: rgba(27, 42, 46, 0.95); color: #e6ece7; font-size: 12px; padding: 2px 8px; border-radius: 4px; }
+.t-player { background: #1b2a2e; border: 1px solid #c9a356; color: #f3e6c6; font: 13px var(--sans); padding: 5px 10px; border-radius: 5px; }
+/* Narrow screens: the painting on top, the menu below it */
+#title.narrow { overflow-y: auto; }
+#title.narrow .t-overlay { position: static; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); }
+#title.narrow .t-frame, #title.narrow .t-status, #title.narrow .t-meta { position: static; width: auto !important; height: auto !important; }
+#title.narrow .t-status { margin-top: 12px; }
+#title.narrow .t-meta { margin-top: 10px; }
+#title.narrow .t-btn { font-size: 17px; padding: 11px; }
+#title.narrow #titleArt { position: relative; height: auto; }
+
+.panel { position: fixed; inset: 0; z-index: 30; overflow-y: auto; touch-action: pan-y; -webkit-user-select: text; user-select: text;
+  background: linear-gradient(rgba(15, 26, 29, 0.85), rgba(15, 26, 29, 0.95)), var(--night);
+  padding: calc(12px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+.panel .topbar { max-width: 1120px; margin: 0 auto 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.back { background: none; border: 1px solid var(--gold-soft); color: var(--gold-ink); border-radius: 20px; padding: 6px 14px; font-weight: 400; }
+.eyebrow { font: 700 11px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); margin: 0; }
+.sheet { max-width: 1120px; margin: 0 auto; background: var(--paper); color: var(--pink); border-radius: 14px; padding: 22px;
+  box-shadow: 0 0 0 1px var(--gold-soft), 0 0 0 5px var(--night2), 0 0 0 6px var(--gold-soft), 0 18px 40px #0008; }
+.sheet h2 { font: 700 26px var(--display); margin: 0 0 14px; color: var(--pink); }
+.sheet h3 { font: 700 17px var(--display); margin: 2px 0 6px; color: var(--pink); }
+.sheet .eyebrow { color: var(--gold-soft); }
+.sheet button { color: var(--gold-ink); background: var(--night2); border: 1px solid var(--gold); border-radius: 8px; padding: 8px 14px; font-size: 14px; }
+.sheet button.ghost { background: transparent; color: var(--pink); border-color: var(--line); }
+.sheet button.danger { background: var(--rust); border-color: var(--rust); color: #fff; }
+.grid-new { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.field { display: grid; gap: 6px; margin-bottom: 16px; font-weight: 700; font-size: 13px; }
+.field input[type=text] { font: 15px var(--sans); background: #fffaf0; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; color: var(--pink); width: 100%; min-width: 0; }
+.field .row input[type=text] { flex: 1; width: auto; }
+.hint { font-size: 12.5px; color: var(--ink-soft); font-weight: 400; margin: 2px 0 8px; }
+.status { font-size: 13px; color: var(--moss); font-weight: 700; }
+.empty { padding: 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--ink-soft); font-weight: 400; font-size: 13.5px; }
+.dev { border: 1px solid var(--gold-soft); border-radius: 10px; background: #fbf6ea; padding: 14px; min-width: 0; }
+.dev .note { font-size: 12.5px; color: #7a5520; font-weight: 700; margin: 0 0 8px; }
+.devrow { display: grid; grid-template-columns: 90px minmax(0, 1fr) 34px; gap: 10px; align-items: center; font-size: 13px; margin: 6px 0; }
+.devrow b { text-align: right; font-variant-numeric: tabular-nums; }
+.toggle { display: flex; gap: 8px; align-items: center; font-size: 13px; margin: 6px 0; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; margin-top: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; min-width: 760px; color: var(--pink); }
+th, td { text-align: left; padding: 6px 9px; border-bottom: 1px solid #eee4cf; vertical-align: middle; }
+th { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); background: #f6efdf; position: sticky; top: 0; }
+tr.tamed td { background: #eef5e9; }
+tr.cut td { border-bottom: 2px solid var(--moss); }
+td.num { font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+td .mini { display: inline-block; vertical-align: middle; margin-right: 8px; font: 700 9px/1 var(--mono); white-space: pre; background: #1f3f4a; border-radius: 5px; padding: 3px 4px; }
+.job { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px; color: #fff; white-space: nowrap; }
+.job.held { outline: 2px solid #1d2a2f; outline-offset: 1px; }
+.taming { white-space: nowrap; font-size: 12.5px; }
+.taming .x { color: var(--rust); font-weight: 700; }
+.taming .d { color: var(--moss); font-weight: 700; }
+.tag { display: inline-block; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; border-radius: 10px; padding: 1px 7px; }
+.tag.first { background: #f3e2bf; color: #7a5520; }
+.tag.named { background: #e6dcf0; color: #5b3f78; }
+.tag.generated { background: #ece6da; color: #6b5f49; }
+.tag.tamedtag { background: #dcebd5; color: var(--moss); }
+.worlds { display: grid; gap: 10px; margin-top: 8px; }
+.world { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; background: #fffaf0; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+.world b { font: 700 18px var(--display); }
+.world .sum { font-size: 13px; color: var(--ink-soft); }
+.world .count { font: 800 20px var(--display); text-align: right; }
+.world .count small { display: block; font: 500 11px var(--sans); color: var(--ink-soft); }
+.world .play { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+.subhead { margin-top: 22px !important; }
+@media (max-width: 820px) { .grid-new { grid-template-columns: minmax(0, 1fr); } .sheet { padding: 16px; } }
+
+/* In-game dev controls (menu) */
+#menu .devbox { border: 1px solid #5a4a2a; border-radius: 10px; padding: 10px 12px; background: rgba(40, 32, 18, 0.6); }
+#menu .devrow { grid-template-columns: 70px minmax(0, 1fr) 30px; color: var(--ink); }
+#menu .devrow .row { grid-column: 2 / 4; }
+#menu .devrow button { padding: 4px 9px; font-size: 13px; }
+#menu .hint { color: var(--muted); font-size: 12px; margin: 0 0 8px; }
+#menu .toggle { color: var(--ink); }
+
+/* A cat's card */
+#catCard { position: fixed; z-index: 9; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(440px, calc(100vw - 24px)); max-height: 60vh; overflow-y: auto; background: var(--paper); color: var(--pink);
+  border-radius: 12px; padding: 14px 16px; box-shadow: 0 0 0 1px var(--gold-soft), 0 0 0 4px var(--night2), 0 0 0 5px var(--gold-soft), 0 12px 30px #000a;
+  -webkit-user-select: text; user-select: text; touch-action: pan-y; }
+body.touch #catCard { bottom: calc(120px + env(safe-area-inset-bottom)); }
+/* With room at the side (or a phone turned sideways), the card docks left so
+   the traveler in the middle and the cats around stay in view. */
+@media (min-width: 900px), (min-width: 600px) and (max-height: 560px) {
+  #catCard, body.touch #catCard { left: calc(12px + env(safe-area-inset-left)); transform: none; top: 44px; bottom: auto;
+    width: min(380px, 42vw); max-height: calc(100vh - 60px); }
+}
+#catCard .cc-head { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+#catCard h2 { font: 700 22px var(--display); margin: 0; }
+#catCard .cc-head p { margin: 2px 0 0; font-size: 13px; color: var(--ink-soft); }
+#catCard .cc-head button { color: var(--gold-ink); background: var(--night2); border: 1px solid var(--gold); padding: 4px 10px; }
+#catCard dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 10px 0 4px; font-size: 13.5px; }
+#catCard dt { font-weight: 700; }
+#catCard dd { margin: 0; }
+#catCard details { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 13px; }
+#catCard summary { cursor: pointer; font-weight: 700; color: #7a5520; }
+#catCard .x { color: var(--rust); font-weight: 700; } #catCard .d { color: var(--moss); font-weight: 700; }

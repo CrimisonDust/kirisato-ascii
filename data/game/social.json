@@ -1,0 +1,25 @@
+{
+  "radius": 120,
+  "refresh_seconds": 0.5,
+  "crowd_count": 2,
+  "crowd_seconds": 5,
+  "play_patience_hours": 1,
+  "wants_space_hours": 3,
+  "escape_hours": 0.5,
+  "hang_offset": [
+    35,
+    25
+  ],
+  "lookout_radius": 220,
+  "work_activities": [
+    "WORK",
+    "DELIVER",
+    "WAITING_HERBS",
+    "WAITING_CACHE"
+  ],
+  "partner_activities": [
+    "PLAY",
+    "SLEEP",
+    "OBSERVE"
+  ]
+}

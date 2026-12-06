@@ -1,0 +1,28 @@
+{
+  "cats": {
+    "mugi": {
+      "id": "mugi",
+      "number": 0,
+      "name": "Mugi",
+      "position": ["shrine_hollow", 1220, 690],
+      "coat": "ginger",
+      "color": "ca935c",
+      "traits": [
+        "hardworking",
+        "sociable",
+        "cautious"
+      ],
+      "aptitude": "hearthkeeper",
+      "signature": {
+        "cat_id": "mugi",
+        "name": "Generous Portions",
+        "hint": "Mugi always saves a little broth for a friend.",
+        "job": "hearthkeeper",
+        "hint_hearts": 3,
+        "active_hearts": 4,
+        "amount": 1,
+        "description": "Extra ration per batch"
+      }
+    }
+  }
+}

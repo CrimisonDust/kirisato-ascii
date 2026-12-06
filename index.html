@@ -18,8 +18,8 @@
 
 <canvas id="view" aria-label="The world, drawn in characters"></canvas>
 
-<div id="status"><b id="who">…</b> · <span id="where">Shrine Hollow</span><span class="step"> · Kirisato ASCII · step 2 of 7</span></div>
-<div id="keys">WASD or arrows: walk · Shift: jog · Wheel: zoom · E: use · Esc: menu</div>
+<div id="status"><b id="who">…</b> · <span id="where">Shrine Hollow</span><span class="step"> · Kirisato ASCII · step 4 of 7</span></div>
+<div id="keys">WASD or arrows: walk · Shift: jog · Wheel: zoom · E: look at a cat · Click a cat: its card · Esc: menu</div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
 <!-- Phone controls, laid out like the hub demo -->
@@ -27,53 +27,132 @@
 <div id="joy" hidden><div id="knob"></div></div>
 <div id="joyhint" class="touchonly">Thumb stick: drag anywhere down here</div>
 <button id="btnJog" class="touchonly" aria-pressed="false">Jog</button>
-<button id="btnE" class="touchonly" aria-label="Use">E</button>
+<button id="btnE" class="touchonly" aria-label="Look at the nearest cat">E</button>
 <div id="zoomBar" role="group" aria-label="World zoom" title="The mouse wheel over the world also zooms">
   <button id="zoomOut" aria-label="Zoom world out">−</button><span id="zoomReadout" aria-label="Current world zoom">100%</span><button id="zoomIn" aria-label="Zoom world in">+</button>
 </div>
 <button id="btnMenu" aria-label="Menu" aria-expanded="false">☰</button>
 
+<!-- A cat's card: what the game shows a player about a tamed cat -->
+<aside id="catCard" hidden aria-label="Cat card" aria-live="polite">
+  <div class="cc-head">
+    <div><h2 id="ccName">…</h2><p id="ccSub"></p></div>
+    <button id="ccClose" aria-label="Close the card">✕</button>
+  </div>
+  <dl id="ccFacts"></dl>
+  <details id="ccDev" class="devbox"><summary>Developer view</summary><dl id="ccDevFacts"></dl></details>
+</aside>
+
 <aside id="menu" hidden aria-label="Menu">
   <div class="row spread"><h2>Kirisato ASCII</h2><button id="menuClose">Close ✕</button></div>
 
-  <h3>Player</h3>
-  <p>Playing as <b id="menuWho">…</b>. Each name keeps its own progress in this browser.</p>
-  <div class="row"><button id="switchWho">Switch player</button></div>
+  <h3>World</h3>
+  <p><b id="menuWorld">…</b><br><span id="menuWorldSub"></span></p>
+  <div class="row"><button id="toTitle">Title screen</button></div>
 
   <h3>Save</h3>
-  <p>Progress saves on its own. A file keeps a copy you can load on another device.</p>
-  <div class="row">
-    <button id="saveFile">Save to file</button>
-    <button id="loadFile">Load from file</button>
-    <input id="fileInput" type="file" accept=".json,application/json" hidden>
-  </div>
+  <p>Progress saves on its own. A file keeps a copy you can load on another device, from Load Game.</p>
+  <div class="row"><button id="saveFile">Save to file</button></div>
   <p id="lastSaved"></p>
 
+  <h3>Developer view</h3>
+  <div class="devbox open">
+    <label class="devrow" for="devTamed"><span>Cats tamed</span><input type="range" id="devTamed" min="0" max="28" step="1"><b id="devTamedV">0</b></label>
+    <p class="hint">Adds the next cats of this world's cast in arrival order, or lets the last ones go.</p>
+    <div class="devrow"><span>Time</span><div class="row" id="devSpeed" role="group" aria-label="Time speed">
+      <button data-speed="1" aria-pressed="true">1×</button><button data-speed="10">10×</button><button data-speed="60">60×</button><button data-speed="240">240×</button>
+    </div></div>
+    <p class="hint">Speeds up the cats' day only (an in-game hour is 100 seconds at 1×). The game's test builds allow up to 240×.</p>
+    <p class="hint" id="devClock"></p>
+    <div class="devrow"><span>Figure detail</span><div class="row" id="devDetail" role="group" aria-label="Figure detail">
+      <button data-detail="0">Auto</button><button data-detail="1">1×</button><button data-detail="2">2×</button><button data-detail="3">3×</button>
+    </div></div>
+    <p class="hint">How many characters the cats and travelers are drawn with, per map character. Auto picks the finest that stays readable at this zoom.</p>
+    <label class="toggle"><input type="checkbox" id="devLabels"> Show what each cat is doing</label>
+    <div class="row"><button id="devNap">Everyone naps now</button><button id="devWake">Wake everyone</button></div>
+  </div>
 
   <h3>About</h3>
-  <p>A one-player copy of the game on the :8444 test server, drawn in characters. This is step 2 of 7: the maps. Walk Shrine Hollow and take the paths to the East and South Wilds. Cats and the rest arrive in later steps.</p>
-  <p>Follows the :8444 test server: <span id="mapVersion">loading…</span>. Rules copied from <span id="previewVersion"></span>.</p>
+  <p>A one-player copy of the game on the :8444 test server, drawn in characters. This is step 4 of 7: the cats. Tamed cats wander, nap at the nap spots and notice you; click or tap one, or press E near one, for its card. Taming, gathering and the shrine come in later steps.</p>
+  <p>Follows the :8444 test server: <span id="mapVersion">loading…</span>. Rules copied from <span id="previewVersion"></span>. The cast is rolled with Crim's Cat Maker mock.</p>
   <div class="row"><a href="plan/">Read the plan</a></div>
 </aside>
 
-<div id="pick">
-  <div class="card">
-    <pre aria-hidden="true">   /\_/\
-  ( o.o )
-   > ^ &lt;</pre>
-    <h1>Kirisato ASCII</h1>
-    <p>Who's playing?</p>
-    <div class="who">
-      <button data-profile="Yasu">Yasu<small id="pickYasu">New game</small></button>
-      <button data-profile="Crim">Crim<small id="pickCrim">New game</small></button>
+<!-- Title screen: the game's title painting in glyphs, with the menu from Crim's Cat Maker mock -->
+<section id="title" aria-label="Title screen">
+  <canvas id="titleArt" aria-hidden="true"></canvas>
+  <div class="t-overlay" id="tOverlay">
+    <h1 class="t-name">The Cats of Kirisato <small>ASCII</small></h1>
+    <nav class="t-frame" aria-label="Title menu">
+      <button class="t-btn primary" id="btnContinue"><span class="g">♧</span>Continue Game</button>
+      <button class="t-btn" id="btnNew"><span class="g">✦</span>New Game</button>
+      <button class="t-btn" id="btnLoad"><span class="g">▤</span>Load Game</button>
+      <button class="t-btn" id="btnMaker" disabled title="Coming in a later step"><span class="g">✿</span>Cat Maker<span class="newtag">soon</span></button>
+      <button class="t-btn" disabled title="Not in this version"><span class="g">⚙</span>Settings</button>
+    </nav>
+    <div class="t-status" id="tStatus" role="status">Loading…</div>
+    <div class="t-meta">
+      <span class="t-ver" id="tVer">Kirisato ASCII · step 4 of 7</span>
+      <button class="t-player" id="tPlayer">Player: … · Change</button>
     </div>
-    <p id="pickNote" role="status"></p>
-    <p class="foot">Progress saves in this browser. <a href="plan/">Read the plan</a></p>
   </div>
-</div>
+</section>
+
+<!-- New Game -->
+<section id="newGame" class="panel" hidden aria-label="New Game">
+  <div class="topbar"><button class="back" data-back>← Title</button><span class="eyebrow">New Game · <span class="whoName"></span>'s world</span></div>
+  <div class="sheet">
+    <div class="grid-new">
+      <div>
+        <h2>New world</h2>
+        <label class="field">World name<input type="text" id="wName" maxlength="28" autocomplete="off" value="Lantern Hollow"></label>
+        <div class="field"><label for="wSeed">World seed</label>
+          <div class="row"><input type="text" id="wSeed" maxlength="20" autocomplete="off"><button class="ghost" id="btnReseed">New seed</button></div>
+          <span class="hint">The seed decides every rolled cat. Same seed and same picks give the same world.</span></div>
+        <div class="field"><span class="label">Your cats in this world</span>
+          <div class="empty">Cats you make in the Cat Maker join here. The Cat Maker comes in a later step.</div></div>
+        <div class="row"><button class="primary" id="btnStart">Start world</button><span class="status" id="startStatus" role="status"></span></div>
+      </div>
+      <div class="dev">
+        <p class="eyebrow">Developer preview</p>
+        <h3>This world's cats, in arrival order</h3>
+        <p class="note">Players never see this table. In the game, everything past the coat stays hidden until a cat is tamed.</p>
+        <label class="devrow" for="ngTamed"><span>Start with</span><input type="range" id="ngTamed" min="0" max="28" step="1" value="5"><b id="ngTamedV">5</b></label>
+        <p class="hint">Cats tamed when the world starts, from the top of the table. On :8444 a new world starts with none: Mugi waits by the arrival path (step 6).</p>
+        <label class="toggle"><input type="checkbox" id="ngMugi"> Roll Mugi's coat (off until layered portrait art exists)</label>
+        <label class="toggle"><input type="checkbox" id="ngBreeds" checked> Generated cats can use the mock breeds (in the game, painted breeds only)</label>
+        <p class="hint">Job deal: Mugi first, then the other four jobs once each, then shuffled rounds of five. Outlined jobs belong to named characters; the deal holds their job back so it never repeats inside a round.</p>
+        <div class="tablewrap"><table>
+          <thead><tr><th>#</th><th>Arrives</th><th>Kind</th><th>Cat</th><th>Coat</th><th>Job</th><th>Personality</th><th>Taming</th></tr></thead>
+          <tbody id="castBody"></tbody>
+        </table></div>
+        <p class="hint">Region names and batch sizes are the mock's examples. Kuro is a placeholder named character.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Load Game -->
+<section id="loadGame" class="panel" hidden aria-label="Load Game">
+  <div class="topbar"><button class="back" data-back>← Title</button><span class="eyebrow">Load · playing as <span class="whoName"></span></span></div>
+  <div class="sheet">
+    <h2>Your worlds</h2>
+    <div class="worlds" id="worldList"></div>
+    <div class="empty" id="worldEmpty" hidden>No worlds of your own yet. Start one from New Game.</div>
+    <h3 class="subhead">From a file</h3>
+    <p class="hint">A world saved to a file (from the in-game menu) comes back as a world of its own. Saves from steps 1–3 work too.</p>
+    <div class="row"><button class="ghost" id="loadFile">Load from file</button><input id="fileInput" type="file" accept=".json,application/json" hidden></div>
+  </div>
+</section>
 
 <script src="game/rules.js"></script>
+<script src="game/sha256.js"></script>
 <script src="game/world.js"></script>
+<script src="game/cast.js"></script>
+<script src="game/cats.js"></script>
+<script src="game/figure.js"></script>
+<script src="game/catart.js"></script>
+<script src="game/travelers.js"></script>
 <script src="game/save.js"></script>
 <script src="game/main.js"></script>
 </body>

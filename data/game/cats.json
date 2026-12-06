@@ -1,0 +1,322 @@
+{
+  "names": [
+    "Sora",
+    "Yuzu",
+    "Kohaku",
+    "Hana",
+    "Kumo",
+    "Nori",
+    "Tsuki",
+    "Aki",
+    "Momo",
+    "Fuyu",
+    "Suzu",
+    "Kiri"
+  ],
+  "coats": [
+    "ginger",
+    "charcoal",
+    "cream",
+    "calico",
+    "silver",
+    "brown"
+  ],
+  "colors": [
+    "ca935c",
+    "62666b",
+    "dccaa5",
+    "a97858",
+    "9caaa4",
+    "87715b"
+  ],
+  "sightings": [
+    [
+      3450,
+      700
+    ],
+    [
+      3100,
+      700
+    ],
+    [
+      3550,
+      750
+    ],
+    [
+      3300,
+      1000
+    ],
+    [
+      3000,
+      850
+    ],
+    [
+      3700,
+      650
+    ],
+    [
+      3200,
+      550
+    ],
+    [
+      3675,
+      725
+    ],
+    [
+      3688,
+      563
+    ],
+    [
+      3463,
+      838
+    ]
+  ],
+  "homes": [
+    [
+      3400,
+      750
+    ],
+    [
+      3200,
+      650
+    ],
+    [
+      3050,
+      750
+    ],
+    [
+      3150,
+      950
+    ],
+    [
+      2950,
+      900
+    ],
+    [
+      3600,
+      700
+    ],
+    [
+      3675,
+      800
+    ],
+    [
+      3713,
+      588
+    ]
+  ],
+  "heart_points": [
+    0,
+    0,
+    2,
+    5,
+    9,
+    14
+  ],
+  "gesture_cooldown_seconds": 1,
+  "interaction_select_range": 105,
+  "interaction_keep_range": 125,
+  "sight_radius": 300,
+  "cache_point": [
+    3100,
+    700
+  ],
+  "energy": {
+    "maximum": 100,
+    "following_paused": true,
+    "labels": [
+      {
+        "minimum": 75,
+        "label": "Rested"
+      },
+      {
+        "minimum": 25,
+        "label": "Fine"
+      },
+      {
+        "minimum": 0,
+        "label": "Tired"
+      }
+    ]
+  },
+  "work": {
+    "base_speed": 1,
+    "aptitude_factor": 1.1,
+    "arrival_distance": 24
+  },
+  "trust": {
+    "initial": 1,
+    "maximum": 5,
+    "job_hearts": 2,
+    "follow_hearts": 2
+  },
+  "bond_points": {
+    "pet": 1,
+    "feed": 2
+  },
+  "bond_food": {
+    "item": "rations",
+    "amount": 1
+  },
+  "encounter": {
+    "phases": [
+      "WARY",
+      "RETREAT",
+      "SNIFF",
+      "EATING",
+      "READY",
+      "ACCEPTING",
+      "RESCUED"
+    ],
+    "seconds": {
+      "RETREAT": 2,
+      "SNIFF": 2,
+      "EATING": 3,
+      "ACCEPTING": 2
+    }
+  },
+  "routine": {
+    "content_delay": -3,
+    "seconds": 12,
+    "stages": 4,
+    "rest_stage": 0,
+    "social_stage": 1,
+    "social_center": [
+      -40,
+      -80
+    ],
+    "social_spacing": [
+      22,
+      24
+    ],
+    "social_columns": 5,
+    "social_rows": 3,
+    "roam_number_angle": 1.7,
+    "roam_time_angle": 0.04,
+    "roam_radius": 75,
+    "speeds": {
+      "following": 160,
+      "resting": 35,
+      "working": 65,
+      "idle": 38
+    }
+  },
+  "following": {
+    "offset": [
+      -32,
+      26
+    ],
+    "xp_distance": 120,
+    "xp_job": "pathfinder",
+    "xp_amount": 1
+  },
+  "movement": {
+    "stop_distance": 20,
+    "repath_distance": 48,
+    "stuck_distance": 1,
+    "stuck_target_distance": 24,
+    "sideways_max": 30
+  },
+  "scheduler": {
+    "max_visits": 64,
+    "near_radius": 360,
+    "near_interval": 0.5,
+    "far_interval": 5,
+    "max_step": 5
+  },
+  "catalog": {
+    "page_size": 20,
+    "near_radius": 650,
+    "near_limit": 48,
+    "default_proficiency_job": "pathfinder"
+  },
+  "moods": {
+    "tamed": "calm",
+    "wild": "wary",
+    "observed": "curious",
+    "bonded": "content",
+    "rescued": "content",
+    "following": "curious",
+    "resting": "sleepy",
+    "working": "calm",
+    "socializing": "content",
+    "idle": "calm"
+  },
+  "activity_labels": {
+    "FOLLOW": "Following",
+    "REST": "Resting",
+    "DELIVER": "Delivering",
+    "WAITING_HERBS": "Waiting for herbs",
+    "WAITING_CACHE": "Waiting for cache",
+    "SOCIALIZE": "Socializing",
+    "CONTENT": "Content",
+    "ROAM": "Roaming",
+    "WILD": "Wild sighting",
+    "WAITING_STATION": "Waiting for a repaired station"
+  },
+  "default_focus": "everything",
+  "foraging_job": "forager",
+  "hearth_job": "hearthkeeper",
+  "coat_labels": {
+    "ginger": "Ginger tabby",
+    "charcoal": "Charcoal cat",
+    "cream": "Cream cat",
+    "calico": "Calico",
+    "silver": "Silver tabby",
+    "brown": "Brown tabby"
+  },
+  "name_reveal_message": "This cat's name is %s.",
+  "attend_timeout_seconds": 120,
+  "overlay_ack_seconds": 2,
+  "orders": {
+    "assign": "Change Job",
+    "focus": "Forage",
+    "follow": "Ask to follow",
+    "release": "Stop following",
+    "relax": "Rest",
+    "resume": "Resume routine"
+  },
+  "dialogue_periods": {
+    "morning": 6,
+    "morning_end": 12,
+    "evening": 18,
+    "night": 21
+  },
+  "event_line_seconds": 6,
+  "pet_count_maximum": 9007199254740991,
+  "pet_milestones": [
+    10,
+    100,
+    1000,
+    10000,
+    100000,
+    1000000
+  ],
+  "overlay_messages": {
+    "meet_first": "Meet this cat before choosing an action.",
+    "observed": "Already observed this encounter.",
+    "observe_first": "Observe first and let the cat settle.",
+    "offered": "Food is already waiting for this cat.",
+    "no_food": "No cat food in your bag. Withdraw some at the supply cache.",
+    "approach_wait": "Wait until the cat is ready to approach.",
+    "wild_steps": [
+      "Observe",
+      "Offer",
+      "Approach"
+    ],
+    "wild_help": {
+      "observe": "Watch quietly and learn how it feels.",
+      "offer": "Place one ration from your bag.",
+      "approach": "Move gently while the cat is ready."
+    },
+    "confirmations": {
+      "assign": "{name} is assigned to {job}.",
+      "assign-focus": "{name} is assigned to {job}.",
+      "focus": "{name} will forage for {focus}.",
+      "follow": "{name} will follow when you leave.",
+      "release": "{name} is no longer following.",
+      "relax": "{name} will settle for a nap when you leave."
+    },
+    "queued": "Job change queued for when {name} wakes."
+  }
+}

@@ -67,23 +67,8 @@ KA.world = (() => {
     for (const area of data.discovery_areas || []) row.areas.push({ id: String(area.id), polygon: poly(area.polygon) });
 
     // Glyph cells.
-    const meta = glyphs.maps[id];
-    const n = meta.cols * meta.rows;
-    if (bytes.length !== n * 6) throw new Error(`glyphs/${id}.bin has the wrong size`);
-    // Colours come as three planes, each row stored as differences from the cell to its left.
-    const planes = [0, 1, 2].map(p => {
-      const out = new Uint8Array(n);
-      for (let r = 0; r < meta.rows; r++) {
-        let v = 0;
-        for (let c = 0, i = r * meta.cols; c < meta.cols; c++, i++) { v = (v + bytes[p * n + i]) & 255; out[i] = v; }
-      }
-      return out;
-    });
-    row.cells = {
-      cols: meta.cols, rows: meta.rows, stamps: meta.stamps,
-      R: planes[0], G: planes[1], B: planes[2], chr: bytes.subarray(n * 3, n * 4),
-      kind: bytes.subarray(n * 4, n * 5), stamp: bytes.subarray(n * 5, n * 6),
-    };
+    row.cells = decodeCells(glyphs.maps[id], bytes, id);
+    const n = row.cells.cols * row.cells.rows;
     // Which cells move: 1 water, 2 leaves and grass (see motionOf).
     row.cells.motion = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
@@ -92,6 +77,26 @@ KA.world = (() => {
     }
     maps[id] = row;
     order.push(id);
+  }
+
+  // A cell file: colours as three planes, each row stored as differences from
+  // the cell to its left, then the characters, kinds and standing sprites.
+  function decodeCells(meta, bytes, id = 'title') {
+    const n = meta.cols * meta.rows;
+    if (bytes.length !== n * 6) throw new Error(`glyphs/${id}.bin has the wrong size`);
+    const planes = [0, 1, 2].map(p => {
+      const out = new Uint8Array(n);
+      for (let r = 0; r < meta.rows; r++) {
+        let v = 0;
+        for (let c = 0, i = r * meta.cols; c < meta.cols; c++, i++) { v = (v + bytes[p * n + i]) & 255; out[i] = v; }
+      }
+      return out;
+    });
+    return {
+      cols: meta.cols, rows: meta.rows, stamps: meta.stamps || [],
+      R: planes[0], G: planes[1], B: planes[2], chr: bytes.subarray(n * 3, n * 4),
+      kind: bytes.subarray(n * 4, n * 5), stamp: bytes.subarray(n * 5, n * 6),
+    };
   }
 
   function boundsArea(polygon) {
@@ -315,8 +320,126 @@ KA.world = (() => {
     return s > 0 && cells.stamps[s - 1].baseY > screenY;
   }
 
+  // ---------- cats' routes (clearing.gd route, _navigation, _navigation_safe) ----------
+  // Map.resolve: [map, x, y] is a point in that map's painting; [x, y] is already
+  // on the world plane (the older data files use these).
+  function resolve(value) {
+    if (!Array.isArray(value)) return null;
+    if (value.length === 3 && typeof value[0] === 'string') {
+      const row = maps[value[0]];
+      return row ? fromScreen(row.origin[0] + +value[1] * row.scale, row.origin[1] + +value[2] * row.scale) : null;
+    }
+    return value.length >= 2 ? [+value[0], +value[1]] : null;
+  }
+  // A point a cat can path through: open ground 16 around it, and clear of props.
+  function navSafe(x, y, mapId) {
+    if (!mapId) mapId = mapAt(x, y);
+    if (!mapId) return false;
+    const row = maps[mapId];
+    for (const [ox, oy] of OFFSETS) if (!standableIn(row, x + ox * 16, y + oy * 16)) return false;
+    for (const p of props) {
+      if (p.mapId !== mapId) continue;
+      if (p.radius > 0 && Math.hypot(x - p.point[0], y - p.point[1]) < KA.rules.playerRadius + p.radius + 16) return false;
+    }
+    return true;
+  }
+  const CELL = 32; // clearing.gd CELL
+  const navs = {};
+  // AStarGrid2D over the map's world rectangle, one cell every 32 units; a cell is
+  // solid unless its centre is on this map and safe to path through.
+  function navigation(mapId) {
+    if (navs[mapId]) return navs[mapId];
+    const row = maps[mapId], [rx, ry, rw, rh] = row.screenRect;
+    const corners = [[rx, ry], [rx + rw, ry], [rx, ry + rh], [rx + rw, ry + rh]].map(([a, b]) => fromScreen(a, b));
+    const x0 = Math.floor(Math.min(...corners.map(c => c[0])) / CELL), y0 = Math.floor(Math.min(...corners.map(c => c[1])) / CELL);
+    const x1 = Math.ceil(Math.max(...corners.map(c => c[0])) / CELL), y1 = Math.ceil(Math.max(...corners.map(c => c[1])) / CELL);
+    const w = x1 - x0, h = y1 - y0, open = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const cx = (x + x0) * CELL, cy = (y + y0) * CELL;
+        open[y * w + x] = mapAt(cx, cy) === mapId && navSafe(cx, cy, mapId) ? 1 : 0;
+      }
+    }
+    return (navs[mapId] = { x0, y0, w, h, open });
+  }
+  // clearing.gd _route_cell: the open cell nearest the point, within two cells.
+  function routeCell(nav, x, y) {
+    const cx = Math.round(x / CELL), cy = Math.round(y / CELL);
+    let best = null, dist = Infinity;
+    for (let gx = cx - 2; gx <= cx + 2; gx++) {
+      for (let gy = cy - 2; gy <= cy + 2; gy++) {
+        const lx = gx - nav.x0, ly = gy - nav.y0;
+        if (lx < 0 || ly < 0 || lx >= nav.w || ly >= nav.h || !nav.open[ly * nav.w + lx]) continue;
+        const d = (x - gx * CELL) ** 2 + (y - gy * CELL) ** 2;
+        if (d < dist) { dist = d; best = [lx, ly]; }
+      }
+    }
+    return best;
+  }
+  // A* with the grid's rules: eight directions, a diagonal only when both of its
+  // sides are open, Euclidean costs. Returns the cell centres, start to end.
+  function route(sx, sy, dx, dy) {
+    const mapId = mapAt(sx, sy);
+    if (!mapId || mapAt(dx, dy) !== mapId) return [];
+    const nav = navigation(mapId), from = routeCell(nav, sx, sy), to = routeCell(nav, dx, dy);
+    if (!from || !to) return [];
+    const { w, h, open } = nav, start = from[1] * w + from[0], goal = to[1] * w + to[0];
+    const g = new Float64Array(w * h).fill(Infinity), came = new Int32Array(w * h).fill(-1), closed = new Uint8Array(w * h);
+    const heur = i => Math.hypot((i % w) - to[0], Math.floor(i / w) - to[1]);
+    const heap = []; // [f, i]
+    const push = (f, i) => { heap.push([f, i]); let k = heap.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
+    const pop = () => { const top = heap[0], end = heap.pop(); if (heap.length) { heap[0] = end; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top; };
+    g[start] = 0; push(heur(start), start);
+    while (heap.length) {
+      const [, i] = pop();
+      if (closed[i]) continue;
+      closed[i] = 1;
+      if (i === goal) break;
+      const x = i % w, y = (i - x) / w;
+      for (let ox = -1; ox <= 1; ox++) {
+        for (let oy = -1; oy <= 1; oy++) {
+          if (!ox && !oy) continue;
+          const nx = x + ox, ny = y + oy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const j = ny * w + nx;
+          if (!open[j] || closed[j]) continue;
+          if (ox && oy && (!open[y * w + nx] || !open[ny * w + x])) continue;
+          const cost = g[i] + (ox && oy ? Math.SQRT2 : 1);
+          if (cost < g[j]) { g[j] = cost; came[j] = i; push(cost + heur(j), j); }
+        }
+      }
+    }
+    if (!closed[goal]) return [];
+    const path = [];
+    for (let i = goal; i !== -1; i = came[i]) path.push([((i % w) + nav.x0) * CELL, (Math.floor(i / w) + nav.y0) * CELL]);
+    return path.reverse();
+  }
+  // The open grid point nearest to a point, for placing a cat on open ground.
+  function nearestOpen(x, y) {
+    const mapId = mapAt(x, y) || 'shrine_hollow', nav = navigation(mapId);
+    let best = null, dist = Infinity;
+    for (let i = 0; i < nav.open.length; i++) {
+      if (!nav.open[i]) continue;
+      const px = ((i % nav.w) + nav.x0) * CELL, py = (Math.floor(i / nav.w) + nav.y0) * CELL, d = (px - x) ** 2 + (py - y) ** 2;
+      if (d < dist) { dist = d; best = [px, py]; }
+    }
+    return best;
+  }
+
+  // ---------- the title painting ----------
+  let titleCells = null;
+  async function loadTitle() {
+    if (titleCells) return titleCells;
+    if (!glyphs) glyphs = await getJson('data/glyphs.json');
+    const meta = glyphs.title, bytes = await getCells('data/glyphs/title.bin');
+    titleCells = decodeCells(meta, bytes);
+    titleCells.meta = meta;
+    return titleCells;
+  }
+
   return {
     load, mapAt, canStand, move, spawn, exitAt, regionName, areaAt, cellOf, drawCell, paintCell, makeMasks, motionOf, inFront,
+    resolve, navSafe, route, nearestOpen, loadTitle,
     get glyphs() { return glyphs; }, get maps() { return maps; },
   };
 })();

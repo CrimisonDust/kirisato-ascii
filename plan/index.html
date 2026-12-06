@@ -20,7 +20,7 @@
     <p class="kicker">Cats of Kirisato · side project</p>
     <h1>Kirisato ASCII</h1>
     <p class="lede">A one-player copy of the game on the :8444 test server, drawn entirely in coloured characters. It's a toy to play while the art is in progress, and a test bench for trying ideas quickly.</p>
-    <p><span class="status">Plan</span><span class="kicker" style="display:inline">Updated 6 December 2026 · step 2 of 7 built, matched to the :8444 test server</span></p>
+    <p><span class="status">Plan</span><span class="kicker" style="display:inline">Updated 6 December 2026 · step 4 of 7 built: the cats</span></p>
   </div>
 </header>
 
@@ -65,7 +65,7 @@
     <li><b>The paintings.</b> The sync reads each map file and its painting from Yasu's branch, adds the trees and lanterns the game draws on top, and turns each 8×16 patch of the game's screen into one character cell.</li>
     <li><b>Choose each character.</b> Like Autumn Trail: brightness picks a character from <code>.,:-=+*oxO#@</code>, and an edge in the painting becomes a stroke along it (<code>/  | -</code>). Open ground stays calm, with dots on plain ground and light marks where it's textured. Each cell keeps the painting's colour: a dim fill with a brighter character.</li>
     <li><b>Movement.</b> Water ripples with <code>~</code> and <code>-</code> and a glint on the crest. A slow gust rolls across leaves and grass, lighting and leaning what it passes. Reduced motion turns both off.</li>
-    <li><b>Cats.</b> Each cat is drawn from its own sprite, turned into glyphs, so coats and markings stay recognisable. Name tags float above them. Sleeping cats use the game's sleep poses.</li>
+    <li><b>Cats and travelers.</b> Small 3D models printed in characters, like the fish in Glyph Tank, after Yasu's calico sheets and the traveler references. Each cat's coat is painted on its model, so markings stay put as it turns. They face where they go, walk, sit, groom, lie down and sleep in the nap poses, and name tags float above them. Detail follows the zoom: as many characters as stay readable.</li>
     <li><b>Day and weather.</b> The game's day clock and weather cycle. Dawn, dusk and night tint the glyphs.</li>
   </ol>
   <p>The Glyph Tank camera rules carry over: the camera moves a whole character at a time, it only pans when you near the edge, and a character only changes when the picture under it clearly changes. That keeps the screen calm.</p>
@@ -112,7 +112,7 @@
     <li><b>Shell.</b> <span class="done">✓ Built 6 December.</span> Page, full-screen phone layout, thumb stick, E, Jog, menu, Yasu/Crim pick, autosave and save/load file. You walk on a blank grid.</li>
     <li><b>Map.</b> <span class="done">✓ Built 6 December.</span> The three 0.16m painted maps in glyphs at the test server's scale and zoom, with its pick-ups and trees. Walking uses its collision, the paths between maps work, and the top-left shows where you are.</li>
     <li><b>Day and weather.</b> <span class="kicker" style="display:inline">Skipped for now (Crim, 6 December).</span> The game's day clock, dawn and dusk tint, and weather.</li>
-    <li><b>Cats.</b> Cats drawn from their sprites with name tags. They wander, nap on their schedules at the nap spots, and notice you. Tap a cat for its card.</li>
+    <li><b>Cats.</b> <span class="done">✓ Built 6 December.</span> Title, New Game and Load screens after Crim's Cat Maker mock, several worlds per player, and a demo sanctuary that can start with cats already tamed. Cats wander, nap on their schedules at the nap spots and notice you; tap one for its card. Cats and travelers are 3D models printed in characters. The Cat Maker itself comes later.</li>
     <li><b>Gathering and the bag.</b> Pick-ups, items and the bag, with a New Game's starting stock.</li>
     <li><b>Shrine, stations and Mugi.</b> Shrine progress, the shrine stations, the hearth, Mugi's tutorial, the Action Log and the journal.</li>
     <li><b>Sync and nightly.</b> Sync script, "rules behind" tag and the nightly handoff hook.</li>

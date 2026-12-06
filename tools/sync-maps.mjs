@@ -9,6 +9,8 @@
 //   data/maps/*.json      the game's own map files, copied as they are
 //   data/glyphs.json      the glyph grid for each map, and where it came from
 //   data/glyphs/<id>.bin  the cells (deflated): colour, character, kind, standing sprite
+//   data/glyphs/title.bin the title painting, as glyphs
+//   data/game/*.json      the game's cat data (cats, rhythm, activities, nap spots…), copied as it is
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,7 +35,13 @@ const version = (text('project.godot').match(/config\/version="([^"]+)"/) || [])
 const protocol = +((text('scripts/network/session.gd').match(/const PROTOCOL(?:_VERSION)?\s*:?=\s*(\d+)/) || [])[1] || 0);
 
 // Files whose rules the page copies by hand. If one changes, the sync says "rules behind".
-const RULE_FILES = ['scripts/world/clearing.gd', 'scripts/world/projection.gd', 'scripts/world/nature.gd', 'scripts/world/scenery.gd', 'scripts/bootstrap.gd', 'scripts/network/session.gd'];
+const RULE_FILES = ['scripts/world/clearing.gd', 'scripts/world/projection.gd', 'scripts/world/nature.gd', 'scripts/world/scenery.gd', 'scripts/bootstrap.gd', 'scripts/network/session.gd',
+  // Step 4: the cats' routine, ported by hand to game/cats.js.
+  'scripts/server/cat_sanctuary.gd', 'scripts/server/cats/cat_needs.gd', 'scripts/server/cats/cat_brain.gd', 'scripts/server/cats/cat_spots.gd',
+  'scripts/server/cats/cat_social.gd', 'scripts/server/cats/cat_record.gd', 'scripts/server/cats/cat_rules.gd'];
+// Step 4: the game's own data for the cats, copied as it is into data/game/.
+const DATA_FILES = ['data/world.json', 'data/cats/cats.json', 'data/cats/rhythm.json', 'data/cats/activities.json', 'data/cats/social.json',
+  'data/cats/traits.json', 'data/cats/authored.json', 'data/regions/nap_spots.json'];
 const ruleHashes = Object.fromEntries(RULE_FILES.map(f => [f, execFileSync('git', ['-C', repo, 'rev-parse', `${commit}:${f}`]).toString().trim()]));
 
 // One character cell, in game screen pixels. A monospace cell is about twice as tall as wide.
@@ -58,6 +66,79 @@ function inPoly(x, y, poly) {
     if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
   }
   return inside;
+}
+
+// The glyph rules, for one picture: col is its colour (RGB floats), W×H its size
+// in pixels, scale how many game pixels one picture pixel covers. standable says
+// whether a point (in picture pixels) is open ground; stampAt marks standing sprites.
+function bakeCells(col, W, H, scale, standable, stampAt) {
+  const cols = Math.ceil((W * scale) / CW), rows = Math.ceil((H * scale) / CH), n = cols * rows;
+  const rgb = new Uint8Array(n * 3), chr = new Uint8Array(n), kind = new Uint8Array(n), stamp = new Uint8Array(n);
+  const counts = [0, 0, 0, 0];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c;
+      // This cell's area in map pixels.
+      const ax = (c * CW) / scale, ay = (r * CH) / scale, bw = CW / scale, bh = CH / scale;
+      if (ax >= W || ay >= H) continue;
+      const SX = 4, SY = 6;
+      let R = 0, G = 0, B = 0, cnt = 0, L = 0, Rt = 0, Tp = 0, Bt = 0, sum2 = 0;
+      const votes = new Map();
+      for (let j = 0; j < SY; j++) {
+        for (let k = 0; k < SX; k++) {
+          const px = Math.min(W - 1, Math.floor(ax + ((k + 0.5) / SX) * bw)), py = Math.min(H - 1, Math.floor(ay + ((j + 0.5) / SY) * bh));
+          const o = (py * W + px) * 3, l = lum(col[o], col[o + 1], col[o + 2]);
+          R += col[o]; G += col[o + 1]; B += col[o + 2]; cnt++; sum2 += l * l;
+          if (k < SX / 2) L += l; else Rt += l;
+          if (j < SY / 2) Tp += l; else Bt += l;
+          const s = stampAt[py * W + px];
+          if (s) votes.set(s, (votes.get(s) || 0) + 1);
+        }
+      }
+      R /= cnt; G /= cnt; B /= cnt;
+      const half = cnt / 2;
+      const dx = (Rt - L) / half, dy = (Bt - Tp) / half;
+      const value = lum(R, G, B), grain = hash(c, r);
+      const detail = Math.sqrt(Math.max(0, sum2 / cnt - ((L + Rt) / cnt) ** 2)); // how busy the painting is here
+      const cx = ax + bw / 2, cy = ay + bh / 2;
+      const water = G > R + 45 && B > R + 45 && G + B > 250 && !standable(cx, cy);
+      const k = water ? KINDS.water : standable(cx, cy) ? KINDS.ground : KINDS.foliage;
+      // The Autumn Trail rule: brightness picks from the ramp, with a little grain;
+      // an edge in the painting becomes a stroke along it. Open ground stays calm,
+      // like the clip's paths: plain ground gets dots, textured ground light marks.
+      let sym = Math.floor(Math.min(RAMP - 1, Math.max(0, value * 12.6 + (grain - 0.45) * 2.6)));
+      if (k === KINDS.ground) {
+        sym = detail < 0.045 ? [0, 1, 2, SYM.blank, SYM.blank][Math.floor(grain * 5)]
+          : Math.floor(Math.min(6, Math.max(0, detail * 40 + (grain - 0.5) * 2.5)));
+      }
+      if (Math.abs(dx) + Math.abs(dy) > 0.22) {
+        sym = Math.abs(dx) > Math.abs(dy) * 2.2 ? SYM.bar : Math.abs(dy) > Math.abs(dx) * 2.2 ? SYM.dash : dx * dy > 0 ? SYM.slash : SYM.back;
+      } else if (k === KINDS.foliage && grain > 0.62 && value > 0.21 && G >= R * 0.8) {
+        sym = grain > 0.84 ? SYM.bar : grain > 0.69 ? SYM.slash : SYM.back; // grass and leaves
+      }
+      rgb[i * 3] = Math.round(R); rgb[i * 3 + 1] = Math.round(G); rgb[i * 3 + 2] = Math.round(B);
+      chr[i] = sym; kind[i] = k; counts[k]++;
+      let best = 0, most = cnt / 3;
+      for (const [s, v] of votes) if (v > most) { best = s; most = v; }
+      stamp[i] = best;
+    }
+  }
+  // Packed small: colours rounded to steps of 4 (too fine to see), stored as three
+  // planes, each row as differences from the cell to its left. Then the characters,
+  // kinds and standing sprites. game/world.js undoes this.
+  const planes = new Uint8Array(n * 3);
+  for (let p = 0; p < 3; p++) {
+    for (let r = 0; r < rows; r++) {
+      let prev = 0;
+      for (let c = 0; c < cols; c++) {
+        const i = r * cols + c, v = Math.min(252, Math.round(rgb[i * 3 + p] / 4) * 4);
+        planes[p * n + i] = (v - prev) & 255;
+        prev = v;
+      }
+    }
+  }
+  const body = zlib.deflateSync(Buffer.concat([planes, chr, kind, stamp]), { level: 9 });
+  return { cols, rows, body, rgb, counts };
 }
 
 const index = json('data/maps/index.json');
@@ -176,72 +257,8 @@ for (const id of index) {
   const standable = (x, y) => walk.some(p => inPoly(x, y, p)) && !walls.some(p => inPoly(x, y, p));
 
   // ---------- glyph cells ----------
-  const cols = Math.ceil((W * scale) / CW), rows = Math.ceil((H * scale) / CH), n = cols * rows;
-  const rgb = new Uint8Array(n * 3), chr = new Uint8Array(n), kind = new Uint8Array(n), stamp = new Uint8Array(n);
-  const counts = [0, 0, 0, 0];
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const i = r * cols + c;
-      // This cell's area in map pixels.
-      const ax = (c * CW) / scale, ay = (r * CH) / scale, bw = CW / scale, bh = CH / scale;
-      if (ax >= W || ay >= H) continue;
-      const SX = 4, SY = 6;
-      let R = 0, G = 0, B = 0, cnt = 0, L = 0, Rt = 0, Tp = 0, Bt = 0, sum2 = 0;
-      const votes = new Map();
-      for (let j = 0; j < SY; j++) {
-        for (let k = 0; k < SX; k++) {
-          const px = Math.min(W - 1, Math.floor(ax + ((k + 0.5) / SX) * bw)), py = Math.min(H - 1, Math.floor(ay + ((j + 0.5) / SY) * bh));
-          const o = (py * W + px) * 3, l = lum(col[o], col[o + 1], col[o + 2]);
-          R += col[o]; G += col[o + 1]; B += col[o + 2]; cnt++; sum2 += l * l;
-          if (k < SX / 2) L += l; else Rt += l;
-          if (j < SY / 2) Tp += l; else Bt += l;
-          const s = stampAt[py * W + px];
-          if (s) votes.set(s, (votes.get(s) || 0) + 1);
-        }
-      }
-      R /= cnt; G /= cnt; B /= cnt;
-      const half = cnt / 2;
-      const dx = (Rt - L) / half, dy = (Bt - Tp) / half;
-      const value = lum(R, G, B), grain = hash(c, r);
-      const detail = Math.sqrt(Math.max(0, sum2 / cnt - ((L + Rt) / cnt) ** 2)); // how busy the painting is here
-      const cx = ax + bw / 2, cy = ay + bh / 2;
-      const water = G > R + 45 && B > R + 45 && G + B > 250 && !standable(cx, cy);
-      const k = water ? KINDS.water : standable(cx, cy) ? KINDS.ground : KINDS.foliage;
-      // The Autumn Trail rule: brightness picks from the ramp, with a little grain;
-      // an edge in the painting becomes a stroke along it. Open ground stays calm,
-      // like the clip's paths: plain ground gets dots, textured ground light marks.
-      let sym = Math.floor(Math.min(RAMP - 1, Math.max(0, value * 12.6 + (grain - 0.45) * 2.6)));
-      if (k === KINDS.ground) {
-        sym = detail < 0.045 ? [0, 1, 2, SYM.blank, SYM.blank][Math.floor(grain * 5)]
-          : Math.floor(Math.min(6, Math.max(0, detail * 40 + (grain - 0.5) * 2.5)));
-      }
-      if (Math.abs(dx) + Math.abs(dy) > 0.22) {
-        sym = Math.abs(dx) > Math.abs(dy) * 2.2 ? SYM.bar : Math.abs(dy) > Math.abs(dx) * 2.2 ? SYM.dash : dx * dy > 0 ? SYM.slash : SYM.back;
-      } else if (k === KINDS.foliage && grain > 0.62 && value > 0.21 && G >= R * 0.8) {
-        sym = grain > 0.84 ? SYM.bar : grain > 0.69 ? SYM.slash : SYM.back; // grass and leaves
-      }
-      rgb[i * 3] = Math.round(R); rgb[i * 3 + 1] = Math.round(G); rgb[i * 3 + 2] = Math.round(B);
-      chr[i] = sym; kind[i] = k; counts[k]++;
-      let best = 0, most = cnt / 3;
-      for (const [s, v] of votes) if (v > most) { best = s; most = v; }
-      stamp[i] = best;
-    }
-  }
-  // Packed small: colours rounded to steps of 4 (too fine to see), stored as three
-  // planes, each row as differences from the cell to its left. Then the characters,
-  // kinds and standing sprites. game/world.js undoes this.
-  const planes = new Uint8Array(n * 3);
-  for (let p = 0; p < 3; p++) {
-    for (let r = 0; r < rows; r++) {
-      let prev = 0;
-      for (let c = 0; c < cols; c++) {
-        const i = r * cols + c, v = Math.min(252, Math.round(rgb[i * 3 + p] / 4) * 4);
-        planes[p * n + i] = (v - prev) & 255;
-        prev = v;
-      }
-    }
-  }
-  const body = zlib.deflateSync(Buffer.concat([planes, chr, kind, stamp]), { level: 9 });
+  const { cols, rows, body, rgb, counts } = bakeCells(col, W, H, scale, standable, stampAt);
+
   fs.writeFileSync(path.join(ROOT, `data/glyphs/${id}.bin`), body);
   out.maps[id] = { cols, rows, stamps };
   console.log(`  ${id}: ${cols}×${rows} cells, ${stamps.length} standing sprites, ${(body.length / 1024).toFixed(0)} KB` +
@@ -251,5 +268,42 @@ for (const id of index) {
     fs.writeFileSync(path.resolve(args.preview, `${id}.png`), encodePngRgb(cols, rows, rgb));
   }
 }
+// ---------- the title painting ----------
+// The game's title screen (web/title-art): the original painting, with the
+// interface cleanup plate only inside the menu's footprint, as the game does, so
+// the painted menu is gone and the logo stays. The page draws its own menu there.
+{
+  const prov = json('web/title-art/provenance.json');
+  const orig = decodePng(show('web/title-art/' + prov.source_file));
+  const clean = decodePng(show('web/title-art/' + prov.cleanup_file));
+  const W = orig.width, H = orig.height;
+  const menu = prov.masks.menu;
+  const mx0 = Math.min(...menu.map(p => p[0])), mx1 = Math.max(...menu.map(p => p[0]));
+  const my0 = Math.min(...menu.map(p => p[1])), my1 = Math.max(...menu.map(p => p[1]));
+  const col = new Float32Array(W * H * 3);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const inMenu = x >= mx0 && x < mx1 && y >= my0 && y < my1 && x < clean.width;
+      const src = inMenu ? clean : orig, o = (y * src.width + x) * 4, i = (y * W + x) * 3;
+      col[i] = src.data[o]; col[i + 1] = src.data[o + 1]; col[i + 2] = src.data[o + 2];
+    }
+  }
+  const { cols, rows, body, rgb } = bakeCells(col, W, H, 1, () => false, new Uint8Array(W * H));
+  fs.writeFileSync(path.join(ROOT, 'data/glyphs/title.bin'), body);
+  out.title = { cols, rows, size: [W, H], menu: [mx0, my0, mx1, my1] };
+  console.log(`  title: ${cols}×${rows} cells, ${(body.length / 1024).toFixed(0)} KB`);
+  if (args.preview) fs.writeFileSync(path.resolve(args.preview, 'title.png'), encodePngRgb(cols, rows, rgb));
+}
+
+// ---------- the cats' data ----------
+fs.mkdirSync(path.join(ROOT, 'data/game'), { recursive: true });
+out.data = {};
+for (const f of DATA_FILES) {
+  const name = path.basename(f);
+  fs.writeFileSync(path.join(ROOT, 'data/game', name), text(f));
+  out.data[name] = f;
+}
+console.log(`  data: ${DATA_FILES.length} files copied to data/game/`);
+
 fs.writeFileSync(path.join(ROOT, 'data/glyphs.json'), JSON.stringify(out, null, 1) + '\n');
-console.log('Wrote data/maps/, data/glyphs.json and data/glyphs/.');
+console.log('Wrote data/maps/, data/glyphs.json, data/glyphs/ and data/game/.');

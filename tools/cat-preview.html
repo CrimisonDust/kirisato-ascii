@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Figures · Kirisato ASCII</title>
+<style>
+  body { margin: 0; padding: 16px; background: #0b0a09; color: #e9dfcc; font: 14px system-ui, sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 18px 0 4px; }
+  p { margin: 0 0 12px; color: #b9ad97; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 10px; }
+  figure { margin: 0; text-align: center; font-size: 11px; color: #b9ad97; }
+  canvas { background: #3b3326; display: block; }
+  label { margin-right: 12px; }
+  select, input { vertical-align: middle; }
+</style>
+</head>
+<body>
+<h1>Figures</h1>
+<p>The cat model (<code>game/catart.js</code>) and the travelers (<code>game/travelers.js</code>), drawn by <code>game/figure.js</code>. A developer page: the game draws the same figures, smaller, on the map.</p>
+<p>
+  <label>Scale <input id="size" type="range" min="1" max="6" step="0.5" value="3"></label>
+  <label>Detail <select id="detail"><option>1</option><option selected>2</option><option>3</option></select></label>
+  <label>Cat <select id="cat"></select></label>
+  <label>Show <select id="show"><option value="compare">Compare</option><option value="cat">Cat poses</option><option value="turn">Cat turning</option><option value="trav">Travelers</option></select></label>
+</p>
+<div id="out"></div>
+<script>window.KA = window.KA || {};</script>
+<script src="../game/cast.js"></script>
+<script src="../game/figure.js"></script>
+<script src="../game/catart.js"></script>
+<script src="../game/travelers.js"></script>
+<script>
+  const mono = 'ui-monospace, "Cascadia Mono", Consolas, monospace';
+  const CATS = [
+    { id: 'preview-calico', number: 1, name: 'Calico', coat: { pattern: 'calico', colors: ['black', 'orange'] }, eyes: 'gold' },
+    { id: 'mugi', number: 2, name: 'Mugi (orange tabby, bandana)', coat: { pattern: 'tabby', colors: ['orange'] }, eyes: 'gold' },
+    { id: 'preview-tux', number: 3, name: 'Tuxedo', coat: { pattern: 'tuxedo', colors: ['black', 'white'] }, eyes: 'green' },
+    { id: 'preview-tortie', number: 4, name: 'Tortoiseshell', coat: { pattern: 'tortoiseshell', colors: ['black', 'orange'] }, eyes: 'copper' },
+    { id: 'preview-point', number: 5, name: 'Colorpoint', coat: { pattern: 'colorpoint', colors: ['seal'] }, eyes: 'blue' },
+    { id: 'preview-grey', number: 6, name: 'Solid blue-gray', coat: { pattern: 'solid', colors: ['gray'] }, eyes: 'hazel' },
+  ];
+  // The four directions of the sprite sheet, as headings on the ground (screen down-right is +x).
+  const DIRS = [['SE', 0], ['SW', Math.PI / 2], ['NW', Math.PI], ['NE', -Math.PI / 2]];
+  const $ = s => document.getElementById(s);
+  CATS.forEach((c, i) => $('cat').add(new Option(c.name, i)));
+  function tile(row, art, box, caption) {
+    const k = +$('size').value;
+    const c = KA.fig.paintCanvas(art, box.w * k, box.h * k, mono);
+    const f = document.createElement('figure'); f.appendChild(c);
+    const cap = document.createElement('figcaption'); cap.textContent = caption; f.appendChild(cap);
+    row.appendChild(f);
+  }
+  function section(title) {
+    const h = document.createElement('h2'); h.textContent = title; $('out').appendChild(h);
+    const row = document.createElement('div'); row.className = 'row'; $('out').appendChild(row);
+    return row;
+  }
+  function paint() {
+    const detail = +$('detail').value, show = $('show').value, cat = CATS[+$('cat').value], mugi = cat.id === 'mugi';
+    const A = KA.catArt, T = KA.travelerArt;
+    $('out').textContent = '';
+    const t0 = performance.now();
+    if (show === 'compare') {
+      for (const d of [1, 2, 3]) {
+        const row = section(`detail ${d}×`);
+        for (const [kind, f] of [['idle', 0], ['walk', 2], ['sitIdle', 0], ['sleep', 0]]) tile(row, A.look(cat, { kind, frame: f, nap: 1 }, 0, d, mugi), A.BOX, kind);
+        tile(row, A.look(cat, { kind: 'walk', frame: 2 }, Math.PI, d, mugi), A.BOX, 'walk NW');
+        for (const who of ['Crim', 'Yasu']) tile(row, T.look(who, { kind: 'idle', frame: 0 }, 0, d), T.BOX, who);
+      }
+    } else if (show === 'cat') {
+      for (const [kind, n] of Object.entries(A.FRAMES)) {
+        for (const [dir, h] of [DIRS[0], DIRS[2]]) {
+          const row = section(`${kind} · ${dir}`);
+          for (let f = 0; f < n; f++) tile(row, A.look(cat, { kind, frame: f, nap: 0 }, h, detail, mugi), A.BOX, `${f + 1}`);
+        }
+      }
+      for (const nap of [0, 1, 2]) {
+        const row = section(`sleep, nap pose ${nap}`);
+        for (const [dir, h] of DIRS) tile(row, A.look(cat, { kind: 'sleep', frame: 0, nap }, h, detail, mugi), A.BOX, dir);
+      }
+    } else if (show === 'turn') {
+      for (const kind of ['idle', 'walk', 'sitIdle']) {
+        const row = section(`${kind}, turning in 16 steps`);
+        for (let i = 0; i < 16; i++) tile(row, A.look(cat, { kind, frame: 0 }, i / 16 * Math.PI * 2, detail, mugi), A.BOX, String(i));
+      }
+      const row = section('every cat, SE');
+      for (const c of CATS) tile(row, A.look(c, { kind: 'idle', frame: 0 }, 0, detail, c.id === 'mugi'), A.BOX, c.name);
+    } else {
+      for (const who of ['Crim', 'Yasu']) {
+        for (const [dir, h] of DIRS) {
+          const row = section(`${who} · walk · ${dir}`);
+          for (let f = 0; f < 8; f++) tile(row, T.look(who, { kind: 'walk', frame: f }, h, detail), T.BOX, `${f + 1}`);
+        }
+        const row = section(`${who} · idle`);
+        for (const [dir, h] of DIRS) tile(row, T.look(who, { kind: 'idle', frame: 0 }, h, detail), T.BOX, dir);
+      }
+    }
+    const p = document.createElement('p'); p.textContent = `Drawn in ${Math.round(performance.now() - t0)} ms.`; $('out').prepend(p);
+  }
+  for (const id of ['size', 'detail', 'cat', 'show']) $(id).addEventListener('input', paint);
+  paint();
+</script>
+</body>
+</html>

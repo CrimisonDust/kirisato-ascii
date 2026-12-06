@@ -2,6 +2,17 @@
 
 Newest first.
 
+## Step 4: the cats (2026-12-06)
+
+- **Title, New Game and Load screens** after Crim's Cat Maker mock. The title shows the game's title painting in glyphs, with Continue Game, New Game and Load Game (Cat Maker and Settings come later).
+- **Several worlds per player.** New Game names the world and gives it a seed. Load Game lists your worlds with their day and tamed cats, plays one, or deletes it (it asks first, and keeps a copy aside). A world saved to a file comes back as a world of its own. Saves from steps 1 to 3 become that player's first world.
+- **A demo sanctuary.** A world can start with some cats already tamed, from the top of its cast. The cast is rolled from the seed like Crim's Cat Maker mock: Mugi first, then generated cats with coats, jobs and personalities. New Game shows the whole cast in arrival order, as a developer table.
+- **The cats' routine, from the :8444 test server.** Tamed cats wander, play, watch and hang about together; they get tired, walk to the nap spots, sleep in one of three poses and wake up. Near you they move every half second, as the game schedules them. The game's cat data is copied as it is into `data/game/`, and the sync now flags "rules behind" if the cat code changes.
+- **Cat cards.** Click or tap a cat, or press E near one, for its card: coat, personality, job, what it's doing, mood, energy and where it is. The cat stops for you while you stand close.
+- **Cats and travelers as 3D models printed in characters**, after Yasu's calico sheets and the traveler references. They turn smoothly to face where they go. Cats walk, sit to watch, groom, lie down and sleep, stretch, blink and meow when you open their card. Crim has her flowered headscarf, basket and pouch; Yasu his topknot, straw bundle and bag. Each character's colour and brightness come from the model, with outlines on the edges.
+- **Detail follows the zoom:** the figures use as many characters as stay readable, up to three per map character. The menu's developer view can set it by hand.
+- **Developer view** in the menu: how many cats are tamed, how fast the cats' day runs (up to 240×), labels showing what each cat is doing, and buttons to send every cat to nap or wake them all.
+
 ## Fix: phones turn sideways again (2026-12-06)
 
 - Turning a phone sends a burst of resize events, and the step 2 update rebuilt the whole picture for each one, which could freeze the page mid-turn. It now rebuilds once per frame and checks again once the turn settles. It also listens for orientation and visual-viewport changes.

@@ -1,0 +1,9 @@
+{
+  "day_length_seconds": 2400,
+  "weather_cycle_seconds": 600,
+  "clock_offset_hours": 6,
+  "first_day": 1,
+  "dawn_seconds": 120,
+  "dusk_start_seconds": 1200,
+  "dusk_end_seconds": 1320
+}

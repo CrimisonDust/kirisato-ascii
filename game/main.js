@@ -1,23 +1,31 @@
-// Kirisato ASCII, step 2: the map, matched to the :8444 test server (0.17.0 MapEA).
+// Kirisato ASCII, step 4: the cats, on the :8444 test server's maps (0.17.0 MapEA).
 // Walking the game's painted maps, turned into glyphs, with the game's own
-// speeds, collision and exits; phone and keyboard controls; a Yasu/Crim pick,
+// speeds, collision and exits; tamed cats living their routine; a title screen,
+// New Game and Load from Crim's Cat Maker mock; phone and keyboard controls;
 // autosave and save/load as a file.
 (() => {
   const $ = s => document.querySelector(s);
   const R = KA.rules;
   const W = KA.world;
+  const C = KA.cats;
 
   // ---------- state ----------
   const state = {
     profile: null,
+    world: null, // the world being played (see save.js)
     player: { x: 0, y: 0, vx: 0, vy: 0 },
     jog: false,
     playSeconds: 0,
     zoom: 1,
     dirty: false,
     lastSaved: null,
+    timeScale: 1,   // developer view: how fast the cats' day runs
+    labels: false,  // developer view: show what each cat is doing
+    detail: 0,      // developer view: figure characters per map character (1-3; 0 picks by zoom)
+    card: '',       // the cat whose card is open
   };
-  let paused = true; // true while the pick screen or the menu is open
+  let paused = true; // true while the title, a panel or the menu is open
+  let playing = false; // a world is loaded
   let loaded = false;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -232,82 +240,185 @@
     ctx.imageSmoothingEnabled = view.k !== 1;
     ctx.drawImage(layer, 0, 0);
 
-    // The player: a traveler 7 characters wide and 8 tall, drawn with characters
-    // twice the map's size so it stands as tall as the game's own traveler.
-    // Feet on the cell you stand in, a name tag above, like the clip. Behind a
-    // tree or a lantern it shows through faintly, as the game hides you behind them.
+    // Everyone standing on this map, drawn back to front by where their feet are.
+    // Cats and travelers are small 3D models drawn in characters (figure.js,
+    // catart.js, travelers.js), finer than the map's own characters, at the
+    // size of the game's sprites. Behind a tree or a lantern they show through
+    // faintly, as the game hides you behind them. Name tags go on top of everything.
     const [pc, pr] = playerCell();
-    const [, sy] = KA.iso.toScreen(state.player.x, state.player.y);
-    const hidden = W.inFront(row, pc, pr, sy);
-    const traveler = TRAVELERS[state.profile] || TRAVELERS.Yasu;
-    const fig = figure(traveler), wide = fig[0].length, tall = fig.length;
-    const fw = cw * 2, fh = ch * 2;
-    const left = (pc - cam.c + 0.5) * cw - (wide / 2) * fw, top = (pr - cam.r + 1) * ch - tall * fh;
-    ctx.font = `800 ${view.fs * 2}px ${mono}`;
-    ctx.globalAlpha = hidden ? 0.4 : 1;
-    for (let j = 0; j < tall; j++) {
-      // Back the whole row of the figure, gaps included, so the map doesn't show through it.
-      const a = fig[j].search(/\S/), b = fig[j].length - 1 - [...fig[j]].reverse().join('').search(/\S/);
-      if (a < 0) continue;
-      ctx.fillStyle = 'rgba(10,9,8,0.74)';
-      ctx.fillRect(left + a * fw, top + j * fh, (b - a + 1) * fw, fh);
-      ctx.fillStyle = traveler.colours[traveler.paint[j]];
-      for (let i = a; i <= b; i++) if (fig[j][i] !== ' ') ctx.fillText(fig[j][i], left + (i + 0.5) * fw, top + (j + 0.5) * fh);
+    const [psx, psy] = KA.iso.toScreen(state.player.x, state.player.y);
+    const figures = [{ y: psy, sx: psx, kind: 'player', c: pc, r: pr }];
+    for (const cat of C.list) {
+      const [x, y] = catPoint(cat);
+      if (W.mapAt(x, y) !== row.id) continue;
+      const [sx, sy] = KA.iso.toScreen(x, y);
+      const [c, r] = W.cellOf(row.id, sx, sy);
+      figures.push({ y: sy, sx, kind: 'cat', cat, c, r });
     }
-    ctx.globalAlpha = 1;
-    // The name tag keeps one size at every zoom.
+    figures.sort((a, b) => a.y - b.y);
+    const tags = [];
+    hits = [];
+    for (const f of figures) {
+      const hidden = W.inFront(row, f.c, f.r, f.y);
+      if (f.kind === 'player') {
+        const box = drawSprite(travelerSprite(t), f.sx, f.y, hidden);
+        tags.push({ x: box.mid, y: box.top, text: state.profile || '', colour: '#f4ecdc' });
+      } else {
+        const cat = f.cat, box = drawSprite(catSprite(cat, t), f.sx, f.y, hidden);
+        hits.push({ id: cat.id, x0: box.x0 * view.k / view.dpr, y0: box.top * view.k / view.dpr, x1: box.x1 * view.k / view.dpr, y1: box.bottom * view.k / view.dpr });
+        const mark = catMark(cat, t);
+        tags.push({ x: box.mid, y: box.top, text: cat.name + (mark ? ' ' + mark : ''), colour: state.card === cat.id ? '#ffd56a' : '#f3e6c6',
+          sub: state.labels ? `${C.labelOf(cat.activity)} · ${C.energyLabel(cat)} ${Math.round(cat.energy)}` : '' });
+      }
+    }
+    // The name tags keep one size at every zoom.
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const tx = (left + (wide / 2) * fw) * view.k, ty = top * view.k - 9 * view.dpr;
-    ctx.font = `600 ${Math.round(12 * view.dpr)}px system-ui, sans-serif`;
     ctx.lineWidth = 3 * view.dpr;
     ctx.strokeStyle = 'rgba(8,10,8,0.85)';
-    ctx.strokeText(state.profile || '', tx, ty);
-    ctx.fillStyle = '#f4ecdc';
-    ctx.fillText(state.profile || '', tx, ty);
+    for (const tag of tags) {
+      const tx = tag.x * view.k, ty = tag.y * view.k - 9 * view.dpr;
+      ctx.font = `600 ${Math.round(12 * view.dpr)}px system-ui, sans-serif`;
+      ctx.strokeText(tag.text, tx, ty);
+      ctx.fillStyle = tag.colour;
+      ctx.fillText(tag.text, tx, ty);
+      if (tag.sub) {
+        ctx.font = `500 ${Math.round(10.5 * view.dpr)}px system-ui, sans-serif`;
+        ctx.strokeText(tag.sub, tx, ty - 14 * view.dpr);
+        ctx.fillStyle = '#cfe6d2';
+        ctx.fillText(tag.sub, tx, ty - 14 * view.dpr);
+      }
+    }
     ctx.font = `600 ${view.fs}px ${mono}`;
   }
 
-  // The travelers, 7 characters wide and 8 tall at 8×16 game pixels a character:
-  // the size of the game's traveler sprite (avatar.gd, 2.2 times a cat's height).
-  // Yasu wears a straw kasa, Crim a kimono with her hair up (D-040: Yasu male,
-  // Crim female). stand is the whole figure; each walking step replaces the rows
-  // from `from` down. paint gives each row a colour from colours.
-  const TRAVELERS = {
-    Yasu: {
-      colours: ['#e8c27a', '#ffd9a8', '#8fc4ff', '#5d86c9'],
-      paint: [0, 0, 1, 2, 2, 2, 3, 3],
-      stand: ['  ___  ', ' /___\\ ', '  (o)  ', ' /|=|\\ ', '/ |=| \\', '  |=|  ', '  | |  ', ' _| |_ '],
-      from: 3,
-      walk: [
-        [' -|=|\\ ', '  |=| \\', '  |=|  ', '  / |  ', ' /  |_ '],
-        [' /|=|\\ ', '/ |=| \\', '  |=|  ', '  | |  ', ' _| |_ '],
-        [' /|=|- ', '/ |=|  ', '  |=|  ', '  | \\  ', ' _|  \\ '],
-        [' /|=|\\ ', '/ |=| \\', '  |=|  ', '  | |  ', ' _| |_ '],
-      ],
-    },
-    Crim: {
-      colours: ['#b07a52', '#ffd9a8', '#ff9e8a', '#c9645a'],
-      paint: [0, 1, 2, 2, 2, 2, 3, 3],
-      stand: ['   @   ', '  (o)  ', ' ./|\\. ', '/ |*| \\', '  |*|  ', ' /|*|\\ ', '/_____\\', '  " "  '],
-      from: 2,
-      walk: [
-        [' -/|\\. ', '  |*| \\', '  |*|  ', ' /|*|\\ ', '/_____\\', ' "   " '],
-        [' ./|\\. ', '/ |*| \\', '  |*|  ', ' /|*|\\ ', '/_____\\', '  " "  '],
-        [' ./|\\- ', '/ |*|  ', '  |*|  ', ' /|*|\\ ', '/_____\\', ' "   " '],
-        [' ./|\\. ', '/ |*| \\', '  |*|  ', ' /|*|\\ ', '/_____\\', '  " "  '],
-      ],
-    },
-  };
-  let stride = 0; // game units walked; a step every 20
-  let facingLeft = false;
-  const figureKey = () => (Math.hypot(state.player.vx, state.player.vy) > 5 ? Math.floor(stride / 20) % 4 : -1);
-  const MIRROR = { '/': '\\', '\\': '/', '(': ')', ')': '(' };
-  const mirror = row => [...row].reverse().map(c => MIRROR[c] || c).join('');
-  function figure(t) {
-    const k = figureKey();
-    if (Math.abs(state.player.vx - state.player.vy) > 5) facingLeft = state.player.vx - state.player.vy < 0; // screen x
-    const rows = k < 0 ? t.stand : [...t.stand.slice(0, t.from), ...t.walk[k]];
-    return facingLeft ? rows.map(mirror) : rows;
+  // ---------- figures ----------
+  // Each look of a figure (a frame of a pose, turned one of 16 ways) is drawn
+  // once into a small canvas at the screen's resolution, then reused until the
+  // zoom or the detail changes.
+  const sprites = new Map();
+  let spriteSize = '';
+  // Detail: as fine as the screen allows while each character stays at least
+  // 4 screen pixels wide, so the figures still read as text.
+  const figDetail = () => state.detail || Math.max(1, Math.min(3, Math.floor(view.cw * view.k / 4)));
+  function sprite(key, box, make) {
+    const size = `${view.cw}x${view.ch}x${view.k}x${figDetail()}`;
+    if (size !== spriteSize) { sprites.clear(); spriteSize = size; }
+    let sp = sprites.get(key);
+    if (sp) return sp;
+    if (sprites.size > 3000) sprites.clear();
+    const art = make();
+    // Where the figure's ink is in its box, for name tags and taps.
+    let a = art.w, b = art.h, c = 0, d = 0;
+    art.cells.forEach((cell, k) => {
+      if (!cell || !cell.fg) return;
+      const i = k % art.w, j = (k / art.w) | 0;
+      a = Math.min(a, i); c = Math.max(c, i + 1); b = Math.min(b, j); d = Math.max(d, j + 1);
+    });
+    const [gw, gh] = W.glyphs.cell, w = box.w / gw * view.cw, h = box.h / gh * view.ch;
+    sp = { canvas: KA.fig.paintCanvas(art, w * view.k, h * view.k, mono), box, w, h, ink: [a / art.w, b / art.h, c / art.w, d / art.h] };
+    sprites.set(key, sp);
+    return sp;
+  }
+  // Draws a figure with its feet at screen point (sx, sy) of the map; returns its box in layer pixels.
+  function drawSprite(sp, sx, sy, hidden) {
+    const row = currentMap(), [gw, gh] = W.glyphs.cell;
+    const left = ((sx + sp.box.x0 - row.origin[0]) / gw - cam.c) * view.cw;
+    const top = ((sy + sp.box.y0 - row.origin[1]) / gh - cam.r) * view.ch;
+    ctx.setTransform(view.k, 0, 0, view.k, 0, 0);
+    ctx.globalAlpha = hidden ? 0.4 : 1;
+    ctx.drawImage(sp.canvas, left, top, sp.w, sp.h);
+    ctx.globalAlpha = 1;
+    const [a, b, c, d] = sp.ink;
+    return { mid: left + sp.w * (a + c) / 2, top: top + sp.h * b, bottom: top + sp.h * d, x0: left + sp.w * a, x1: left + sp.w * c };
+  }
+  // Figures turn smoothly toward where they're heading; the drawings come in 16 turns.
+  const TURNS = 16, TAU = Math.PI * 2;
+  const turnOf = h => ((Math.round(h / TAU * TURNS) % TURNS) + TURNS) % TURNS;
+  function turnToward(a, want, dt) {
+    const d = ((want - a.h) % TAU + TAU * 1.5) % TAU - Math.PI;
+    a.h += Math.sign(d) * Math.min(Math.abs(d), 7 * dt);
+  }
+
+  // ---------- cats ----------
+  // Cats move a step every half second near you (the game's scheduler); in
+  // between, they are drawn sliding from the last spot to the new one, as the
+  // game's client smooths them.
+  function catPoint(cat) {
+    const S = C.state;
+    if (!cat.moveTime) return [cat.x, cat.y];
+    const k = Math.max(0, Math.min(1, (S.elapsed - cat.moveStart) / cat.moveTime));
+    return [cat.px + (cat.x - cat.px) * k, cat.py + (cat.y - cat.py) * k];
+  }
+  const catMoving = cat => cat.moveTime && Math.hypot(cat.x - cat.px, cat.y - cat.py) > 2 && (C.state.elapsed - cat.moveStart) < cat.moveTime;
+  // What a cat's body is doing, from what it's doing in the game: walking while
+  // it moves; lying down, then asleep, at a nap spot; stretching as it wakes;
+  // sitting to watch (OBSERVE) or to groom while it hangs about (HANG); a
+  // stretch now and then while it plays; a meow when you open its card;
+  // otherwise standing, breathing, with a slow blink every few seconds.
+  // Frames a second for each kind of pose (catart.js FRAMES has how many).
+  const A = KA.catArt;
+  const FPS = { idle: 5, walk: 10, sit: 9, sitIdle: 4, groom: 6, lie: 7, sleep: 2.5, stretch: 5, meow: 7 };
+  const ONCE = new Set(['sit', 'lie', 'meow']);
+  const anims = new Map();
+  function catPose(cat, t) {
+    let a = anims.get(cat.id);
+    if (!a) { a = { h: (cat.number * 2.4) % TAU, want: (cat.number * 2.4) % TAU, kind: 'idle', since: t, t, card: false }; anims.set(cat.id, a); }
+    const moving = catMoving(cat);
+    if (moving) a.want = Math.atan2(cat.y - cat.py, cat.x - cat.px);
+    turnToward(a, a.want, Math.min(0.2, (t - a.t) / 1000));
+    a.t = t;
+    let want = 'idle';
+    if (cat.nap.state === 'sleep') want = 'sleep';
+    else if (cat.nap.state === 'waking') want = 'stretch';
+    else if (moving) want = 'walk';
+    else if (cat.activity === 'OBSERVE') want = 'sitIdle';
+    else if (cat.activity === 'HANG') want = 'groom';
+    else if (cat.activity === 'PLAY' && ((t / 1000 + cat.number * 0.9) % 4) < 0.8) want = 'stretch';
+    const opened = state.card === cat.id;
+    if (opened && !a.card && want === 'idle') { a.kind = 'meow'; a.since = t; }
+    a.card = opened;
+    const busy = ONCE.has(a.kind) && (t - a.since) / 1000 * FPS[a.kind] < A.FRAMES[a.kind];
+    if (!busy || (want === 'walk' && a.kind !== 'walk')) {
+      let next = want;
+      if ((want === 'sitIdle' || want === 'groom') && !['sit', 'sitIdle', 'groom'].includes(a.kind)) next = 'sit';
+      if (want === 'sleep' && !['lie', 'sleep'].includes(a.kind)) next = 'lie';
+      if (next !== a.kind) { a.kind = next; a.since = t; }
+    }
+    const n = A.FRAMES[a.kind], run = (t - a.since) / 1000 * FPS[a.kind];
+    const frame = ONCE.has(a.kind) ? Math.min(n - 1, Math.floor(run)) : Math.floor(run + cat.number) % n;
+    const blink = (a.kind === 'idle' || a.kind === 'sitIdle') && ((t / 1000 + cat.number * 1.7) % 4.3) < 0.2;
+    const nap = Math.max(0, cat.nap.pose | 0) % 3;
+    return { pose: { kind: a.kind, frame, nap, blink }, turn: turnOf(a.h) };
+  }
+  function catSprite(cat, t) {
+    const { pose, turn } = catPose(cat, t);
+    const key = `${cat.id}|${pose.kind}|${pose.frame}|${pose.kind === 'lie' || pose.kind === 'sleep' ? pose.nap : ''}|${pose.blink ? 1 : 0}|${turn}`;
+    return sprite(key, A.BOX, () => A.look(cat, pose, turn / TURNS * TAU, figDetail(), cat.id === 'mugi'));
+  }
+  // What floats by a cat's name: the game's activity marks, and z's while asleep.
+  function catMark(cat, t) {
+    if (cat.nap.state === 'sleep') return ['z', 'z z', 'z z z'][Math.floor(t / 700 + cat.number) % 3];
+    return C.markOf(cat.activity);
+  }
+
+  // ---------- the traveler ----------
+  // Yasu and Crim, as in Yasu's sketches (D-040: Yasu male, Crim female):
+  // facing where they walk, a step every 10 game units, breathing when still.
+  let stride = 0; // game units walked
+  const walker = { h: Math.PI / 4, want: Math.PI / 4, t: 0 };
+  function travelerPose(t) {
+    const p = state.player, moving = Math.hypot(p.vx, p.vy) > 5;
+    if (moving) walker.want = Math.atan2(p.vy, p.vx);
+    turnToward(walker, walker.want, Math.min(0.2, (t - walker.t) / 1000));
+    walker.t = t;
+    const kind = moving ? 'walk' : 'idle';
+    const frame = moving ? Math.floor(stride / 10) % 8 : Math.floor(t / 1000 * 3) % 8;
+    return { pose: { kind, frame }, turn: turnOf(walker.h) };
+  }
+  function travelerSprite(t) {
+    const who = state.profile === 'Crim' ? 'Crim' : 'Yasu', T = KA.travelerArt;
+    const { pose, turn } = travelerPose(t);
+    return sprite(`@${who}|${pose.kind}|${pose.frame}|${turn}`, T.BOX, () => T.look(who, pose, turn / TURNS * TAU, figDetail()));
   }
 
   let shownPlace = '';
@@ -327,10 +438,9 @@
   let jogToggle = false; // the phone's Jog button
 
   addEventListener('keydown', e => {
-    if (e.code === 'Escape') { e.preventDefault(); toggleMenu(); return; }
-    if (!$('#pick').hidden) {
-      if (e.key === '1') choose('Yasu');
-      if (e.key === '2') choose('Crim');
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      if (!$('#newGame').hidden || !$('#loadGame').hidden) showTitle(); else toggleMenu();
       return;
     }
     if (paused) return;
@@ -350,6 +460,7 @@
   const zone = $('#joyzone'), joy = $('#joy'), knob = $('#knob'), RADIUS = 56;
   let jid = null, ox = 0, oy = 0, jx = 0, jy = 0;
   zone.addEventListener('pointerdown', e => {
+    if (tapCat(e)) { e.preventDefault(); return; }
     jid = e.pointerId;
     ox = e.clientX; oy = e.clientY; jx = jy = 0;
     try { zone.setPointerCapture(jid); } catch (err) { /* the stick still works without capture */ }
@@ -395,9 +506,92 @@
     return [x, y];
   }
 
+  // E: open the card of the nearest cat in reach (cats.json interaction_select_range),
+  // or close the open one.
   function use() {
-    toast('Nothing to use here yet. Cats and pick-ups come in later steps.');
+    if (state.card) { closeCard(); return; }
+    const cat = C.nearest(state.player.x, state.player.y);
+    if (cat) openCard(cat.id);
+    else toast(C.list.length ? 'No cat close enough. Walk up to one, or click it.' : 'No cats here yet. Start a world with some from New Game, or add some in the menu.');
   }
+
+  // ---------- a cat's card ----------
+  // What a player sees about a tamed cat. While it's open the cat holds still for
+  // you, as the game does while you look at a cat (attendance), unless it's asleep.
+  let hits = []; // where each cat was drawn, in CSS pixels, for clicks and taps
+  // The cat under a click or tap. Each target is at least 44 px across (cats get
+  // small when zoomed out, and they move) and takes in the name tag above it;
+  // where targets overlap, the cat whose middle is closest wins.
+  function catAt(x, y) {
+    let best = '', bestD = Infinity;
+    for (const h of hits) {
+      const mx = (h.x0 + h.x1) / 2, my = (h.y0 + h.y1) / 2;
+      const hw = Math.max((h.x1 - h.x0) / 2 + 6, 22), hh = Math.max((h.y1 - h.y0) / 2 + 4, 22);
+      if (x < mx - hw || x > mx + hw || y < Math.min(my - hh, h.y0 - 18) || y > my + hh) continue;
+      const d = Math.hypot(x - mx, y - my);
+      if (d < bestD) { bestD = d; best = h.id; }
+    }
+    return best;
+  }
+  function openCard(id) {
+    state.card = id;
+    C.attend(id);
+    $('#catCard').hidden = false;
+    fillCard();
+    needsDraw = true;
+  }
+  function closeCard() {
+    state.card = '';
+    C.attend('');
+    $('#catCard').hidden = true;
+    needsDraw = true;
+  }
+  $('#ccClose').addEventListener('click', closeCard);
+  const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  const facts = rows => rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('');
+  let cardShown = '';
+  function fillCard() {
+    const cat = C.state.byId[state.card];
+    if (!cat) { closeCard(); return; }
+    const K = KA.cast, D = C.data;
+    const coat = cat.painted ? `${D.cats.coat_labels[cat.coatId] || 'Painted coat'} · painted art` : K.coatLabel(cat.coat);
+    const traitLabels = cat.traits.map(id => (D.traits.traits[id] || {}).label || id).join(' · ');
+    const doing = C.labelOf(cat.activity) + (C.markOf(cat.activity) ? ' ' + C.markOf(cat.activity) : '');
+    const where = W.regionName(cat.x, cat.y) || W.maps[W.mapAt(cat.x, cat.y)]?.name || '';
+    const html = facts([
+      ['Coat', esc(coat) + `<br><small>${esc(K.BREEDS[cat.breed]?.label || '')} · ${esc(K.EYE_LABEL[cat.eyes] || '')} eyes</small>`],
+      ['Personality', esc(traitLabels)],
+      ['Talent job', `${esc(K.JOB_LABEL[cat.job] || cat.job)} <small>(no work yet: the stations are broken)</small>`],
+      ['Doing', esc(doing)],
+      ['Mood', esc(cat.mood)],
+      ['Energy', esc(C.energyLabel(cat))],
+      ['Where', esc(where)],
+    ]);
+    const tm = K.taming({ bravery: cat.traits[2], sociability: cat.traits[1], work: cat.traits[0] }, cat.job);
+    const nap = cat.nap, hr = C.hours(1);
+    const devHtml = facts([
+      ['Arrived', `#${cat.slot} of the cast · ${esc(cat.category)}`],
+      ['Energy', `${cat.energy.toFixed(1)} of 100 · naps at ${C.tiredLine(cat) - 10}, tired at ${C.tiredLine(cat)}`],
+      ['Awake', `${(nap.awake / hr).toFixed(1)} h${nap.grace > 0 ? ` · first-hour grace ${(nap.grace / hr).toFixed(2)} h` : ''}`],
+      ['Nap', nap.state ? `${esc(nap.state)} at ${esc(nap.spot)}${nap.slot ? ' slot ' + nap.slot : ''} · ${(nap.remaining / hr).toFixed(2)} h left · pose ${nap.pose}` : `none yet (${nap.count} so far)`],
+      ['Activity', cat.brain.activity ? `${esc(cat.brain.activity)} · ${(cat.brain.remaining / hr).toFixed(2)} h left${cat.brain.partner ? ' with ' + esc(C.state.byId[cat.brain.partner]?.name || '') : ''}` : '—'],
+      ['Taming', `<span class="x">✗ ${K.OPT_LABEL[tm.fail]}</span> · <span class="d">✓✓ ${K.OPT_LABEL[tm.double]}</span> · ✓ ${K.OPT_LABEL[tm.success]}`],
+    ]);
+    $('#ccName').textContent = cat.name;
+    $('#ccSub').textContent = `${cat.pronoun === 'he' ? 'He' : 'She'} · tamed · ${K.cap(cat.category === 'first' ? 'first cat' : cat.category)}`;
+    if (html + devHtml !== cardShown) { $('#ccFacts').innerHTML = html; $('#ccDevFacts').innerHTML = devHtml; cardShown = html + devHtml; }
+  }
+
+  // Clicking or tapping a cat opens its card (and a tap in the thumb-stick area
+  // that lands on a cat does too).
+  function tapCat(e) {
+    if (paused || !playing) return false;
+    const id = catAt(e.clientX, e.clientY);
+    if (!id) return false;
+    if (state.card === id) closeCard(); else openCard(id);
+    return true;
+  }
+  canvas.addEventListener('pointerdown', e => { if (tapCat(e)) e.preventDefault(); });
 
   // ---------- simulation ----------
   // The same movement as the game's host: input turned onto the ground,
@@ -420,6 +614,20 @@
     tapped.clear();
   }
 
+  // The cats' day runs while you play, the menu open or not (the game's host
+  // doesn't stop for a menu either); the developer view can speed it up.
+  function stepCats(dt) {
+    C.advance(dt * state.timeScale, [state.player.x, state.player.y]);
+    if (C.list.length) state.dirty = true;
+    // A card stays open until you close it, wherever the cat goes; the cat only
+    // stops for you while you stand within cats.json interaction_keep_range.
+    if (state.card) {
+      const cat = C.state.byId[state.card];
+      if (!cat) closeCard();
+      else C.attend(Math.hypot(cat.x - state.player.x, cat.y - state.player.y) <= C.data.cats.interaction_keep_range ? cat.id : '');
+    }
+  }
+
   // session.gd _handle_exit: standing in an exit carries you to its spawn on the next map.
   function takeExit() {
     const p = state.player, exit = W.exitAt(p.x, p.y);
@@ -434,31 +642,48 @@
 
   // Fixed 60 steps a second, so speed stays right on slow or busy screens.
   const STEP = 1 / 60;
-  let last = performance.now(), behind = 0;
+  let last = performance.now(), behind = 0, lastCard = 0;
   function frame(now) {
     behind = Math.min(0.25, behind + (now - last) / 1000);
     last = now;
     while (behind >= STEP) {
-      if (!paused && state.profile && loaded) step(STEP);
+      if (playing && loaded) {
+        if (!paused) step(STEP);
+        stepCats(STEP);
+      }
       behind -= STEP;
     }
-    if (loaded && state.profile) {
+    if (loaded && playing) {
       const [pc, pr] = playerCell();
-      const key = pc + ',' + pr + ',' + figureKey() + ',' + facingLeft;
+      let key = pc + ',' + pr + ',' + Math.floor(stride / 10) % 8 + ',' + turnOf(walker.h) + ',' + state.labels;
+      for (const cat of C.list) {
+        const [x, y] = catPoint(cat), [sx, sy] = KA.iso.toScreen(x, y);
+        key += `|${Math.round(sx / 4)},${Math.round(sy / 8)},${cat.nap.state},${cat.activity},${catMoving(cat) ? Math.floor(C.state.elapsed * 4) % 4 : 0}`;
+      }
       if (updateCamera(pc, pr - 8) || key !== lastCell) needsDraw = true;
       lastCell = key;
       // (The camera follows the middle of the traveler, 8 rows above the feet.)
-      // Water and wind move about 20 times a second.
+      // Water and wind move about 20 times a second; cats blink and their z's drift.
       if (!reducedMotion.matches && now - lastAnim > 50) needsDraw = true;
       if (needsDraw) { draw(now); needsDraw = false; lastAnim = now; showPlace(); }
+      if (state.card && now - lastCard > 250) { fillCard(); lastCard = now; }
+      if (!$('#menu').hidden && now - lastCard > 240) showClock();
     }
     requestAnimationFrame(frame);
   }
 
   // ---------- saves ----------
+  function worldMeta() {
+    const w = state.world;
+    w.day = C.state.day ? C.state.day() : 1;
+    w.playSeconds = Math.round(state.playSeconds);
+    w.lastPlayed = Date.now();
+    w.tamed = C.list.length;
+    return w;
+  }
   function autosave() {
-    if (!state.profile || !state.dirty) return;
-    if (KA.save.store(state)) {
+    if (!playing || !state.dirty) return;
+    if (KA.save.store(state, worldMeta(), C.save())) {
       state.dirty = false;
       state.lastSaved = new Date();
       showLastSaved();
@@ -484,32 +709,218 @@
     state.player.vx = state.player.vy = 0;
   }
 
+  // Starts playing a world: a save to pick up from, or none for a new world.
   // A saved spot you can't stand on (an older save, or a map that changed)
-  // moves you to the arrival path instead. Returns true when it did.
-  function applySave(save) {
-    state.player.x = save.player.x;
-    state.player.y = save.player.y;
+  // moves you to the arrival path instead.
+  function play(world, save) {
+    state.world = world;
+    closeCard();
+    let moved = false;
+    if (save) {
+      state.player.x = save.player.x;
+      state.player.y = save.player.y;
+      state.playSeconds = save.playSeconds || 0;
+      if (!W.canStand(state.player.x, state.player.y)) { toArrival(); moved = true; }
+      C.restore(world, save.cats);
+    } else {
+      toArrival();
+      state.playSeconds = 0;
+      C.start(world);
+    }
     state.player.vx = state.player.vy = 0;
-    state.playSeconds = save.playSeconds || 0;
+    state.dirty = true;
+    state.lastSaved = null;
+    showLastSaved();
     cam.ready = false;
     needsDraw = true;
-    if (W.canStand(state.player.x, state.player.y)) return false;
-    toArrival();
-    state.dirty = true;
-    return true;
-  }
-
-  function startFresh() {
-    toArrival();
-    state.playSeconds = 0;
-    state.dirty = true;
-    cam.ready = false;
-    needsDraw = true;
+    playing = true;
+    hideScreens();
+    paused = false;
+    syncMenu();
+    autosave();
+    keyHint();
+    return moved;
   }
 
   $('#saveFile').addEventListener('click', () => {
-    KA.save.download(state);
+    KA.save.download(state, worldMeta(), C.save());
     toast('Saved to a file. Check your downloads.');
+  });
+
+  // ---------- title, New Game, Load ----------
+  function setProfile(profile) {
+    state.profile = profile;
+    $('#who').textContent = profile;
+    document.querySelectorAll('.whoName').forEach(e => { e.textContent = profile; });
+    try { localStorage.setItem('kirisato-ascii:lastProfile', profile); } catch (e) { /* fine */ }
+    showTitleStatus();
+  }
+  const recentWorld = () => KA.save.worlds(state.profile)[0] || null;
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  function showTitleStatus() {
+    const w = recentWorld();
+    $('#tPlayer').textContent = `Player: ${state.profile} · Change`;
+    $('#btnContinue').disabled = !w;
+    $('#tStatus').textContent = `Selected player: ${state.profile}.` +
+      (w ? ` Continue: ${w.name} · Day ${w.day || 1} · ${plural(w.tamed || 0, 'cat')} tamed.` : ' No worlds yet: start one from New Game.');
+  }
+
+  function hideScreens() {
+    for (const id of ['#title', '#newGame', '#loadGame']) $(id).hidden = true;
+  }
+  function showScreen(id) {
+    hideScreens();
+    if (id !== '#title') $('#title').hidden = false; // the painting stays behind the panels
+    $(id).hidden = false;
+    paused = true;
+    keys.clear(); tapped.clear();
+  }
+  function showTitle() {
+    if (playing) { autosave(); playing = false; closeCard(); }
+    closeMenu();
+    showScreen('#title');
+    showTitleStatus();
+    drawTitle();
+    ($('#btnContinue').disabled ? $('#btnNew') : $('#btnContinue')).focus();
+  }
+
+  // The title painting as glyphs, covering the screen, with the menu placed where
+  // the game's own menu sits on the painting. On a narrow screen the painting
+  // sits on top and the menu below it.
+  let titleCells = null;
+  function drawTitle() {
+    if (!titleCells || $('#title').hidden) return;
+    const el = $('#titleArt'), cells = titleCells, meta = cells.meta;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), vw = innerWidth, vh = innerHeight;
+    const narrow = vw < 760 || vw / vh < 1.05;
+    $('#title').classList.toggle('narrow', narrow);
+    const [iw, ih] = meta.size;
+    // Cover the screen (or, narrow, fill the width and keep the shrine on the right).
+    const scale = narrow ? Math.max(vw / iw, (vw * 0.9) / iw) : Math.max(vw / iw, vh / ih);
+    const shownW = iw * scale, shownH = ih * scale;
+    // Centred, but slid right when that would push the menu's footprint off the left edge.
+    const ox = narrow ? vw - shownW : Math.min(0, Math.max((vw - shownW) / 2, 16 - meta.menu[0] * scale));
+    const oy = narrow ? 0 : (vh - shownH) / 2;
+    const cssH = narrow ? shownH : vh;
+    el.style.height = cssH + 'px';
+    el.width = Math.round(vw * dpr); el.height = Math.round(cssH * dpr);
+    const tctx = el.getContext('2d', { alpha: false });
+    // One glyph cell covers 4×8 painting pixels; paint them at a whole-pixel size, then scale.
+    const want = 4 * scale * dpr, cw = Math.max(2, Math.round(want)), ch = cw * 2, k = want / cw;
+    const tl = document.createElement('canvas');
+    tl.width = cells.cols * cw; tl.height = cells.rows * ch;
+    const lc = tl.getContext('2d'), img = lc.createImageData(tl.width, tl.height);
+    W.makeMasks(cw, ch, `600 ${Math.max(4, Math.round(cw / 0.6))}px ${mono}`);
+    const row = { cells };
+    for (let r = 0; r < cells.rows; r++) for (let c = 0; c < cells.cols; c++) W.paintCell(img.data, tl.width, row, c, r, c * cw, r * ch, cw, ch, 0, 0);
+    lc.putImageData(img, 0, 0);
+    tctx.fillStyle = '#140f0c';
+    tctx.fillRect(0, 0, el.width, el.height);
+    tctx.imageSmoothingEnabled = true;
+    tctx.drawImage(tl, ox * dpr, oy * dpr, tl.width * k, tl.height * k);
+    // Map masks back to the map cell size (the world view built them for its own).
+    W.makeMasks(view.cw, view.ch, `600 ${view.fs}px ${mono}`);
+    // The menu over the painting's own menu footprint.
+    const [mx0, my0, mx1, my1] = meta.menu;
+    const frame = $('.t-frame'), st = $('#tStatus'), mt = $('.t-meta');
+    if (!narrow) {
+      const fx = ox + mx0 * scale, fy = oy + my0 * scale, fw = (mx1 - mx0) * scale, fh = (my1 - my0) * scale;
+      Object.assign(frame.style, { left: fx + 'px', top: fy + 'px', width: fw + 'px', height: fh * 0.66 + 'px' });
+      Object.assign(st.style, { left: fx + 'px', top: fy + fh * 0.7 + 'px', width: fw * 1.3 + 'px' });
+      Object.assign(mt.style, { left: fx + 'px', top: fy + fh * 0.8 + 'px' });
+    } else {
+      for (const e of [frame, st, mt]) e.removeAttribute('style');
+    }
+  }
+
+  $('#tPlayer').addEventListener('click', () => {
+    const list = KA.save.PROFILES;
+    setProfile(list[(list.indexOf(state.profile) + 1) % list.length]);
+  });
+  $('#btnContinue').addEventListener('click', () => {
+    const w = recentWorld();
+    if (w) loadWorld(w.id);
+  });
+  $('#btnNew').addEventListener('click', () => { showScreen('#newGame'); $('#wSeed').value = KA.save.newSeed(); renderCast(); $('#wName').focus(); });
+  $('#btnLoad').addEventListener('click', () => { showScreen('#loadGame'); renderWorlds(); });
+  document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', showTitle));
+
+  function loadWorld(id) {
+    const save = KA.save.read(id);
+    if (!save) { toast("That world's save is missing."); showTitleStatus(); return; }
+    if (save.broken) { toast("That world's save couldn't be read. It's kept in this browser."); return; }
+    const moved = play({ ...save.world }, save);
+    toast(`Welcome back, ${state.profile}.` + (moved ? ' The map has changed, so you start at the arrival path.' : ''));
+  }
+
+  // New Game: the world's cast, rolled from its seed, in arrival order.
+  function newWorldSettings() {
+    return {
+      seed: $('#wSeed').value.trim() || 'kirisato',
+      tamed: +$('#ngTamed').value,
+      mockBreeds: $('#ngBreeds').checked,
+      mugiRoll: $('#ngMugi').checked,
+    };
+  }
+  function miniCat(cat) {
+    // A tiny face in the cat's colours, for the table.
+    const T = KA.cast.coatTones(cat.coat), eye = KA.cast.EYES[cat.eyes] || '#d9a826';
+    const c = cat.coat.pattern === 'colorpoint' ? T.point : cat.coat.pattern === 'calico' ? T.patch2 : T.base;
+    return `<span class="mini"><span style="color:${c}">/\\_/\\</span>\n<span style="color:${c}">(</span><span style="color:${eye}">o</span><span style="color:#e8a0a0">.</span><span style="color:${eye}">o</span><span style="color:${c}">)</span></span>`;
+  }
+  function renderCast() {
+    const s = newWorldSettings(), K = KA.cast;
+    $('#ngTamedV').textContent = s.tamed;
+    const cast = C.rollCast(s);
+    $('#castBody').innerHTML = cast.map((c, i) => {
+      const tm = K.taming(c.traits, c.job), tamed = i < s.tamed;
+      const kind = c.category === 'first' ? 'First cat' : c.category === 'named' ? 'Named' : 'Generated';
+      const coat = c.painted ? `${esc(C.data.cats.coat_labels[c.coatId] || 'Painted')} · painted` : esc(K.coatLabel(c.coat));
+      return `<tr class="${tamed ? 'tamed' : ''}${i === s.tamed - 1 ? ' cut' : ''}"><td class="num">${c.slot}</td>` +
+        `<td>${esc(c.regionLabel)}<br><small class="hint">shrine level ${c.level}</small></td>` +
+        `<td><span class="tag ${c.category}">${kind}</span>${tamed ? ' <span class="tag tamedtag">tamed</span>' : ''}</td>` +
+        `<td>${miniCat(c)}<b>${esc(c.name)}</b> <small class="hint">${c.pronoun}</small></td>` +
+        `<td>${coat}<br><small class="hint">${esc(K.BREEDS[c.breed].label)} · ${esc(K.EYE_LABEL[c.eyes])} eyes</small></td>` +
+        `<td><span class="job${c.category !== 'generated' ? ' held' : ''}" style="background:${K.JOB_COLOR[c.job]}">${K.JOB_LABEL[c.job]}</span></td>` +
+        `<td style="white-space:nowrap">${K.traitText(c.traits)}</td>` +
+        `<td class="taming"><span class="x">✗ ${K.OPT_LABEL[tm.fail]}</span> · <span class="d">✓✓ ${K.OPT_LABEL[tm.double]}</span></td></tr>`;
+    }).join('');
+  }
+  for (const id of ['#wSeed', '#ngTamed', '#ngBreeds', '#ngMugi']) $(id).addEventListener('input', renderCast);
+  $('#btnReseed').addEventListener('click', () => { $('#wSeed').value = KA.save.newSeed(); renderCast(); });
+  $('#btnStart').addEventListener('click', () => {
+    const name = $('#wName').value.trim();
+    if (!name) { $('#startStatus').textContent = 'Give the world a name first.'; $('#wName').focus(); return; }
+    const s = newWorldSettings();
+    const world = { id: KA.save.newId(), owner: state.profile, name, ...s, createdAt: Date.now(), lastPlayed: Date.now(), day: 1, playSeconds: 0 };
+    play(world, null);
+    toast(`${name}: ${s.tamed ? plural(s.tamed, 'cat') + ' already tamed' : 'no cats tamed yet'}. Welcome, ${state.profile}.`);
+  });
+
+  // Load: this player's worlds, newest first.
+  function ago(t) {
+    if (!t) return 'Not played yet';
+    const d = Math.floor((Date.now() - t) / 864e5);
+    return d <= 0 ? 'Played today' : d === 1 ? 'Played yesterday' : `Played ${d} days ago`;
+  }
+  function renderWorlds() {
+    const list = KA.save.worlds(state.profile);
+    $('#worldEmpty').hidden = list.length > 0;
+    $('#worldList').innerHTML = list.map(w => `<div class="world" data-id="${esc(w.id)}">
+      <div><b>${esc(w.name)}</b><div class="sum">Day ${w.day || 1} · seed “${esc(w.seed)}” · ${ago(w.lastPlayed)}</div></div>
+      <div class="count">${w.tamed || 0}<small>of 28 cats tamed</small></div>
+      <div class="play"><button data-act="play">Play</button><button class="ghost" data-act="delete">Delete</button></div></div>`).join('');
+  }
+  $('#worldList').addEventListener('click', e => {
+    const b = e.target.closest('button'), row = e.target.closest('.world');
+    if (!b || !row) return;
+    const id = row.dataset.id, w = KA.save.worlds(state.profile).find(x => x.id === id);
+    if (!w) return;
+    if (b.dataset.act === 'play') loadWorld(id);
+    if (b.dataset.act === 'delete') {
+      if (b.dataset.sure) { KA.save.remove(id); renderWorlds(); showTitleStatus(); toast(`${w.name} is off your list.`); }
+      else { b.dataset.sure = '1'; b.textContent = 'Delete for good?'; b.className = 'danger'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Delete'; b.className = 'ghost'; } }, 4000); }
+    }
   });
   $('#loadFile').addEventListener('click', () => $('#fileInput').click());
   $('#fileInput').addEventListener('change', async e => {
@@ -518,67 +929,17 @@
     if (!file) return;
     const result = await KA.save.fromFile(file);
     if (!result.ok) { toast(result.why); return; }
-    const save = result.save;
-    if (save.profile !== state.profile) { autosave(); setProfile(save.profile); }
-    const moved = applySave(save);
-    state.dirty = true;
-    autosave();
-    const when = new Date(save.savedAt);
-    toast(`Loaded ${save.profile}'s save${isNaN(when) ? '' : ' from ' + when.toLocaleDateString()}.` +
-      (moved ? ' That spot is off the map now, so you start at the arrival path.' : ''));
-    closeMenu();
+    const save = KA.save.adopt(result.save);
+    if (!save) { toast("This browser won't let the page save that world."); return; }
+    if (save.profile !== state.profile) setProfile(save.profile);
+    const moved = play({ ...save.world }, save);
+    toast(`Loaded ${save.world.name}.` + (moved ? ' That spot is off the map now, so you start at the arrival path.' : ''));
   });
-
-  // ---------- who's playing ----------
-  function describeSlot(profile) {
-    const save = KA.save.read(profile);
-    if (!save) return 'New game';
-    if (save.broken) return "Save couldn't be read";
-    const mins = Math.floor((save.playSeconds || 0) / 60);
-    return mins < 1 ? 'Continue' : `Continue · ${mins} min played`;
-  }
-
-  function showPick() {
-    autosave();
-    for (const p of KA.save.PROFILES) $('#pick' + p).textContent = describeSlot(p);
-    $('#pick').hidden = false;
-    paused = true;
-    keys.clear(); tapped.clear();
-    $('#pick button[data-profile]').focus();
-  }
-
-  function setProfile(profile) {
-    state.profile = profile;
-    $('#who').textContent = profile;
-    $('#menuWho').textContent = profile;
-    try { localStorage.setItem('kirisato-ascii:lastProfile', profile); } catch (e) { /* fine */ }
-  }
-
-  async function choose(profile) {
-    if (!loaded) {
-      $('#pickNote').textContent = 'Loading the map…';
-      try { await W.load(); } catch (err) { return; }
-    }
-    setProfile(profile);
-    const save = KA.save.read(profile);
-    if (save && !save.broken) {
-      const moved = applySave(save);
-      toast(moved ? `Welcome back, ${profile}. The map has changed, so you start at the arrival path.` : `Welcome back, ${profile}.`);
-    } else {
-      startFresh();
-      if (save && save.broken) toast("Your last save couldn't be read, so this is a fresh start. The old one is kept in this browser.");
-    }
-    state.lastSaved = null;
-    showLastSaved();
-    $('#pick').hidden = true;
-    paused = false;
-    keyHint();
-  }
-  document.querySelectorAll('#pick [data-profile]').forEach(b => b.addEventListener('click', () => choose(b.dataset.profile)));
 
   // ---------- menu ----------
   function openMenu() {
-    if (!$('#pick').hidden) return;
+    if (!playing) return;
+    syncMenu();
     $('#menu').hidden = false;
     $('#btnMenu').setAttribute('aria-expanded', 'true');
     paused = true;
@@ -589,12 +950,58 @@
   function closeMenu() {
     $('#menu').hidden = true;
     $('#btnMenu').setAttribute('aria-expanded', 'false');
-    if ($('#pick').hidden) paused = false;
+    if (playing && $('#title').hidden) paused = false;
   }
-  function toggleMenu() { $('#menu').hidden ? openMenu() : closeMenu(); }
+  function toggleMenu() {
+    if (!playing) return;
+    if (state.card && $('#menu').hidden) { closeCard(); return; }
+    $('#menu').hidden ? openMenu() : closeMenu();
+  }
   $('#btnMenu').addEventListener('click', toggleMenu);
   $('#menuClose').addEventListener('click', closeMenu);
-  $('#switchWho').addEventListener('click', () => { closeMenu(); showPick(); });
+  $('#toTitle').addEventListener('click', showTitle);
+
+  function showClock() {
+    const S = C.state, day = S.day(), hour = (S.worldSeconds % C.data.world.day_length_seconds) / C.hours(1) + C.data.world.clock_offset_hours;
+    const h = Math.floor(hour) % 24, m = Math.floor((hour % 1) * 60);
+    const asleep = C.list.filter(c => c.nap.state === 'sleep').length;
+    $('#devClock').textContent = `Day ${day}, ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} · ${plural(C.list.length, 'cat')}, ${asleep} asleep.`;
+  }
+  function syncMenu() {
+    if (!state.world) return;
+    $('#menuWorld').textContent = state.world.name;
+    $('#menuWorldSub').textContent = `${state.profile}'s world · seed “${state.world.seed}”`;
+    $('#devTamed').value = C.list.length;
+    $('#devTamedV').textContent = C.list.length;
+    $('#devLabels').checked = state.labels;
+    document.querySelectorAll('#devDetail button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.detail === state.detail)));
+    document.querySelectorAll('#devSpeed button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.speed === state.timeScale)));
+    showClock();
+  }
+  $('#devTamed').addEventListener('input', e => {
+    const n = +e.target.value;
+    if (state.card && C.list.findIndex(c => c.id === state.card) >= n) closeCard();
+    C.setTamed(state.world, n);
+    $('#devTamedV').textContent = n;
+    state.dirty = true; needsDraw = true;
+    showClock();
+  });
+  $('#devSpeed').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    state.timeScale = +b.dataset.speed;
+    syncMenu();
+  });
+  $('#devDetail').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    state.detail = +b.dataset.detail;
+    try { localStorage.setItem('kirisato-ascii:detail', String(state.detail)); } catch (err) { /* fine */ }
+    syncMenu(); needsDraw = true;
+  });
+  $('#devLabels').addEventListener('change', e => { state.labels = e.target.checked; needsDraw = true; });
+  $('#devNap').addEventListener('click', () => { C.napNow(); toast('Every awake cat heads for a nap spot.'); });
+  $('#devWake').addEventListener('click', () => { C.wakeAll(); toast('Every napping cat wakes gently.'); });
 
   // World zoom, as the game's HUD does it: − and + step 15%, from 70% to 175%,
   // and the mouse wheel over the world zooms too.
@@ -645,28 +1052,36 @@
   $('#previewVersion').textContent = `${R.source.version} (protocol ${R.source.protocol})`;
   let savedZoom = ZOOM.start;
   try { savedZoom = +localStorage.getItem('kirisato-ascii:zoom2') || ZOOM.start; } catch (e) { /* fine */ }
+  try { const d = +localStorage.getItem('kirisato-ascii:detail'); if (d >= 0 && d <= 3) state.detail = Math.round(d); } catch (e) { /* fine */ }
   addEventListener('resize', queueResize);
   addEventListener('orientationchange', queueResize);
   if (window.visualViewport) visualViewport.addEventListener('resize', queueResize);
   setZoom(Number.isFinite(savedZoom) ? savedZoom : ZOOM.start);
-  showPick();
-  try {
-    const lastProfile = localStorage.getItem('kirisato-ascii:lastProfile');
-    const b = lastProfile && document.querySelector(`#pick [data-profile="${lastProfile}"]`);
-    if (b) b.focus();
-  } catch (e) { /* fine */ }
-  W.load().then(g => {
+  KA.save.migrate();
+  let lastProfile = null;
+  try { lastProfile = localStorage.getItem('kirisato-ascii:lastProfile'); } catch (e) { /* fine */ }
+  setProfile(KA.save.PROFILES.includes(lastProfile) ? lastProfile : 'Yasu');
+  showScreen('#title');
+  $('#btnContinue').disabled = $('#btnNew').disabled = $('#btnLoad').disabled = true;
+  Promise.all([W.load(), C.load(), W.loadTitle()]).then(([g, , title]) => {
     loaded = true;
+    titleCells = title;
     resize();
-    $('#pickNote').textContent = '';
+    $('#btnNew').disabled = $('#btnLoad').disabled = false;
+    showTitleStatus();
+    drawTitle();
+    ($('#btnContinue').disabled ? $('#btnNew') : $('#btnContinue')).focus();
     const s = g.source;
     $('#mapVersion').textContent = `${s.version} MapEA, maps from ${s.commit.slice(0, 7)}`;
+    $('#tVer').textContent = `Kirisato ASCII · step 4 of 7 · follows ${s.version}`;
   }).catch(err => {
-    $('#pickNote').textContent = "The map couldn't load. Check your connection and reload the page.";
+    $('#tStatus').textContent = "The game couldn't load. Check your connection and reload the page.";
     console.error(err);
   });
+  addEventListener('resize', () => { clearTimeout(titleTimer); titleTimer = setTimeout(drawTitle, 200); });
+  let titleTimer = null;
   requestAnimationFrame(frame);
 
   // A small window for testing in the browser console.
-  KA.debug = { state, cam, view, step, keys, draw: () => { needsDraw = true; }, redraw: () => { resize(); updateCamera(...playerCell()); draw(performance.now()); } };
+  KA.debug = { state, cam, view, step, keys, hits: () => hits, draw: () => { needsDraw = true; }, redraw: () => { resize(); updateCamera(...playerCell()); draw(performance.now()); }, showTitle, play };
 })();

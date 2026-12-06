@@ -1,77 +1,155 @@
-// Saves: one slot per player name in this browser, plus save/load as a .json file.
+// Saves: worlds in this browser, each owned by one player (Yasu or Crim), plus
+// save/load as a .json file. Version 2 (step 4) keeps several worlds per player,
+// each with its seed, its cats and where you stood. A version 1 save (steps 1–3,
+// one slot per player) becomes that player's first world; the old slot is kept.
 window.KA = window.KA || {};
 
 KA.save = (() => {
   const FORMAT = 'kirisato-ascii-save';
-  const VERSION = 1;
+  const VERSION = 2;
   const PROFILES = ['Yasu', 'Crim'];
-  const key = profile => `kirisato-ascii:save:${profile}`;
+  const INDEX = 'kirisato-ascii:worlds';
+  const worldKey = id => `kirisato-ascii:world:${id}`;
+  const oldKey = profile => `kirisato-ascii:save:${profile}`;
+  const round = n => Math.round(n * 10) / 10;
 
-  // Builds the save object from the live state.
-  function pack(state) {
+  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+
+  // ---------- the list of worlds ----------
+  function index() {
+    let list;
+    try { list = JSON.parse(get(INDEX) || '[]'); } catch (e) { list = []; }
+    return Array.isArray(list) ? list.filter(w => w && typeof w.id === 'string' && PROFILES.includes(w.owner)) : [];
+  }
+  function writeIndex(list) { return put(INDEX, JSON.stringify(list)); }
+  const META = ['id', 'owner', 'name', 'seed', 'tamed', 'mockBreeds', 'mugiRoll', 'createdAt', 'lastPlayed', 'day', 'playSeconds'];
+  const metaOf = w => Object.fromEntries(META.map(k => [k, w[k]]));
+  function worlds(profile) {
+    return index().filter(w => w.owner === profile).sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0));
+  }
+  const newId = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const newSeed = () => Math.random().toString(36).slice(2, 8);
+
+  // ---------- one world ----------
+  function pack(state, world, cats) {
     return {
       format: FORMAT,
       version: VERSION,
       preview: KA.rules.source.version,
-      profile: state.profile,
+      profile: world.owner,
       savedAt: new Date().toISOString(),
+      world: metaOf(world),
       playSeconds: Math.round(state.playSeconds),
       player: { x: round(state.player.x), y: round(state.player.y) },
+      cats,
     };
   }
-  const round = n => Math.round(n * 10) / 10;
 
   // Checks a save strictly. Returns { ok, save } or { ok: false, why }.
+  // A version 1 save comes back as version 2, as its player's world.
   function check(data) {
-    if (!data || typeof data !== 'object') return { ok: false, why: "That file isn't a Kirisato ASCII save." };
-    if (data.format !== FORMAT) return { ok: false, why: "That file isn't a Kirisato ASCII save." };
+    const bad = { ok: false, why: "That file isn't a Kirisato ASCII save." };
+    if (!data || typeof data !== 'object' || data.format !== FORMAT) return bad;
     if (!Number.isInteger(data.version) || data.version < 1) return { ok: false, why: 'That save has no version number.' };
     if (data.version > VERSION) return { ok: false, why: 'That save is from a newer version of this page. Reload the page and try again.' };
     if (!PROFILES.includes(data.profile)) return { ok: false, why: 'That save has no player name.' };
     const p = data.player;
     if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return { ok: false, why: 'That save has no position.' };
     if (data.playSeconds != null && !(Number.isFinite(data.playSeconds) && data.playSeconds >= 0)) return { ok: false, why: 'That save has a broken play time.' };
+    if (data.version === 1) return { ok: true, save: upgrade(data) };
+    const w = data.world;
+    if (!w || typeof w.id !== 'string' || typeof w.name !== 'string' || typeof w.seed !== 'string' || !w.seed) return { ok: false, why: 'That save has no world.' };
+    if (!Number.isInteger(w.tamed) || w.tamed < 0 || w.tamed > 28) return { ok: false, why: 'That save has a broken cat count.' };
+    if (data.cats != null && (typeof data.cats !== 'object' || !Array.isArray(data.cats.cats))) return { ok: false, why: "That save's cats can't be read." };
     return { ok: true, save: data };
   }
 
-  function store(state) {
-    try {
-      localStorage.setItem(key(state.profile), JSON.stringify(pack(state)));
-      return true;
-    } catch (e) {
-      return false;
-    }
+  // Version 1 → 2: the one slot becomes a world with a new seed and the first
+  // five cats of its cast tamed (Shrine Hollow's first group).
+  function upgrade(v1) {
+    const when = Date.parse(v1.savedAt) || Date.now();
+    return {
+      ...v1, version: VERSION,
+      world: { id: newId(), owner: v1.profile, name: `${v1.profile}'s first world`, seed: newSeed(), tamed: 5, mockBreeds: true, mugiRoll: false, createdAt: when, lastPlayed: when, day: 1, playSeconds: v1.playSeconds || 0 },
+      cats: null,
+    };
   }
 
-  // Reads this browser's slot. Returns null when there is none.
-  // A slot that fails the check is kept aside (never deleted) and reported.
-  function read(profile) {
-    let raw;
-    try { raw = localStorage.getItem(key(profile)); } catch (e) { return null; }
+  function store(state, world, cats) {
+    const save = pack(state, world, cats);
+    if (!put(worldKey(world.id), JSON.stringify(save))) return false;
+    const list = index().filter(w => w.id !== world.id);
+    list.push(metaOf(world));
+    return writeIndex(list);
+  }
+
+  // Reads a world. Returns null when there is none, { broken: true } when it
+  // fails the check (it is kept aside, never deleted).
+  function read(id) {
+    const raw = get(worldKey(id));
     if (raw == null) return null;
     let data;
     try { data = JSON.parse(raw); } catch (e) { data = null; }
     const result = check(data);
     if (!result.ok) {
-      try { localStorage.setItem(key(profile) + ':unreadable:' + Date.now(), raw); } catch (e) { /* full: leave it */ }
+      put(worldKey(id) + ':unreadable:' + Date.now(), raw);
       return { broken: true };
     }
     return result.save;
   }
 
-  function download(state) {
-    const save = pack(state);
-    const blob = new Blob([JSON.stringify(save, null, 2)], { type: 'application/json' });
+  // Puts a save (from a file, or an upgraded slot) in as a world of its own.
+  function adopt(save) {
+    const world = { ...save.world, id: index().some(w => w.id === save.world.id) ? newId() : save.world.id, lastPlayed: Date.now() };
+    const copy = { ...save, world };
+    if (!put(worldKey(world.id), JSON.stringify(copy))) return null;
+    const list = index();
+    list.push(metaOf(world));
+    writeIndex(list);
+    return copy;
+  }
+
+  // Deleting a world takes it off the list; its save stays in the browser under
+  // another name, so a slip can still be undone by hand.
+  function remove(id) {
+    const raw = get(worldKey(id));
+    if (raw != null) {
+      put(`kirisato-ascii:deleted:${id}:${Date.now()}`, raw);
+      try { localStorage.removeItem(worldKey(id)); } catch (e) { /* fine */ }
+    }
+    writeIndex(index().filter(w => w.id !== id));
+  }
+
+  // Steps 1–3 kept one slot per player. Each becomes that player's first world,
+  // once; the old slot stays where it was.
+  function migrate() {
+    for (const profile of PROFILES) {
+      if (get(`kirisato-ascii:migrated:${profile}`)) continue;
+      const raw = get(oldKey(profile));
+      if (raw != null) {
+        let data;
+        try { data = JSON.parse(raw); } catch (e) { data = null; }
+        const result = check(data);
+        if (result.ok) adopt(result.save);
+      }
+      put(`kirisato-ascii:migrated:${profile}`, '1');
+    }
+  }
+
+  function download(state, world, cats) {
+    const save = pack(state, world, cats);
+    const blob = new Blob([JSON.stringify(save, null, 1)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `kirisato-ascii-${state.profile.toLowerCase()}-${save.savedAt.slice(0, 10)}.json`;
+    const slug = world.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'world';
+    a.download = `kirisato-ascii-${world.owner.toLowerCase()}-${slug}-${save.savedAt.slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  // Reads a chosen file. Resolves to { ok, save } or { ok: false, why }.
   function fromFile(file) {
     return file.text().then(text => {
       let data;
@@ -80,5 +158,5 @@ KA.save = (() => {
     }, () => ({ ok: false, why: "That file couldn't be opened." }));
   }
 
-  return { PROFILES, store, read, download, fromFile, check };
+  return { PROFILES, worlds, read, store, adopt, remove, migrate, download, fromFile, check, newId, newSeed };
 })();
