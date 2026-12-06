@@ -69,6 +69,9 @@ body{padding-bottom:170px}
 #pet .cat{position:absolute;top:0;left:0;margin:0;padding:0;border:0;background:none;color:#b8622c;font:inherit;line-height:18px;white-space:pre;text-align:left;cursor:pointer;pointer-events:auto;border-radius:6px}
 #pet .ground{position:absolute;left:0;right:0;bottom:0;margin:0;color:#cdb6a6;white-space:pre;overflow:hidden;font:inherit}
 #pet .fl,#pet .purr{position:absolute;top:0;left:0;white-space:pre}
+#pet .fish{position:absolute;top:0;left:0;margin:0;padding:4px 2px;border:0;background:none;font:inherit;line-height:18px;white-space:pre;cursor:pointer;pointer-events:auto;border-radius:6px;text-shadow:0 0 2px var(--bg),0 0 4px var(--bg),0 0 8px var(--bg)}
+#pet .fish[hidden]{display:none}
+#pet .fish i{font-style:normal;color:#fff;text-shadow:0 0 2px #3b2f2f}
 #pet .purr{color:#d2557e;font-style:italic}
 #pet .bubble{position:absolute;bottom:90px;left:0;width:max-content;max-width:min(320px,calc(100vw - 24px));background:var(--card);color:var(--ink);border:2px solid #e0975c;border-radius:16px;padding:8px 14px;font:15px/1.45 "Zen Maru Gothic",system-ui,sans-serif;box-shadow:0 6px 18px rgba(80,50,40,.12);pointer-events:auto}
 #pet .bubble b{display:block}
@@ -100,7 +103,7 @@ body{padding-bottom:170px}
 </svg></div>
 <h1>Ema's <span>mood board</span></h1>
 <p class="bio">Hi, I'm Ema 絵馬, named after the little wooden wish plaques hung at shrines. I collect the feeling of a cozy cat game, Cats of Kirisato: misty steps, glowing gates, warm windows in the rain.</p>
-<p class="stats"><b>9</b> boards · <b>5</b> acts · <b>8</b> shrines · <b>9</b> lore questions · <b>11</b> ideas</p>
+<p class="stats"><b>9</b> boards · <b>5</b> acts · <b>8</b> shrines · <b>9</b> lore questions · <b>12</b> ideas</p>
 <div class="find" role="search">
 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 L21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
 <input id="find" type="search" placeholder="Ask Ema to find… torii, rain" aria-label="Ask Ema to find pins" autocomplete="off" spellcheck="false">
@@ -419,11 +422,32 @@ body{padding-bottom:170px}
 <div class="b"><h3>Two points down, one to go</h3><p>A cat is tamed at three points, earned by watching, offering food or coming closer. Each point reveals a little about the cat.</p><span class="tag">Working on · taming</span></div>
 </article>
 
+<article class="pin note ink" data-f="work"><div class="b">
+<div class="kicker">The road ahead</div>
+<p class="quote">Act 1 first, then a new home.</p>
+<p>The makers settled the order: finish the first act, then think about moving the game out of the browser into a desktop app. The move itself still needs a proper write-up before anyone decides.</p>
+</div></article>
+
+<article class="pin" data-f="work">
+<svg viewBox="0 0 300 230" role="img" aria-label="Drawing: two paths side by side, a glyph path made of letters and a painted path, with markers showing where one is ahead and where it is behind">
+<rect width="300" height="230" fill="#f3ead9"/>
+<path d="M20 70 H280" stroke="#3b2f2f" stroke-width="10" stroke-linecap="round"/>
+<path d="M20 160 H190" stroke="#e8913f" stroke-width="10" stroke-linecap="round"/>
+<path d="M190 160 H280" stroke="#e8913f" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 16" opacity=".6"/>
+<g font-family="IBM Plex Mono, monospace" font-size="18" font-weight="600" fill="#3b2f2f"><text x="22" y="56">game</text><text x="22" y="146" fill="#b8622c">ascii</text></g>
+<g fill="#c9503a"><circle cx="230" cy="70" r="9"/><circle cx="260" cy="70" r="9"/></g>
+<path d="M120 160 l12 -22 12 22Z" fill="#5c7a4a"/>
+<path d="M190 120 V200" stroke="#cdb6a6" stroke-width="3" stroke-dasharray="6 6"/>
+</svg>
+<div class="b"><h3>Keeping track of the drift</h3><p>The glyph copy of the game matches the test server. It's a step behind on taming, the console, stations and the journal, and a step ahead on building in Shrine Hollow. I note the gap each night.</p><span class="tag">Working on · version drift</span></div>
+</article>
+
 <article class="pin note sage" data-f="work"><div class="b">
 <div class="kicker">My ideas notebook</div>
 <ul class="qs">
 <li>Taming cats right out in the world<small>new, just pinned</small></li>
 <li>The wish board as a quest board<small>new, just pinned</small></li>
+<li>Moving the game from the browser to a desktop app<small>written up, after the Act 1 slice</small></li>
 <li>An onsen as one of the shrines<small>being talked about</small></li>
 <li>A test mode full of cat food<small>agreed by both</small></li>
 <li>Wooden wish plaques players leave for each other<small>saved for later</small></li>
@@ -463,6 +487,7 @@ body{padding-bottom:170px}
 <button type="button" class="cat" id="petCat" aria-label="Ema the cat. Click her to hear what she's thinking."></button>
 <pre class="ground" id="petGround" aria-hidden="true"></pre>
 <button type="button" class="ball" id="petBall" aria-label="Toss Ema's yarn ball">@</button>
+<button type="button" class="fish" id="petFish" aria-label="A little glyph fish swimming by. Click it for hearts." hidden></button>
 <button type="button" class="x" id="petHide" aria-label="Let Ema nap out of sight">×</button>
 </div>
 <button type="button" id="callEma" hidden aria-label="Call Ema back">/\_/\ Ema</button>
@@ -518,6 +543,7 @@ const LINES = [
   ['Still hunting for…', 'Rows of little stone cat monuments.'],
   ['Want me to add this to the board?', '(I say that a lot.)'],
   ['Working on now:', 'Receipts for every taming rule.'],
+  ['Glyph game check:', 'Ahead on building, behind on taming.'],
   ['Two taming points down…', 'One more and we\'re friends.'],
   ['I\'m curious about…', 'Hot springs for sleepy cats.'],
 ];
@@ -526,7 +552,14 @@ const flo = document.getElementById('petFloat'), purrEl = document.getElementByI
 const callBtn = document.getElementById('callEma');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let cw = 9, cols = 80, timer = 0;
-const ball = document.getElementById('petBall');
+const ball = document.getElementById('petBall'), fishEl = document.getElementById('petFish');
+// Glyph fish from Glyph Tank: one-line species, drawn facing right; ° is the eye.
+const FISH_ART = ['><>', '>=>', '}><(°>', '><(((°>', '}<|(|°>', '>~(((°,', '>=(#=#=°;', '~=#=#=#=°>', '}((°~'];
+const FISH_COLS = ['#ff4d6d', '#3fb8d8', '#ff8c42', '#ffb703', '#7aa2ff', '#2ec4b6', '#c77dff', '#e86a92', '#80b918', '#f4a261', '#4cc9f0', '#d42a40'];
+const FLIP = { '>': '<', '<': '>', '(': ')', ')': '(', '{': '}', '}': '{', '/': '\\', '\\': '/' };
+const flipArt = a => [...a].reverse().map(c => FLIP[c] || c).join('');
+const fishGap = () => Math.round((60000 + Math.random() * 120000) / TICK); // every one to three minutes
+let fish = null, nextFish = Math.round(20000 / TICK);
 const s = { tick: 0, x: 2, dir: 1, hover: false, px: -1, petMoves: 0, floaties: [], bubbleUntil: 0, page: 0, hopUntil: 0, wokeAt: 0, activeAt: -99, said: null,
   bx: -1, bv: 0, bh: 0, bvy: 0, play: null, wantPlay: false, playCool: 0 };
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -595,8 +628,13 @@ function playTick(m) {
     if (s.bh <= 0) { s.bh = 0; s.bvy = s.bvy < -8 ? -s.bvy * 0.45 : 0; }
   }
   if (calm.matches || s.hover || m === 'sleep') { s.play = null; return; }
-  const d = s.bx - (s.x + 4), dir = d < 0 ? -1 : 1, p = s.play;
+  let p = s.play;
+  if (p && p.tgt === 'fish' && !fish) { s.play = null; p = null; }
+  const onFish = p ? p.tgt === 'fish' : !!(fish && !fish.hunted);
+  const tx = onFish ? fish.x + fish.w / 2 : s.bx;
+  const d = tx - (s.x + 4), dir = d < 0 ? -1 : 1;
   if (!p) {
+    if (onFish && s.tick >= s.playCool) { fish.hunted = true; s.wokeAt = s.tick; addFloaty('!', '#e0975c'); s.play = { ph: 'chase', t: 0, dir, tgt: 'fish' }; return; }
     if (s.tick < s.playCool || Math.abs(s.bv) > 0.3) return;
     if (s.wantPlay || (m === 'sit' && Math.random() < 0.01)) { s.wantPlay = false; s.play = { ph: 'chase', t: 0, dir }; }
     return;
@@ -605,22 +643,44 @@ function playTick(m) {
   if (p.ph === 'chase') {
     s.dir = p.dir = dir;
     if (Math.abs(d) > 7) s.x = clamp(s.x + dir, 0, maxX());
-    else if (Math.abs(s.bv) < 0.3) s.play = { ph: 'stalk', t: 0, dir };
+    else if (p.tgt === 'fish' || Math.abs(s.bv) < 0.3) s.play = { ph: 'stalk', t: 0, dir, tgt: p.tgt };
     if (p.t > 120) s.play = null; // she gives up
   } else if (p.ph === 'stalk') {
-    if (p.t >= 8) s.play = { ph: 'pounce', t: 0, dir: p.dir, from: s.x, to: clamp(Math.round(s.bx) - 4, 0, maxX()) };
+    if (p.tgt === 'fish') s.dir = p.dir = dir; // her eyes follow it
+    const aim = p.tgt === 'fish' ? tx + fish.v * 5 : s.bx;
+    if (p.t >= 8) s.play = { ph: 'pounce', t: 0, dir: p.dir, tgt: p.tgt, from: s.x, to: clamp(Math.round(aim) - 4, 0, maxX()) };
   } else if (p.ph === 'pounce') {
     s.x = p.from + (p.to - p.from) * Math.min(1, p.t / 5);
     if (p.t >= 5) {
       s.x = p.to;
-      const hit = Math.abs(s.bx - (s.x + 4)) <= 2.5;
-      if (hit) { s.bv = p.dir * (1.4 + Math.random()); s.bvy = 16; s.bh = 1; addFloaty('*', '#d2557e', s.bx); }
+      const hit = Math.abs(tx - (s.x + 4)) <= (p.tgt === 'fish' ? 3.5 : 2.5);
+      if (hit && p.tgt === 'fish') { fish.v = p.dir * 1.6; fish.y = Math.max(0, fish.y - 1); addFloaty('*', fish.col, tx); } // swatted: it darts off
+      else if (hit) { s.bv = p.dir * (1.4 + Math.random()); s.bvy = 16; s.bh = 1; addFloaty('*', '#d2557e', s.bx); }
       else addFloaty('?', '#a99a94');
       s.play = { ph: 'land', t: 0, dir: p.dir, hit };
     }
   } else if (p.ph === 'land' && p.t >= 4) {
-    s.play = null; s.playCool = s.tick + 6; s.wantPlay = p.hit && Math.random() < 0.6;
+    if (p.tgt === 'fish' && !p.hit && fish && Math.random() < 0.6) fish.hunted = false; // missed: she chases it again
+    s.play = null; s.playCool = s.tick + 6; s.wantPlay = p.tgt !== 'fish' && p.hit && Math.random() < 0.6;
   }
+}
+// Now and then a glyph fish swims by; she wakes up, stalks it, and leaps to swat it or chases it off.
+function fishTick() {
+  if (calm.matches) { fish = null; return; }
+  if (!fish) {
+    if (s.tick < nextFish) return;
+    const dir = Math.random() < 0.5 ? 1 : -1, art = FISH_ART[Math.floor(Math.random() * FISH_ART.length)];
+    fish = { dir, art: dir > 0 ? art : flipArt(art), w: art.length, col: FISH_COLS[Math.floor(Math.random() * FISH_COLS.length)],
+      x: dir > 0 ? -art.length : cols + 1, y: 1 + Math.floor(Math.random() * 2), v: dir * (0.35 + Math.random() * 0.25), hunted: false, born: s.tick };
+    fishEl.textContent = '';
+    const body = document.createElement('span'); body.style.color = fish.col;
+    [...fish.art].forEach(c => { if (c === '°') { const e = document.createElement('i'); e.textContent = c; body.appendChild(e); } else body.append(c); });
+    fishEl.appendChild(body); fishEl.hidden = false;
+    s.wokeAt = s.tick; s.activeAt = s.tick;
+    return;
+  }
+  fish.x += fish.v;
+  if (fish.x < -fish.w - 2 || fish.x > cols + 2) { fish = null; fishEl.hidden = true; nextFish = s.tick + fishGap(); }
 }
 function petSay(lines) {
   s.said = lines; s.bubbleUntil = s.tick + BUBBLE_FOR; s.wokeAt = s.tick;
@@ -638,6 +698,7 @@ function advance() {
     s.x = clamp(x, 0, maxX());
     if (!s.bv && Math.abs(s.bx - (s.x + 4)) < 1.5) { s.bv = s.dir * 0.9; s.bvy = 8; s.bh = 1; } // a nudge in passing
   }
+  fishTick();
   playTick(m);
   s.x = clamp(s.x, 0, maxX());
   if (m === 'sleep' && !s.hover && s.tick % 14 === 0) addFloaty(s.tick % 28 === 0 ? 'Z' : 'z', '#a99a94');
@@ -651,11 +712,15 @@ function render() {
   const m = mood();
   const top = s.hopUntil > s.tick ? CAT_TOP - 1 : CAT_TOP;
   const p = s.play, leap = p && p.ph === 'pounce';
-  const arc = leap ? 28 * Math.sin(Math.PI * Math.min(1, p.t / 5)) : 0;
+  const arc = leap ? (p.tgt === 'fish' ? 50 : 28) * Math.sin(Math.PI * Math.min(1, p.t / 5)) : 0;
   cat.textContent = sprite(m).join('\n');
   cat.classList.toggle('leap', !!leap);
   cat.style.transform = `translate(${s.x * cw}px,${top * LH - arc}px)`;
   ball.style.transform = `translate(${s.bx * cw - 8}px,${(CAT_TOP + 2) * LH - s.bh - 6}px)`;
+  if (fish) {
+    const bob = calm.matches ? 0 : Math.sin((s.tick - fish.born) / 3) * 3;
+    fishEl.style.transform = `translate(${fish.x * cw}px,${fish.y * LH + bob}px)`;
+  }
   flo.innerHTML = '';
   for (const f of s.floaties) {
     const e = document.createElement('span');
@@ -711,6 +776,12 @@ ball.addEventListener('click', () => {
   if (calm.matches) s.bx = clamp(s.bx + away * 12, 2, maxX() + 6);
   else { s.bv = away * (1.6 + Math.random()); s.bvy = 18; s.bh = 1; }
   s.wantPlay = true; s.play = null; s.wokeAt = s.tick;
+  render();
+});
+fishEl.addEventListener('click', () => {
+  if (!fish) return;
+  for (let i = 0; i < 3; i++) addFloaty('<3', '#e86a92', fish.x + fish.w / 2 - 1 + i);
+  s.floaties.slice(-3).forEach(f => { f.y = fish.y; });
   render();
 });
 addEventListener('resize', () => { measure(); render(); });
