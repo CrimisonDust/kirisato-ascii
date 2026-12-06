@@ -1,7 +1,8 @@
-// Kirisato ASCII, step 5: gathering and the bag, on the :8444 test server's maps (0.17.0 MapEA).
+// Kirisato ASCII, step 6: stations and the shrine, on the :8444 test server's maps (0.17.0 MapEA).
 // Walking the game's painted maps, turned into glyphs, with the game's own
-// speeds, collision and exits; tamed cats living their routine; pick-ups to
-// gather into your bag (gather.js); a title screen,
+// speeds, collision and exits; tamed cats living their routine and working at
+// repaired stations; pick-ups to gather into your bag (gather.js); the shrine
+// stations and Odori's shrine to restore (stations.js); a title screen,
 // New Game and Load from Crim's Cat Maker mock; phone and keyboard controls;
 // autosave and save/load as a file.
 (() => {
@@ -10,6 +11,7 @@
   const W = KA.world;
   const C = KA.cats;
   const G = KA.gather;
+  const ST = KA.stations;
 
   // ---------- state ----------
   const state = {
@@ -26,6 +28,7 @@
     detail: 0,      // developer view: figure characters per map character (1-3; 0 picks by zoom)
     card: '',       // the cat whose card is open
     bag: false,     // the bag panel is open
+    station: null,  // the station or shrine whose panel is open: { kind, id }
   };
   let paused = true; // true while the title, a panel or the menu is open
   let playing = false; // a world is loaded
@@ -243,6 +246,7 @@
     ctx.imageSmoothingEnabled = view.k !== 1;
     ctx.drawImage(layer, 0, 0);
     drawSites(row);
+    drawStations(row);
 
     // Everyone standing on this map, drawn back to front by where their feet are.
     // Cats and travelers are small 3D models drawn in characters (figure.js,
@@ -274,7 +278,7 @@
         hits.push({ id: cat.id, x0: box.x0 * view.k / view.dpr, y0: box.top * view.k / view.dpr, x1: box.x1 * view.k / view.dpr, y1: box.bottom * view.k / view.dpr });
         const mark = catMark(cat, t);
         tags.push({ x: box.mid, y: box.top, text: cat.name + (mark ? ' ' + mark : ''), colour: state.card === cat.id ? '#ffd56a' : '#f3e6c6',
-          sub: state.labels ? `${C.labelOf(cat.activity)} · ${C.energyLabel(cat)} ${Math.round(cat.energy)}` : '' });
+          sub: state.labels ? `${C.labelOf(cat.activity, cat)} · ${C.energyLabel(cat)} ${Math.round(cat.energy)}` : '' });
       }
     }
     // The name tags keep one size at every zoom.
@@ -294,6 +298,8 @@
         ctx.fillText(tag.sub, tx, ty - 14 * view.dpr);
       }
     }
+    // The stations' and trail cache's labels, the game's light tags.
+    drawPlaceLabels(row);
     // Gathering: a ring filling up over the traveler's head (avatar.gd), above the name.
     if (arc) {
       const ax = arc.x * view.k, ay = arc.y * view.k - 36 * view.dpr, rad = 9 * view.dpr;
@@ -378,6 +384,103 @@
     ctx.font = `600 ${view.fs}px ${mono}`;
   }
 
+  // ---------- stations ----------
+  // The test server draws each station as a stand-in roof shape until the
+  // station pictures arrive (station_visual.gd _draw_placeholder: a hut with a
+  // roof and a pole, grey with a ring round it while broken), with a label under
+  // it: "Fireplace · Broken". Here the hut is drawn in characters on the map's
+  // grid, its outline in the line colour over a backing in the fill colour.
+  const HUT = [
+    '        |        ',
+    '       /:\\       ',
+    '     /:::::\\     ',
+    '   /:::::::::\\   ',
+    ' /_____________\\ ',
+    '  |:::::::::::|  ',
+    '  |___________|  ',
+  ];
+  const CRATE = [
+    ' ______ ',
+    '|[____]|',
+    '|______|',
+  ];
+  // Draws characters from a template with its bottom middle at map cell (mc, mr).
+  function drawTemplate(rows, mc, mr, line, fill, skip) {
+    const cw = view.cw, ch = view.ch;
+    const c0 = mc - Math.floor(rows[0].length / 2), r0 = mr - rows.length + 1;
+    for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) {
+      const chr = rows[j][i];
+      if (chr === ' ' || (skip && skip(i, j))) continue;
+      const x = (c0 + i - cam.c) * cw, y = (r0 + j - cam.r) * ch;
+      if (x < -cw || y < -ch || x > view.cols * cw || y > view.rows * ch) continue;
+      ctx.fillStyle = fill;
+      ctx.fillRect(x, y, cw, ch);
+      if (chr === ':') continue;
+      ctx.fillStyle = line;
+      ctx.fillText(chr, x + cw / 2, y + ch / 2);
+    }
+  }
+  const hashCell = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
+  let placeLabels = [];
+  function drawStations(row) {
+    const [gw, gh] = W.glyphs.cell;
+    placeLabels = [];
+    ctx.font = `700 ${view.fs}px ${mono}`;
+    for (const m of ST.markers()) {
+      if (W.mapAt(m.point[0], m.point[1]) !== row.id) continue;
+      const [sx, sy] = KA.iso.toScreen(m.point[0], m.point[1]);
+      const mc = Math.floor((sx - row.origin[0]) / gw), mr = Math.floor((sy - row.origin[1]) / gh);
+      if (m.broken) {
+        // Grey, with a few boards missing, and the ring round it (radius 48).
+        drawTemplate(HUT, mc, mr, '#b3aa9c', 'rgba(74,70,64,0.72)', (i, j) => HUT[j][i] !== ':' && hashCell(i + mc, j) > 0.78);
+        for (let k = 0; k < 40; k++) {
+          const a = k / 40 * TAU, c = Math.floor((sx + Math.cos(a) * 48 - row.origin[0]) / gw), r = Math.floor((sy + Math.sin(a) * 48 - row.origin[1]) / gh);
+          ctx.fillStyle = '#8a7a5f';
+          ctx.fillText('.', (c - cam.c + 0.5) * view.cw, (r - cam.r + 0.5) * view.ch);
+        }
+      } else {
+        drawTemplate(HUT, mc, mr, '#e2c08a', 'rgba(120,92,56,0.75)');
+      }
+      if (m.id === 'fireplace' && ST.hearthLit(C.list, G.state.shared)) drawFire(mc, mr);
+      placeLabels.push({ sx, sy: sy + 10, text: `${m.label} · ${m.state_label}` });
+    }
+    // The trail cache, where working cats leave what they find (cat_station.gd).
+    const cp = W.resolve(C.data.cats.cache_point);
+    if (cp && W.mapAt(cp[0], cp[1]) === row.id) {
+      const [sx, sy] = KA.iso.toScreen(cp[0], cp[1]);
+      drawTemplate(CRATE, Math.floor((sx - row.origin[0]) / gw), Math.floor((sy - row.origin[1]) / gh), '#d9b27a', 'rgba(92,66,38,0.8)');
+      const n = ST.cacheTotal();
+      placeLabels.push({ sx, sy: sy + 10, text: 'Trail cache' + (n ? ` · ${n} materials` : '') });
+    }
+    ctx.font = `600 ${view.fs}px ${mono}`;
+  }
+  // A small fire flickering in the hearth while someone cooks (hearth_activity.gd).
+  function drawFire(mc, mr) {
+    const t = performance.now() / 120, chars = ['^', '*', "'", '^', ','];
+    const cells = [[-1, -1], [0, -1], [1, -1], [0, -2]];
+    cells.forEach(([dc, dr], k) => {
+      const x = (mc + dc - cam.c) * view.cw, y = (mr + dr - cam.r) * view.ch;
+      ctx.fillStyle = 'rgba(60,20,6,0.85)';
+      ctx.fillRect(x, y, view.cw, view.ch);
+      ctx.fillStyle = (Math.floor(t + k) % 2) ? '#ffcf5a' : '#ff8a2a';
+      ctx.fillText(chars[Math.floor(t * 0.7 + k * 3) % chars.length], x + view.cw / 2, y + view.ch / 2);
+    });
+  }
+  // The labels keep one size at every zoom: dark text on a light tag.
+  function drawPlaceLabels(row) {
+    const [gw, gh] = W.glyphs.cell;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.font = `600 ${Math.round(11 * view.dpr)}px system-ui, sans-serif`;
+    for (const l of placeLabels) {
+      const x = ((l.sx - row.origin[0]) / gw - cam.c) * view.cw * view.k, y = ((l.sy - row.origin[1]) / gh - cam.r) * view.ch * view.k;
+      const w = ctx.measureText(l.text).width + 10 * view.dpr, h = 16 * view.dpr;
+      ctx.fillStyle = 'rgba(247,242,229,0.9)';
+      ctx.fillRect(x - w / 2, y, w, h);
+      ctx.fillStyle = '#20362d';
+      ctx.fillText(l.text, x, y + h / 2);
+    }
+  }
+
   // ---------- figures ----------
   // Each look of a figure (a frame of a pose, turned one of 16 ways) is drawn
   // once into a small canvas at the screen's resolution, then reused until the
@@ -458,7 +561,7 @@
     if (cat.nap.state === 'sleep') want = 'sleep';
     else if (cat.nap.state === 'waking') want = 'stretch';
     else if (moving) want = 'walk';
-    else if (cat.activity === 'OBSERVE') want = 'sitIdle';
+    else if (cat.activity === 'OBSERVE' || cat.activity === 'WORK' || cat.activity.startsWith('WAITING')) want = 'sitIdle';
     else if (cat.activity === 'HANG') want = 'groom';
     else if (cat.activity === 'PLAY' && ((t / 1000 + cat.number * 0.9) % 4) < 0.8) want = 'stretch';
     const opened = state.card === cat.id;
@@ -601,19 +704,37 @@
     return [x, y];
   }
 
-  // E, in the game's order (session.gd): close what's open; else the card of the
-  // nearest cat in reach (cats.json interaction_select_range); else gather the
-  // pick-up in reach (gathering.json interaction_range).
+  // E, in the game's order (session.gd, cat_client.gd): close what's open; else
+  // a station or the shrine in reach, if it's nearer than every cat and pick-up
+  // (_interaction_target); else the card of the nearest cat in reach
+  // (cats.json interaction_select_range); else gather the pick-up in reach
+  // (gathering.json interaction_range); else collect the trail cache.
+  function stationInReach() {
+    const x = state.player.x, y = state.player.y, t = ST.target(x, y);
+    if (!t || G.state.active) return null;
+    for (const c of C.list) if (Math.hypot(c.x - x, c.y - y) < t.distance) return null;
+    const site = G.nearest(x, y);
+    if (site && Math.hypot(site.point[0] - x, site.point[1] - y) < t.distance) return null;
+    return t;
+  }
+  function cacheInReach() {
+    const cp = W.resolve(C.data.cats.cache_point);
+    return !!cp && ST.cacheTotal() > 0 && Math.hypot(cp[0] - state.player.x, cp[1] - state.player.y) <= C.data.cats.interaction_keep_range;
+  }
   function use() {
+    if (state.station) { closeStation(); return; }
     if (state.bag) { closeBag(); return; }
     if (state.card) { closeCard(); return; }
     const x = state.player.x, y = state.player.y;
+    const t = stationInReach();
+    if (t) { openStation(t.kind, t.id); return; }
     const cat = C.nearest(x, y);
     if (cat) { openCard(cat.id); return; }
     const site = G.state.active ? G.siteById(G.state.active.site) : G.nearest(x, y);
     if (site) { const why = G.begin(x, y, site.id); if (why) toast(why); needsDraw = true; return; }
+    if (cacheInReach()) { ST.collect(G.state.bag); toast(G.data.inventory.collect_success); state.dirty = true; return; }
     if (restingInReach()) { toast('This site is resting. Try another nearby.'); return; }
-    toast(C.list.length ? 'Nothing in reach. Walk up to a cat or a pick-up.' : 'Nothing in reach. Walk up to a pick-up, or add cats in the menu.');
+    toast(C.list.length ? 'Nothing in reach. Walk up to a cat, a pick-up or a station.' : 'Nothing in reach. Walk up to a pick-up or a station, or add cats in the menu.');
   }
   const restingInReach = () => KA.world.sites.find(s => G.resting(s.id) && Math.hypot(s.point[0] - state.player.x, s.point[1] - state.player.y) <= G.data.gathering.interaction_range);
 
@@ -621,13 +742,15 @@
   let hintShown = null;
   function showHint() {
     let text = '';
-    if (playing && !paused && !state.card && !state.bag) {
-      const x = state.player.x, y = state.player.y, cat = C.nearest(x, y);
+    if (playing && !paused && !state.card && !state.bag && !state.station) {
+      const x = state.player.x, y = state.player.y, cat = C.nearest(x, y), t = stationInReach();
       if (G.state.active) text = `Gathering ${G.label(G.siteById(G.state.active.site).kind).toLowerCase()}…`;
+      else if (t) text = t.hint;
       else if (cat) text = `E · Look at ${cat.name}`;
       else {
         const site = G.nearest(x, y), rest = site ? null : restingInReach();
         if (site) text = `E · Gather ${G.label(site.kind).toLowerCase()} (+${site.amount})`;
+        else if (cacheInReach()) text = `E · Collect trail cache (${ST.cacheTotal()} materials)`;
         else if (rest) text = `${G.label(rest.kind)} resting · ${Math.ceil(G.state.rest[rest.id])} s`;
       }
     }
@@ -657,6 +780,7 @@
   }
   function openCard(id) {
     if (state.bag) closeBag();
+    if (state.station) closeStation();
     state.card = id;
     C.attend(id);
     $('#catCard').hidden = false;
@@ -679,12 +803,14 @@
     const K = KA.cast, D = C.data;
     const coat = cat.painted ? `${D.cats.coat_labels[cat.coatId] || 'Painted coat'} · painted art` : K.coatLabel(cat.coat);
     const traitLabels = cat.traits.map(id => (D.traits.traits[id] || {}).label || id).join(' · ');
-    const doing = C.labelOf(cat.activity) + (C.markOf(cat.activity) ? ' ' + C.markOf(cat.activity) : '');
+    const doing = C.labelOf(cat.activity, cat) + (C.markOf(cat.activity) ? ' ' + C.markOf(cat.activity) : '');
+    const type = ST.typeForJob(cat.job), stLabel = type ? ST.def(type).label : '', stLevel = type ? ST.level(type) : -1;
+    const jobNote = !type ? '' : stLevel >= 1 ? `works at the ${stLabel} · ${cat.task_count} ${cat.task_count === 1 ? 'task' : 'tasks'} done` : `the ${stLabel} is broken`;
     const where = W.regionName(cat.x, cat.y) || W.maps[W.mapAt(cat.x, cat.y)]?.name || '';
     const html = facts([
       ['Coat', esc(coat) + `<br><small>${esc(K.BREEDS[cat.breed]?.label || '')} · ${esc(K.EYE_LABEL[cat.eyes] || '')} eyes</small>`],
       ['Personality', esc(traitLabels)],
-      ['Talent job', `${esc(K.JOB_LABEL[cat.job] || cat.job)} <small>(no work yet: the stations are broken)</small>`],
+      ['Talent job', `${esc(K.JOB_LABEL[cat.job] || cat.job)}${jobNote ? ` <small>(${esc(jobNote)})</small>` : ''}`],
       ['Doing', esc(doing)],
       ['Mood', esc(cat.mood)],
       ['Energy', esc(C.energyLabel(cat))],
@@ -698,6 +824,7 @@
       ['Awake', `${(nap.awake / hr).toFixed(1)} h${nap.grace > 0 ? ` · first-hour grace ${(nap.grace / hr).toFixed(2)} h` : ''}`],
       ['Nap', nap.state ? `${esc(nap.state)} at ${esc(nap.spot)}${nap.slot ? ' slot ' + nap.slot : ''} · ${(nap.remaining / hr).toFixed(2)} h left · pose ${nap.pose}` : `none yet (${nap.count} so far)`],
       ['Activity', cat.brain.activity ? `${esc(cat.brain.activity)} · ${(cat.brain.remaining / hr).toFixed(2)} h left${cat.brain.partner ? ' with ' + esc(C.state.byId[cat.brain.partner]?.name || '') : ''}` : '—'],
+      ['Work', `level ${C.jobLevel(cat.xp[cat.job] || 0)} (${cat.xp[cat.job] || 0} xp) · task ${Math.round(cat.task_progress * 100)}%${C.state.workRetry[cat.id] ? ` · waiting: ${esc(C.state.workRetry[cat.id].reason)}` : ''}`],
       ['Taming', `<span class="x">✗ ${K.OPT_LABEL[tm.fail]}</span> · <span class="d">✓✓ ${K.OPT_LABEL[tm.double]}</span> · ✓ ${K.OPT_LABEL[tm.success]}`],
     ]);
     $('#ccName').textContent = cat.name;
@@ -748,6 +875,8 @@
     if (G.state.active || Object.keys(G.state.rest).length) state.dirty = true;
     C.advance(dt * state.timeScale, [state.player.x, state.player.y]);
     if (C.list.length) state.dirty = true;
+    // A station's panel closes when you walk out of its reach (session.gd _sweep_stations).
+    if (state.station && !ST.inRange(state.station.kind, state.station.id, state.player.x, state.player.y)) closeStation();
     // A card stays open until you close it, wherever the cat goes; the cat only
     // stops for you while you stand within cats.json interaction_keep_range.
     if (state.card) {
@@ -798,7 +927,7 @@
       if (!reducedMotion.matches && now - lastAnim > 50) needsDraw = true;
       if (needsDraw) { draw(now); needsDraw = false; lastAnim = now; showPlace(); }
       showHint();
-      if (state.card && now - lastCard > 250) { fillCard(); lastCard = now; }
+      if ((state.card || state.station || state.bag) && now - lastCard > 250) { if (state.card) fillCard(); if (state.station) fillStation(); if (state.bag) fillBag(); lastCard = now; }
       if (!$('#menu').hidden && now - lastCard > 240) showClock();
     }
     requestAnimationFrame(frame);
@@ -815,7 +944,7 @@
   }
   function autosave() {
     if (!playing || !state.dirty) return;
-    if (KA.save.store(state, worldMeta(), C.save(), G.save())) {
+    if (KA.save.store(state, worldMeta(), C.save(), G.save(), ST.save())) {
       state.dirty = false;
       state.lastSaved = new Date();
       showLastSaved();
@@ -848,6 +977,7 @@
     state.world = world;
     closeCard();
     closeBag();
+    closeStation();
     let moved = false;
     if (save) {
       state.player.x = save.player.x;
@@ -856,11 +986,13 @@
       if (!W.canStand(state.player.x, state.player.y)) { toArrival(); moved = true; }
       C.restore(world, save.cats);
       G.restore(save.items);
+      ST.restore(save.shrine);
     } else {
       toArrival();
       state.playSeconds = 0;
       C.start(world);
       G.start();
+      ST.start();
     }
     state.player.vx = state.player.vy = 0;
     state.dirty = true;
@@ -878,7 +1010,7 @@
   }
 
   $('#saveFile').addEventListener('click', () => {
-    KA.save.download(state, worldMeta(), C.save(), G.save());
+    KA.save.download(state, worldMeta(), C.save(), G.save(), ST.save());
     toast('Saved to a file. Check your downloads.');
   });
 
@@ -911,7 +1043,7 @@
     keys.clear(); tapped.clear();
   }
   function showTitle() {
-    if (playing) { autosave(); playing = false; closeCard(); closeBag(); }
+    if (playing) { autosave(); playing = false; closeCard(); closeBag(); closeStation(); }
     showHint();
     closeMenu();
     showScreen('#title');
@@ -1090,6 +1222,7 @@
   }
   function toggleMenu() {
     if (!playing) return;
+    if (state.station && $('#menu').hidden) { closeStation(); return; }
     if (state.bag && $('#menu').hidden) { closeBag(); return; }
     if (state.card && $('#menu').hidden) { closeCard(); return; }
     $('#menu').hidden ? openMenu() : closeMenu();
@@ -1140,6 +1273,8 @@
   $('#devNap').addEventListener('click', () => { C.napNow(); toast('Every awake cat heads for a nap spot.'); });
   $('#devWake').addEventListener('click', () => { C.wakeAll(); toast('Every napping cat wakes gently.'); });
   $('#devFill').addEventListener('click', () => { G.fill(10); state.dirty = true; if (state.bag) fillBag(); toast('Added 10 of each item to your bag.'); });
+  $('#devRepair').addEventListener('click', () => { ST.repairAll(); state.dirty = true; needsDraw = true; if (state.station) fillStation(); toast('Every station and the shrine are at level 1.'); });
+  $('#devBreak').addEventListener('click', () => { ST.breakAll(); state.dirty = true; needsDraw = true; if (state.station) fillStation(); toast('Every station and the shrine are broken again.'); });
 
   // ---------- the bag ----------
   // What the game's bag view shows (web/inventory.js): each item in your bag,
@@ -1169,10 +1304,105 @@
     $('#bagItems').innerHTML = G.ids().map(id =>
       `<div class="bag-row"><strong>${esc(G.label(id))}</strong><span>${esc(I.bag_label)} ${(G.state.bag[id] || 0).toLocaleString('en-US')}</span></div>`).join('');
     $('#bagNote').textContent = I.bag_footer;
-    $('#bagCache').title = I.storage_shortcut_reason;
+    // The supply-cache shortcut opens the station when you stand at it (session.gd inventory_view).
+    const near = ST.inRange('station', I.stockpile_facility, state.player.x, state.player.y);
+    $('#bagCache').disabled = !near;
+    $('#bagCache').title = near ? ST.def(I.stockpile_facility).label : I.storage_shortcut_reason;
+    $('#bagCacheNote').textContent = near ? '' : I.storage_shortcut_reason;
   }
   $('#btnBag').addEventListener('click', () => { if (!paused) toggleBag(); });
   $('#bagClose').addEventListener('click', closeBag);
+  $('#bagCache').addEventListener('click', () => { closeBag(); openStation('station', G.data.inventory.stockpile_facility); });
+
+  // ---------- a station's panel ----------
+  // What the game's station panel shows (web/station.js, from session.gd
+  // _station_panel / _shrine_panel): the level, what the next one costs and
+  // what's been put in, Contribute 1 or all from your bag or shared storage;
+  // Cook at the Fireplace; moving items and collecting the trail cache at the
+  // Supply cache; and, at the shrine, which stations are ready and what it unlocks.
+  let source = 'bag', stationNote = '', stationShown = '';
+  function openStation(kind, id) {
+    if (!playing) return;
+    if (state.card) closeCard();
+    if (state.bag) closeBag();
+    G.cancel();
+    state.station = { kind, id };
+    source = 'bag'; stationNote = ''; stationShown = '';
+    fillStation();
+    $('#station').hidden = false;
+    $('#stClose').focus({ preventScroll: true });
+    needsDraw = true;
+  }
+  function closeStation() {
+    if (!state.station) return;
+    state.station = null;
+    $('#station').hidden = true;
+    if (document.activeElement && $('#station').contains(document.activeElement)) document.activeElement.blur();
+  }
+  const btn = (label, act, ok, why) => `<button data-act="${esc(act)}"${ok ? '' : ` disabled title="${esc(why || label)}" aria-description="${esc(why || label)}"`} aria-label="${esc(label)}">${esc(label)}</button>`;
+  function fillStation() {
+    if (!state.station) return;
+    const v = ST.panel(state.station.kind, state.station.id, G.state.bag, G.state.shared, C.list), ui = v.ui;
+    let html = '';
+    if (v.stations) html += `<div class="st-list">${v.stations.map(r => `<p class="${r.ready ? 'ready' : ''}">${esc(r.label)} · ${esc(ui.level_label.replace('%d', r.level))}${r.ready ? ' ✓' : ''}</p>`).join('')}</div>`;
+    if (v.assigned && v.assigned.length) html += `<p class="st-assigned"><span>${esc(ui.assigned_label)}:</span> ${v.assigned.map(n => `<span class="chip">${esc(n)}</span>`).join(' ')}</p>`;
+    if (v.cost.length || v.cook) {
+      html += `<div class="row st-source" role="group" aria-label="${esc(ui.source_group)}">` +
+        [['bag', ui.source_bag], ['cache', ui.source_cache]].map(([k, l]) => `<button data-act="source:${k}" aria-pressed="${source === k}">${esc(l)}</button>`).join('') + '</div>';
+    }
+    for (const c of v.cost) {
+      const why = c[source + '_reason'];
+      html += `<div class="st-cost"><strong>${esc(c.label)}</strong><span class="n">${c.contributed.toLocaleString('en-US')} / ${c.needed.toLocaleString('en-US')}</span>` +
+        `<span class="have">${esc(ui.bag_label)} ${c.bag.toLocaleString('en-US')} · ${esc(ui.cache_label)} ${c.cache.toLocaleString('en-US')}</span>` +
+        `<span class="acts">${btn(ui.contribute_1, `give:${c.item}:1`, c['can_1_' + source], why)}${btn(ui.contribute_all, `give:${c.item}:all`, c['can_all_' + source], why)}</span></div>`;
+    }
+    if (!v.cost.length && v.level >= 0) html += `<p class="hint">${esc(ui.complete)}</p>`;
+    if (v.cook) html += `<div class="row">${btn(v.cook.label, 'cook', source === 'bag' ? v.cook.can_bag : v.cook.can_cache, source === 'bag' ? v.cook.bag_reason : v.cook.cache_reason)}<span class="hint">${esc(C.data.jobs.jobs.hearthkeeper.task)}</span></div>`;
+    if (v.storage) {
+      html += `<h3>${esc(ST.data.stations.strings.panel_storage)}</h3>`;
+      for (const it of v.storage) {
+        html += `<div class="st-store"><strong>${esc(it.label)}</strong><span class="n">${esc(ui.bag_label)} ${it.carried.toLocaleString('en-US')} · ${esc(ui.shared_label)} ${it.stored.toLocaleString('en-US')}</span><span class="acts">` +
+          ['deposit', 'withdraw'].map(d => ['1', 'all'].map(q => btn(`${ui[d]} ${ui[q === 'all' ? 'all' : 'one']}`, `move:${d}:${it.id}:${q}`, it[d + '_available'], it[d + '_reason'])).join('')).join('') + '</span></div>';
+      }
+      html += `<div class="row">${btn(v.collect.label, 'collect', v.collect.available, v.collect.reason)}<span class="hint">${esc(ST.data.stations.strings.panel_collect_reason)}${ST.cacheTotal() ? ` (${ST.cacheTotal()} materials)` : ''}</span></div>`;
+    }
+    if (v.unlocks && v.unlocks.length) html += `<div class="st-unlocks">${v.unlocks.map(u => `<p>${esc(u)}</p>`).join('')}<p class="hint">Taming comes in step 7 of Kirisato ASCII.</p></div>`;
+    const note = stationNote || v.note;
+    const key = html + '|' + v.label + v.state_label + note;
+    if (key === stationShown) return;
+    const focused = document.activeElement && $('#station').contains(document.activeElement) ? document.activeElement.dataset.act : '';
+    stationShown = key;
+    $('#stTitle').textContent = v.label;
+    $('#stState').textContent = v.state_label;
+    $('#stNote').textContent = note;
+    $('#stNote').hidden = !note;
+    $('#stBody').innerHTML = html;
+    $('#stHint').textContent = v.close_hint;
+    if (focused) { const b = $('#stBody').querySelector(`[data-act="${CSS.escape(focused)}"]`); (b && !b.disabled ? b : $('#stClose')).focus({ preventScroll: true }); }
+  }
+  $('#stClose').addEventListener('click', closeStation);
+  $('#stBody').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled || !state.station) return;
+    const [act, a, c, d] = b.dataset.act.split(':'), { kind, id } = state.station;
+    const bag = G.state.bag, stock = source === 'bag' ? bag : G.state.shared;
+    let msg = '';
+    if (act === 'source') { source = a; stationNote = ''; }
+    else if (act === 'give') {
+      const res = ST.contribute(kind, id, a, c, stock);
+      if (!res.ok) msg = ST.reasonText(kind, res.reason, res.max_level || 0, res.level || 0);
+      else if (res.levelUp) {
+        const v = ST.panel(kind, id, bag, G.state.shared, C.list);
+        toast(`${v.label} · ${v.state_label}` + (kind === 'shrine' && v.unlocks.length ? `. ${v.unlocks.join(' ')}` : ''));
+        needsDraw = true;
+      }
+    } else if (act === 'cook') msg = ST.cook(stock, bag) || G.data.inventory.cook_success;
+    else if (act === 'move') { msg = ST.transfer(a, c, d, bag, G.state.shared) || ST.data.stations.strings[a === 'deposit' ? 'deposit_ok' : 'withdraw_ok']; }
+    else if (act === 'collect') msg = ST.collect(bag) || G.data.inventory.collect_success;
+    stationNote = msg;
+    state.dirty = true;
+    fillStation();
+  });
 
   // World zoom, as the game's HUD does it: − and + step 15%, from 70% to 175%,
   // and the mouse wheel over the world zooms too.
@@ -1234,7 +1464,7 @@
   setProfile(KA.save.PROFILES.includes(lastProfile) ? lastProfile : 'Yasu');
   showScreen('#title');
   $('#btnContinue').disabled = $('#btnNew').disabled = $('#btnLoad').disabled = true;
-  Promise.all([W.load(), C.load(), W.loadTitle(), G.load()]).then(([g, , title]) => {
+  Promise.all([W.load(), C.load(), W.loadTitle(), G.load(), ST.load()]).then(([g, , title]) => {
     loaded = true;
     titleCells = title;
     resize();
@@ -1244,7 +1474,7 @@
     ($('#btnContinue').disabled ? $('#btnNew') : $('#btnContinue')).focus();
     const s = g.source;
     $('#mapVersion').textContent = `${s.version} MapEA, maps from ${s.commit.slice(0, 7)}`;
-    $('#tVer').textContent = `Kirisato ASCII · step 5 of 7 · follows ${s.version}`;
+    $('#tVer').textContent = `Kirisato ASCII · step 6 of 8 · follows ${s.version}`;
   }).catch(err => {
     $('#tStatus').textContent = "The game couldn't load. Check your connection and reload the page.";
     console.error(err);

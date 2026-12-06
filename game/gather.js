@@ -113,7 +113,7 @@ KA.gather = (() => {
   function fill(n = 10) { for (const id of ids()) add(S.bag, id, n); }
 
   return {
-    load, start, restore, save, check, ids, label, nearest, begin, cancel, advance, progress, resting, fill, siteById,
+    load, start, restore, save, check, ids, label, add, nearest, begin, cancel, advance, progress, resting, fill, siteById,
     get data() { return D; }, state: S,
   };
 })();

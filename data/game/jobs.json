@@ -1,0 +1,106 @@
+{
+  "levels": [
+    0,
+    5,
+    12,
+    24,
+    40,
+    65
+  ],
+  "xp_per_task": 1,
+  "skill_bonus": {
+    "minimum_level": 3,
+    "amount": 1
+  },
+  "jobs": {
+    "hearthkeeper": {
+      "id": "hearthkeeper",
+      "label": "Hearthkeeper",
+      "seconds": 12,
+      "task": "Turn one herb into two rations",
+      "activity_label": "Cooking",
+      "icon": "cooking",
+      "effect": "cook",
+      "cost": {
+        "herbs": 1
+      },
+      "output": "rations",
+      "amount": 2,
+      "work_prop": "bowl",
+      "verb": "Prepare Rations",
+      "ui_icon": "refresh-bowl.webp"
+    },
+    "forager": {
+      "id": "forager",
+      "label": "Forager",
+      "seconds": 10,
+      "task": "Gather a mix of wood and herbs, or focus on one material",
+      "activity_label": "Foraging",
+      "icon": "foraging",
+      "effect": "gather",
+      "focus": [
+        "everything",
+        "wood",
+        "herbs"
+      ],
+      "amount": 1,
+      "work_prop": "bundle",
+      "verb": "Gather Supplies",
+      "ui_icon": "refresh-leaf.webp",
+      "option_labels": {
+        "everything": "Everything",
+        "wood": "Wood",
+        "herbs": "Herbs"
+      },
+      "mixed_focus": "everything",
+      "output_weights": {
+        "wood": 1,
+        "herbs": 1
+      },
+      "cycle_weight_limit": 1000
+    },
+    "miner": {
+      "id": "miner",
+      "label": "Miner",
+      "seconds": 12,
+      "task": "Gather stone; occasionally find a gem",
+      "activity_label": "Mining",
+      "icon": "mining",
+      "effect": "mine",
+      "output": "stone",
+      "amount": 1,
+      "rare_output": "gems",
+      "rare_amount": 1,
+      "gem_interval": 5,
+      "work_prop": "stone",
+      "verb": "Find Stone",
+      "ui_icon": "refresh-stone.webp"
+    },
+    "courier": {
+      "id": "courier",
+      "label": "Courier",
+      "seconds": 8,
+      "task": "Carry up to three cached materials into shrine storage",
+      "activity_label": "Delivering",
+      "icon": "delivering",
+      "effect": "deliver",
+      "capacity": 3,
+      "work_prop": "parcel",
+      "verb": "Carry Bundles",
+      "ui_icon": "refresh-bag.webp"
+    },
+    "pathfinder": {
+      "id": "pathfinder",
+      "label": "Pathfinder",
+      "seconds": 10,
+      "task": "Find the next wild cat's scent and mark its location",
+      "activity_label": "Scouting",
+      "icon": "pathfinder",
+      "effect": "scout",
+      "mood": "curious",
+      "work_prop": "scent",
+      "verb": "Scout Trails",
+      "ui_icon": "refresh-eye.webp"
+    }
+  }
+}

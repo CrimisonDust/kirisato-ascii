@@ -7,18 +7,23 @@
 // crowding (cat_social.gd), walking with the game's grid routes, wake-up
 // reactions (a sociable cat comes to say hello), and holding still while you
 // look at its card (attendance).
-// Not yet: work (the stations are broken in a new world, as on :8444, so cats
-// never start a job; step 6), following, bonding, taming wild cats (step 5–6).
+// Work (step 6): a cat with a job works at its job's station once that's
+// repaired (stations.js), as cat_sanctuary.gd _tick_work and cat_jobs.gd do:
+// the hearthkeeper cooks shared herbs into rations, the forager and miner fill
+// the trail cache, the courier carries it into shared storage, and the
+// pathfinder scouts (there are no wild cats to find until step 7).
+// Not yet: changing jobs (it needs trust hearts), following, bonding, taming
+// wild cats (step 7).
 window.KA = window.KA || {};
 
 KA.cats = (() => {
   const W = KA.world;
-  const D = {}; // the game's data: world, cats (config), rhythm, activities, social, traits, authored, nap_spots
+  const D = {}; // the game's data: world, cats (config), rhythm, activities, social, traits, authored, nap_spots, jobs
   let ready = null;
 
   function load() {
     if (!ready) ready = (async () => {
-      const names = ['world', 'cats', 'rhythm', 'activities', 'social', 'traits', 'authored', 'nap_spots'];
+      const names = ['world', 'cats', 'rhythm', 'activities', 'social', 'traits', 'authored', 'nap_spots', 'jobs'];
       const rows = await Promise.all(names.map(n => fetch(`data/game/${n}.json`, { cache: 'no-cache' }).then(r => {
         if (!r.ok) throw new Error(`data/game/${n}.json ${r.status}`);
         return r.json();
@@ -230,7 +235,7 @@ KA.cats = (() => {
   // ---------- cat_sanctuary.gd ----------
   // The live sanctuary. list keeps arrival order (the game's `order`).
   const S = {
-    list: [], byId: {}, elapsed: 0, worldSeconds: 0, cursor: 0, workRetry: {}, routes: {}, attended: '',
+    list: [], byId: {}, elapsed: 0, worldSeconds: 0, cursor: 0, workRetry: {}, routes: {}, attended: '', tasks: [],
     day() { return +D.world.first_day + Math.floor(this.worldSeconds / dayLength()); },
   };
 
@@ -248,6 +253,8 @@ KA.cats = (() => {
       x: home[0], y: home[1], home, target: home.slice(),
       energy: +D.cats.energy.maximum, mood: D.cats.moods.tamed, activity: 'ROAM', rest_requested: false,
       brain: brainState(), nap: napState(), last_update: S.elapsed, next_update: S.elapsed,
+      // cat_record.gd: experience in each job, tasks done, the current task's progress, the forager's focus.
+      xp: Object.fromEntries(Object.keys(D.jobs.jobs).map(j => [j, 0])), task_count: 0, task_progress: 0, focus: String(D.cats.default_focus),
     };
     cat.nap.awake = hours(+D.rhythm.initial_awake_hours) * (pickSeed(cat, 'initial-awake', 0) % 10001) / 10000;
     // The game's homes are from its older map; a cat whose home isn't open
@@ -288,7 +295,7 @@ KA.cats = (() => {
   }
 
   function start(world) {
-    S.list = []; S.byId = {}; S.elapsed = 0; S.worldSeconds = 0; S.cursor = 0; S.workRetry = {}; S.routes = {}; S.attended = '';
+    S.list = []; S.byId = {}; S.elapsed = 0; S.worldSeconds = 0; S.cursor = 0; S.workRetry = {}; S.routes = {}; S.attended = ''; S.tasks = [];
     spots.claims = {}; spots.slots = {}; social.cells.clear(); social.next = 0;
     setTamed(world, world.tamed || 0);
   }
@@ -327,10 +334,112 @@ KA.cats = (() => {
     tickAwake(cat, delta, player);
   }
 
-  // A new world's stations are broken (shrine/stations.gd job_station_ready), so
-  // no cat can work yet; the game retries every half an in-game hour.
-  const RETRY_HOURS = 0.5; // data/stations.json retry_in_game_hours
-  const workReady = () => ({ ok: false, reason: 'station_broken' });
+  // ---------- work (cat_sanctuary.gd _work_ready, _tick_work; cat_jobs.gd; cat_rules.gd) ----------
+  // A cat can work once its job's station is repaired, there's what the job
+  // uses in shared storage, and (for the courier) something in the trail cache.
+  // When it can't, it tries again after half an in-game hour.
+  const ST = () => KA.stations;
+  const shared = () => KA.gather.state.shared;
+  const trail = () => ST().state.cache;
+  const RETRY_HOURS = () => +ST().data.stations.retry_in_game_hours;
+  const afford = (stock, cost) => Object.entries(cost || {}).every(([k, n]) => (stock[k] || 0) >= n);
+  const cacheTotal = () => Object.values(trail()).reduce((a, b) => a + b, 0);
+  function workReady(cat) {
+    const job = D.jobs.jobs[cat.job];
+    if (!job) return { ok: false, reason: 'no_job' };
+    const ready = ST().jobStationReady(cat);
+    if (!ready.ok) return ready;
+    if (job.cost && !afford(shared(), job.cost)) return { ok: false, reason: 'no_input' };
+    if (job.effect === 'deliver' && !cacheTotal()) return { ok: false, reason: 'no_cache' };
+    return { ok: true, reason: '', point: ready.point, type: ready.type };
+  }
+  function factor(cat, channel) {
+    let out = 1;
+    for (const id of cat.traits) {
+      let v = (D.traits.traits[id].effects || {})[channel];
+      if (v && typeof v === 'object') v = v[cat.job];
+      out *= v === undefined ? 1 : +v;
+    }
+    return out;
+  }
+  function overrideValue(cat, channel, fallback) {
+    for (const id of cat.traits) { const e = D.traits.traits[id].effects || {}; if (channel in e) return +e[channel]; }
+    return fallback;
+  }
+  const workingAlone = cat => !nearby(cat).some(id => D.social.work_activities.includes(S.byId[id].activity));
+  function workSpeed(cat) {
+    const A = D.activities;
+    let v = +D.cats.work.base_speed * factor(cat, 'work_speed');
+    if (cat.aptitude === cat.job) v *= +D.cats.work.aptitude_factor;
+    if (cat.traits.includes('reclusive') && A.solo_jobs.includes(cat.job) && workingAlone(cat)) v *= +A.solo_work_speed;
+    if (cat.traits.includes('lazy') && cat.energy > +A.well_rested_threshold) v *= +A.well_rested_speed;
+    return v * +A.work_rate_multiplier * +((A.job_rate_multipliers || {})[cat.job] || 1);
+  }
+  const jobLevel = xp => D.jobs.levels.reduce((lv, need, i) => (xp >= need ? i : lv), 0);
+  const skillBonus = cat => (jobLevel(cat.xp[cat.job] || 0) >= +D.jobs.skill_bonus.minimum_level ? +D.jobs.skill_bonus.amount : 0);
+  // cat_defs.gd build_forage_cycle: a smooth weighted rotation of what a forager brings.
+  let cycle = null;
+  function forageCycle() {
+    if (cycle) return cycle;
+    const w = D.jobs.jobs[D.cats.foraging_job].output_weights, ids = Object.keys(w), total = ids.reduce((a, k) => a + +w[k], 0), credit = {};
+    ids.forEach(k => { credit[k] = 0; });
+    cycle = [];
+    for (let i = 0; i < total; i++) {
+      let best = '';
+      for (const k of ids) { credit[k] += +w[k]; if (!best || credit[k] > credit[best]) best = k; }
+      cycle.push(best); credit[best] -= total;
+    }
+    return cycle;
+  }
+  function forageItem(cat) {
+    const job = D.jobs.jobs[D.cats.foraging_job];
+    if (cat.focus !== job.mixed_focus) return cat.focus;
+    const c = forageCycle(), offset = parseInt(KA.sha256(cat.id).slice(0, 7), 16) % c.length;
+    return c[(Math.max(0, cat.task_count - 1) + offset) % c.length];
+  }
+  // cat_jobs.gd complete: one task done. (Mugi's "Generous Portions" needs four
+  // trust hearts; trust comes with taming, so it's not active yet.)
+  function completeJob(cat) {
+    const job = D.jobs.jobs[cat.job], stock = shared(), cache = trail(), add = KA.gather.add;
+    if (job.effect === 'gather' && !job.focus.includes(cat.focus)) return;
+    if (job.cost) { if (!afford(stock, job.cost)) return; for (const [k, n] of Object.entries(job.cost)) stock[k] -= n; }
+    cat.xp[cat.job] = (cat.xp[cat.job] || 0) + +D.jobs.xp_per_task;
+    cat.task_count += 1;
+    const bonus = skillBonus(cat);
+    if (job.effect === 'cook') add(stock, job.output, +job.amount);
+    else if (job.effect === 'gather') add(cache, forageItem(cat), +job.amount + bonus);
+    else if (job.effect === 'mine') {
+      add(cache, job.output, +job.amount + bonus);
+      if (cat.task_count % overrideValue(cat, 'gem_interval', +job.gem_interval) === 0) add(cache, job.rare_output, +job.rare_amount);
+    } else if (job.effect === 'deliver') {
+      let capacity = +job.capacity + bonus;
+      for (const k of Object.keys(cache)) { const n = Math.min(capacity, cache[k]); cache[k] -= n; add(stock, k, n); capacity -= n; }
+    }
+    S.tasks.push({ id: cat.id, job: cat.job, at: S.elapsed });
+    if (S.tasks.length > 20) S.tasks.shift();
+  }
+  function tickWork(cat, delta) {
+    const job = D.jobs.jobs[cat.job], ready = ST().jobStationReady(cat);
+    if (!ready.ok) {
+      cat.activity = 'WAITING_STATION';
+      S.workRetry[cat.id] = { until: S.elapsed + hours(RETRY_HOURS()), reason: ready.reason };
+      cat.brain.remaining = 0;
+      return;
+    }
+    cat.activity = job.effect === 'deliver' ? 'DELIVER' : 'WORK';
+    cat.mood = job.mood || D.cats.moods.working;
+    moveCat(cat, ready.point, delta, +D.cats.routine.speeds.working);
+    if (Math.hypot(cat.x - ready.point[0], cat.y - ready.point[1]) > +D.cats.work.arrival_distance) return;
+    if (job.cost && !afford(shared(), job.cost)) { cat.activity = 'WAITING_HERBS'; S.workRetry[cat.id] = { until: S.elapsed + hours(RETRY_HOURS()), reason: 'no_input' }; return; }
+    if (job.effect === 'deliver' && !cacheTotal()) { cat.activity = 'WAITING_CACHE'; S.workRetry[cat.id] = { until: S.elapsed + hours(RETRY_HOURS()), reason: 'no_cache' }; return; }
+    cat.task_progress += delta * workSpeed(cat) / +job.seconds;
+    while (cat.task_progress >= 1) {
+      if (job.effect === 'deliver' && !cacheTotal()) { cat.task_progress = Math.min(1, cat.task_progress); cat.activity = 'WAITING_CACHE'; break; }
+      if (job.cost && !afford(shared(), job.cost)) { cat.task_progress = Math.min(1, cat.task_progress); cat.activity = 'WAITING_HERBS'; break; }
+      cat.task_progress -= 1;
+      completeJob(cat);
+    }
+  }
 
   function tickAwake(cat, delta, player) {
     cat.brain.space = Math.max(0, cat.brain.space - delta);
@@ -361,13 +470,20 @@ KA.cats = (() => {
         if (reaction === 'reclusive') cat.target = quietPoint(cat);
         cat.brain.reaction = '';
       } else {
-        startActivity(cat, '');
+        // A cat that can work starts a work session first; later choices are weighted.
+        const forced = cat.job && !cat.brain.activity && workReady(cat).ok ? 'work' : '';
+        startActivity(cat, forced);
       }
     }
     const step = Math.min(delta, cat.brain.remaining);
     cat.brain.remaining = Math.max(0, cat.brain.remaining - step);
     const act = cat.brain.activity;
     drain(cat, step, act);
+    if (act === 'work' && cat.job) {
+      tickWork(cat, step);
+      if (['WAITING_HERBS', 'WAITING_CACHE', 'WAITING_STATION'].includes(cat.activity)) cat.brain.remaining = 0;
+      return;
+    }
     cat.activity = act.toUpperCase();
     cat.mood = cat.brain.space > 0 ? 'wary' : act === 'wander' ? 'curious' : ['play', 'hang'].includes(act) ? 'content' : 'calm';
     if (act === 'hang' && cat.brain.partner) {
@@ -383,9 +499,15 @@ KA.cats = (() => {
     const check = cat.job ? workReady(cat) : { ok: false, reason: 'no_job' };
     const canWork = !!cat.job && check.ok;
     if (forced === 'work' && !canWork) forced = '';
-    if (!canWork && cat.job) S.workRetry[cat.id] = { until: S.elapsed + hours(RETRY_HOURS), reason: check.reason };
+    if (!canWork && cat.job) S.workRetry[cat.id] = { until: S.elapsed + hours(RETRY_HOURS()), reason: check.reason };
     if (forced && forced !== 'work' && S.workRetry[cat.id]) S.workRetry[cat.id].deferred = true;
+    else if (canWork && (forced === 'work' || (!forced && S.workRetry[cat.id]))) {
+      const was = S.workRetry[cat.id] ? S.workRetry[cat.id].reason : '';
+      if (forced === 'work') delete S.workRetry[cat.id];
+      else if (was === 'station_broken') { forced = 'work'; delete S.workRetry[cat.id]; }
+    }
     choose(cat, partnerOf(cat), canWork, forced);
+    if (canWork && S.workRetry[cat.id] && (S.workRetry[cat.id].reason !== 'station_broken' || cat.brain.activity === 'work')) delete S.workRetry[cat.id];
     cat.target = roamPoint(cat);
   }
 
@@ -479,7 +601,7 @@ KA.cats = (() => {
     for (const c of S.list) { const k = Math.hypot(c.x - x, c.y - y); if (k <= d) { d = k; best = c; } }
     return best;
   }
-  const labelOf = a => (D.activities.labels[a] || D.rhythm.activity_labels[a] || D.cats.activity_labels[a] || a);
+  const labelOf = (a, cat) => (a === 'WORK' && cat && D.jobs.jobs[cat.job] ? D.jobs.jobs[cat.job].activity_label : D.activities.labels[a] || D.rhythm.activity_labels[a] || D.cats.activity_labels[a] || a);
   const markOf = a => D.activities.marks[a] || '';
   function energyLabel(cat) {
     const labels = D.cats.energy.labels;
@@ -491,7 +613,7 @@ KA.cats = (() => {
   function wakeAll() { for (const c of S.list) if (c.nap.state === 'sleep' || c.nap.state === 'travel') { release(c.id); wakeUp(c, true); c.next_update = S.elapsed; } }
 
   // ---------- saves ----------
-  const KEEP = ['id', 'number', 'slot', 'name', 'pronoun', 'breed', 'coat', 'coatId', 'eyes', 'category', 'painted', 'traits', 'aptitude', 'job', 'x', 'y', 'home', 'target', 'energy', 'mood', 'activity', 'rest_requested', 'brain', 'nap', 'last_update', 'next_update', 'facing'];
+  const KEEP = ['id', 'number', 'slot', 'name', 'pronoun', 'breed', 'coat', 'coatId', 'eyes', 'category', 'painted', 'traits', 'aptitude', 'job', 'x', 'y', 'home', 'target', 'energy', 'mood', 'activity', 'rest_requested', 'brain', 'nap', 'last_update', 'next_update', 'facing', 'xp', 'task_count', 'task_progress', 'focus'];
   function save() {
     return {
       elapsed: S.elapsed, worldSeconds: S.worldSeconds,
@@ -503,7 +625,8 @@ KA.cats = (() => {
   // so a broken save never brings in odd numbers.
   function validCat(c) {
     return c && typeof c.id === 'string' && Number.isFinite(c.x) && Number.isFinite(c.y) && Number.isFinite(c.energy) &&
-      Array.isArray(c.traits) && c.traits.length === 3 && c.nap && c.brain && Array.isArray(c.home) && Array.isArray(c.target);
+      Array.isArray(c.traits) && c.traits.length === 3 && c.nap && c.brain && Array.isArray(c.home) && Array.isArray(c.target) &&
+      c.xp && typeof c.xp === 'object' && Number.isInteger(c.task_count) && Number.isFinite(c.task_progress) && typeof c.focus === 'string';
   }
   function restore(world, data) {
     start({ ...world, tamed: 0 });
@@ -523,7 +646,7 @@ KA.cats = (() => {
 
   return {
     load, start, restore, save, advance, setTamed, rollCast, attend, nearest, napNow, wakeAll,
-    labelOf, markOf, energyLabel, hours, tiredLine,
+    labelOf, markOf, energyLabel, hours, tiredLine, workReady, jobLevel,
     get list() { return S.list; }, get state() { return S; }, get data() { return D; },
   };
 })();

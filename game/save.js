@@ -5,11 +5,16 @@
 // Version 3 (step 5) adds the items: your bag, the shared stock and which
 // pick-ups are resting. A version 2 world gets an empty bag (as a new world on
 // the test server starts) and no resting pick-ups.
+// Version 4 (step 6) adds the shrine: each station's level and what's been put
+// toward the next, Odori's shrine, and the trail cache; and each cat's work
+// (experience per job, tasks done, the task under way, the forager's focus).
+// A version 3 world gets every station and the shrine broken, an empty trail
+// cache, and cats that haven't worked yet.
 window.KA = window.KA || {};
 
 KA.save = (() => {
   const FORMAT = 'kirisato-ascii-save';
-  const VERSION = 3;
+  const VERSION = 4;
   const PROFILES = ['Yasu', 'Crim'];
   const INDEX = 'kirisato-ascii:worlds';
   const worldKey = id => `kirisato-ascii:world:${id}`;
@@ -35,7 +40,7 @@ KA.save = (() => {
   const newSeed = () => Math.random().toString(36).slice(2, 8);
 
   // ---------- one world ----------
-  function pack(state, world, cats, items) {
+  function pack(state, world, cats, items, shrine) {
     return {
       format: FORMAT,
       version: VERSION,
@@ -47,11 +52,12 @@ KA.save = (() => {
       player: { x: round(state.player.x), y: round(state.player.y) },
       cats,
       items,
+      shrine,
     };
   }
 
   // Checks a save strictly. Returns { ok, save } or { ok: false, why }.
-  // Older saves come back as version 3: a version 1 save as its player's world.
+  // Older saves come back as version 4: a version 1 save as its player's world.
   function check(data) {
     const bad = { ok: false, why: "That file isn't a Kirisato ASCII save." };
     if (!data || typeof data !== 'object' || data.format !== FORMAT) return bad;
@@ -61,13 +67,14 @@ KA.save = (() => {
     const p = data.player;
     if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return { ok: false, why: 'That save has no position.' };
     if (data.playSeconds != null && !(Number.isFinite(data.playSeconds) && data.playSeconds >= 0)) return { ok: false, why: 'That save has a broken play time.' };
-    if (data.version === 1) return { ok: true, save: upgrade2(upgrade(data)) };
+    if (data.version === 1) return { ok: true, save: upgrade3(upgrade2(upgrade(data))) };
     const w = data.world;
     if (!w || typeof w.id !== 'string' || typeof w.name !== 'string' || typeof w.seed !== 'string' || !w.seed) return { ok: false, why: 'That save has no world.' };
     if (!Number.isInteger(w.tamed) || w.tamed < 0 || w.tamed > 28) return { ok: false, why: 'That save has a broken cat count.' };
     if (data.cats != null && (typeof data.cats !== 'object' || !Array.isArray(data.cats.cats))) return { ok: false, why: "That save's cats can't be read." };
-    const save = data.version === 2 ? upgrade2(data) : data;
+    const save = data.version === 2 ? upgrade3(upgrade2(data)) : data.version === 3 ? upgrade3(data) : data;
     if (!checkItems(save.items)) return { ok: false, why: "That save's bag can't be read." };
+    if (!checkShrine(save.shrine)) return { ok: false, why: "That save's stations can't be read." };
     return { ok: true, save };
   }
 
@@ -89,6 +96,29 @@ KA.save = (() => {
     const none = () => ({ wood: 0, stone: 0, herbs: 0, rations: 0, gems: 0 });
     return { ...v2, version: VERSION, items: { bag: none(), shared: none(), rest: {} } };
   }
+  // Version 3 → 4: the stations and the shrine as a new world on the test server
+  // has them (all broken), an empty trail cache, and cats that haven't worked
+  // yet. Written out as they were at step 6, not read from today's data.
+  function upgrade3(v3) {
+    const broken = () => ({ level: 0, progress: {} });
+    const none = () => ({ wood: 0, stone: 0, herbs: 0, rations: 0, gems: 0 });
+    const shrine = {
+      stations: { shrine: { fireplace: broken(), wood_pile: broken(), mining_pile: broken(), supply_cache: broken(), map_stand: broken() } },
+      shrines: { odori: broken() },
+      cache: none(),
+    };
+    const work = { xp: { hearthkeeper: 0, forager: 0, miner: 0, courier: 0, pathfinder: 0 }, task_count: 0, task_progress: 0, focus: 'everything' };
+    const cats = v3.cats && Array.isArray(v3.cats.cats)
+      ? { ...v3.cats, cats: v3.cats.cats.map(c => (c && typeof c === 'object' ? { ...c, xp: { ...work.xp }, task_count: 0, task_progress: 0, focus: work.focus } : c)) }
+      : v3.cats;
+    return { ...v3, version: VERSION, cats, shrine };
+  }
+  // The stations and shrine must be whole and sound (stations.js check), like the bag.
+  function checkShrine(shrine) {
+    if (KA.stations && KA.stations.data.stations && KA.world.stations.length) return KA.stations.check(shrine);
+    return !!shrine && typeof shrine === 'object' && !!shrine.stations && !!shrine.shrines && !!shrine.cache;
+  }
+
   // The items must be whole and sound: every item the game has, counts that are
   // whole numbers of zero or more, and rests only on pick-ups that exist.
   function checkItems(items) {
@@ -97,8 +127,8 @@ KA.save = (() => {
     return !!items && stock(items.bag) && stock(items.shared) && !!items.rest && typeof items.rest === 'object';
   }
 
-  function store(state, world, cats, items) {
-    const save = pack(state, world, cats, items);
+  function store(state, world, cats, items, shrine) {
+    const save = pack(state, world, cats, items, shrine);
     if (!put(worldKey(world.id), JSON.stringify(save))) return false;
     const list = index().filter(w => w.id !== world.id);
     list.push(metaOf(world));
@@ -158,8 +188,8 @@ KA.save = (() => {
     }
   }
 
-  function download(state, world, cats, items) {
-    const save = pack(state, world, cats, items);
+  function download(state, world, cats, items, shrine) {
+    const save = pack(state, world, cats, items, shrine);
     const blob = new Blob([JSON.stringify(save, null, 1)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);

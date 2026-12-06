@@ -41,12 +41,17 @@ const RULE_FILES = ['scripts/world/clearing.gd', 'scripts/world/projection.gd', 
   'scripts/server/cats/cat_social.gd', 'scripts/server/cats/cat_record.gd', 'scripts/server/cats/cat_rules.gd',
   // Step 5: gathering and the bag, ported by hand to game/gather.js.
   'scripts/server/gathering.gd', 'scripts/server/item_registry.gd', 'scripts/server/player_inventory.gd', 'scripts/server/new_world.gd',
-  'scripts/player/traveler_animation.gd', 'web/inventory.js'];
+  'scripts/player/traveler_animation.gd', 'web/inventory.js',
+  // Step 6: stations, the shrine and cats at work, ported by hand to game/stations.js and game/cats.js.
+  'scripts/server/shrine/stations.gd', 'scripts/server/shrine/shrine.gd', 'scripts/server/cats/cat_jobs.gd',
+  'scripts/server/hearth_activity.gd', 'scripts/world/station_visual.gd', 'scripts/world/cat_station.gd', 'web/station.js'];
 // Step 4: the game's own data for the cats, copied as it is into data/game/.
 const DATA_FILES = ['data/world.json', 'data/cats/cats.json', 'data/cats/rhythm.json', 'data/cats/activities.json', 'data/cats/social.json',
   'data/cats/traits.json', 'data/cats/authored.json', 'data/regions/nap_spots.json',
   // Step 5: items, gathering, the bag and a new world's starting stock.
-  'data/items.json', 'data/gathering.json', 'data/inventory.json', 'data/new_world.json'];
+  'data/items.json', 'data/gathering.json', 'data/inventory.json', 'data/new_world.json',
+  // Step 6: the stations, Odori's shrine and the cats' jobs.
+  'data/stations.json', 'data/shrines/odori.json', 'data/cats/jobs.json'];
 const ruleHashes = Object.fromEntries(RULE_FILES.map(f => [f, execFileSync('git', ['-C', repo, 'rev-parse', `${commit}:${f}`]).toString().trim()]));
 
 // One character cell, in game screen pixels. A monospace cell is about twice as tall as wide.

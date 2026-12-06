@@ -18,8 +18,8 @@
 
 <canvas id="view" aria-label="The world, drawn in characters"></canvas>
 
-<div id="status"><b id="who">…</b> · <span id="where">Shrine Hollow</span><span class="step"> · Kirisato ASCII · step 5 of 7</span></div>
-<div id="keys">WASD or arrows: walk · Shift: jog · Wheel: zoom · E: look at a cat, or gather · I: bag · Click a cat: its card · Esc: menu</div>
+<div id="status"><b id="who">…</b> · <span id="where">Shrine Hollow</span><span class="step"> · Kirisato ASCII · step 6 of 8</span></div>
+<div id="keys">WASD or arrows: walk · Shift: jog · Wheel: zoom · E: a station, a cat or a pick-up · I: bag · Click a cat: its card · Esc: menu</div>
 <div id="hint" aria-live="polite" hidden></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
@@ -28,7 +28,7 @@
 <div id="joy" hidden><div id="knob"></div></div>
 <div id="joyhint" class="touchonly">Thumb stick: drag anywhere down here</div>
 <button id="btnJog" class="touchonly" aria-pressed="false">Jog</button>
-<button id="btnE" class="touchonly" aria-label="Gather, or look at the nearest cat">E</button>
+<button id="btnE" class="touchonly" aria-label="Use what's in reach: a station, a cat or a pick-up">E</button>
 <div id="zoomBar" role="group" aria-label="World zoom" title="The mouse wheel over the world also zooms">
   <button id="zoomOut" aria-label="Zoom world out">−</button><span id="zoomReadout" aria-label="Current world zoom">100%</span><button id="zoomIn" aria-label="Zoom world in">+</button>
 </div>
@@ -53,7 +53,18 @@
   </div>
   <div id="bagItems"></div>
   <p id="bagNote"></p>
-  <div class="row"><button id="bagCache" disabled>Supply cache</button><span class="hint">Comes with the stations, in step 6.</span></div>
+  <div class="row"><button id="bagCache" disabled>Supply cache</button><span class="hint" id="bagCacheNote"></span></div>
+</aside>
+
+<!-- A station's or the shrine's panel: what the game's station panel shows (web/station.js) -->
+<aside id="station" hidden aria-labelledby="stTitle">
+  <div class="cc-head">
+    <div><h2 id="stTitle">…</h2><p id="stState"></p></div>
+    <button id="stClose" aria-label="Close">✕</button>
+  </div>
+  <p id="stNote" role="status" hidden></p>
+  <div id="stBody"></div>
+  <p class="hint" id="stHint"></p>
 </aside>
 
 <aside id="menu" hidden aria-label="Menu">
@@ -84,11 +95,13 @@
     <label class="toggle"><input type="checkbox" id="devLabels"> Show what each cat is doing</label>
     <div class="row"><button id="devNap">Everyone naps now</button><button id="devWake">Wake everyone</button></div>
     <div class="row"><button id="devFill">Add 10 of each</button></div>
+    <div class="row"><button id="devRepair">Repair everything</button><button id="devBreak">Break everything</button></div>
+    <p class="hint">Sets every station and Odori's shrine to level 1 (as far as the game goes now), or back to broken.</p>
     <p class="hint">Puts 10 of every item in your bag. Not in the game.</p>
   </div>
 
   <h3>About</h3>
-  <p>A one-player copy of the game on the :8444 test server, drawn in characters. This is step 5 of 7: gathering and the bag. Tamed cats wander, nap at the nap spots and notice you; click or tap one, or press E near one, for its card. Press E by a pick-up to gather it into your bag (I, or the Bag button); it rests for a while after. Taming, the stations and the shrine come in later steps.</p>
+  <p>A one-player copy of the game on the :8444 test server, drawn in characters. This is step 6 of 8: stations and the shrine. Gather wood, stone and herbs (E by a pick-up), repair the five stations in Shrine Hollow, then raise Odori's shrine. Tamed cats work at their repaired stations: cooking, foraging, mining and carrying. Click or tap a cat, or press E near one, for its card; I or the Bag button shows your bag. Taming wild cats, the journal and the Action Log come in step 7.</p>
   <p>Follows the :8444 test server: <span id="mapVersion">loading…</span>. Rules copied from <span id="previewVersion"></span>. The cast is rolled with Crim's Cat Maker mock.</p>
   <div class="row"><a href="plan/">Read the plan</a></div>
 </aside>
@@ -107,7 +120,7 @@
     </nav>
     <div class="t-status" id="tStatus" role="status">Loading…</div>
     <div class="t-meta">
-      <span class="t-ver" id="tVer">Kirisato ASCII · step 5 of 7</span>
+      <span class="t-ver" id="tVer">Kirisato ASCII · step 6 of 8</span>
       <button class="t-player" id="tPlayer">Player: … · Change</button>
     </div>
   </div>
@@ -169,6 +182,7 @@
 <script src="game/catart.js"></script>
 <script src="game/travelers.js"></script>
 <script src="game/gather.js"></script>
+<script src="game/stations.js"></script>
 <script src="game/save.js"></script>
 <script src="game/main.js"></script>
 </body>

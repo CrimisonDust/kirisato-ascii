@@ -1,0 +1,285 @@
+{
+  "retry_in_game_hours": 0.5,
+  "human_hearth_ms": 3000,
+  "order": [
+    "fireplace",
+    "wood_pile",
+    "mining_pile",
+    "supply_cache",
+    "map_stand"
+  ],
+  "strings": {
+    "broken": "Broken",
+    "level": "Level %d",
+    "at_cap": "Raise the shrine first.",
+    "max_level": "This shrine only supports level %d for now.",
+    "broken_reason": "Repair this station to let its cat work.",
+    "missing": "This station is not part of the restored shrine.",
+    "no_items": "You have none to contribute.",
+    "unknown": "That station is unavailable.",
+    "panel_contribute_1": "Contribute 1",
+    "panel_contribute_all": "Contribute all",
+    "panel_source_bag": "Bag",
+    "panel_source_cache": "Supply cache",
+    "panel_level": "Level %d",
+    "panel_cook": "Cook",
+    "panel_collect": "Collect",
+    "panel_close": "E or Esc closes",
+    "panel_no_items": "None in this source.",
+    "panel_complete": "Nothing left to contribute.",
+    "panel_hint": "E · %s",
+    "panel_broken": "Broken",
+    "panel_storage": "Supply cache storage",
+    "panel_collect_reason": "Collect the trail cache into your bag.",
+    "panel_no_herbs": "No herbs in this source.",
+    "panel_empty_cache": "The trail cache is empty.",
+    "open_first": "Open this station first.",
+    "out_of_range": "Walk closer to the station.",
+    "unknown_action": "That station action is unavailable.",
+    "unknown_contribution": "That contribution is unavailable.",
+    "cook_only": "Cook at the fireplace.",
+    "cook_source": "That cook source is unavailable.",
+    "transfer_only": "That transfer is unavailable.",
+    "collect_only": "That collection is unavailable.",
+    "deposit_ok": "Moved to shared storage.",
+    "withdraw_ok": "Moved to your bag.",
+    "close_station": "Close the station first.",
+    "panel_unknown_item": "That item is not needed here.",
+    "bag_label": "Bag",
+    "cache_label": "Cache",
+    "shared_label": "Shared",
+    "deposit": "Deposit",
+    "withdraw": "Withdraw",
+    "one": "1",
+    "all": "All",
+    "source_group": "Item source",
+    "assigned_label": "Assigned cats",
+    "close_button": "Close",
+    "history_lit": "Restoration history: the shrine is lit.",
+    "history_unlit": "Restoration history: the shrine waits for repair."
+  },
+  "stations": {
+    "fireplace": {
+      "id": "fireplace",
+      "job": "hearthkeeper",
+      "label": "Fireplace",
+      "required": true,
+      "enabled": true,
+      "interaction_radius": 90,
+      "costs": {
+        "1": {
+          "wood": 8,
+          "stone": 6,
+          "herbs": 3
+        },
+        "2": {
+          "wood": 16,
+          "stone": 12,
+          "herbs": 6
+        },
+        "3": {
+          "wood": 32,
+          "stone": 24,
+          "herbs": 12
+        },
+        "4": {
+          "wood": 64,
+          "stone": 48,
+          "herbs": 24
+        },
+        "5": {
+          "wood": 128,
+          "stone": 96,
+          "herbs": 48
+        }
+      },
+      "art": {
+        "broken": "station.fireplace.broken",
+        "1": "station.fireplace.level1",
+        "2": "station.fireplace.level2",
+        "3": "station.fireplace.level3",
+        "4": "station.fireplace.level4",
+        "5": "station.fireplace.level5"
+      }
+    },
+    "wood_pile": {
+      "id": "wood_pile",
+      "job": "forager",
+      "label": "Wood pile",
+      "required": true,
+      "enabled": true,
+      "interaction_radius": 90,
+      "costs": {
+        "1": {
+          "wood": 12
+        },
+        "2": {
+          "wood": 24
+        },
+        "3": {
+          "wood": 48
+        },
+        "4": {
+          "wood": 96
+        },
+        "5": {
+          "wood": 192
+        }
+      },
+      "art": {
+        "broken": "station.wood_pile.broken",
+        "1": "station.wood_pile.level1",
+        "2": "station.wood_pile.level2",
+        "3": "station.wood_pile.level3",
+        "4": "station.wood_pile.level4",
+        "5": "station.wood_pile.level5"
+      }
+    },
+    "mining_pile": {
+      "id": "mining_pile",
+      "job": "miner",
+      "label": "Mining pile",
+      "required": true,
+      "enabled": true,
+      "interaction_radius": 90,
+      "costs": {
+        "1": {
+          "wood": 6,
+          "stone": 10
+        },
+        "2": {
+          "wood": 12,
+          "stone": 20
+        },
+        "3": {
+          "wood": 24,
+          "stone": 40
+        },
+        "4": {
+          "wood": 48,
+          "stone": 80
+        },
+        "5": {
+          "wood": 96,
+          "stone": 160
+        }
+      },
+      "art": {
+        "broken": "station.mining_pile.broken",
+        "1": "station.mining_pile.level1",
+        "2": "station.mining_pile.level2",
+        "3": "station.mining_pile.level3",
+        "4": "station.mining_pile.level4",
+        "5": "station.mining_pile.level5"
+      }
+    },
+    "supply_cache": {
+      "id": "supply_cache",
+      "job": "courier",
+      "label": "Supply cache",
+      "required": true,
+      "enabled": true,
+      "interaction_radius": 90,
+      "costs": {
+        "1": {
+          "wood": 10,
+          "stone": 4
+        },
+        "2": {
+          "wood": 20,
+          "stone": 8
+        },
+        "3": {
+          "wood": 40,
+          "stone": 16
+        },
+        "4": {
+          "wood": 80,
+          "stone": 32
+        },
+        "5": {
+          "wood": 160,
+          "stone": 64
+        }
+      },
+      "art": {
+        "broken": "station.supply_cache.broken",
+        "1": "station.supply_cache.level1",
+        "2": "station.supply_cache.level2",
+        "3": "station.supply_cache.level3",
+        "4": "station.supply_cache.level4",
+        "5": "station.supply_cache.level5"
+      }
+    },
+    "map_stand": {
+      "id": "map_stand",
+      "job": "pathfinder",
+      "label": "Map stand",
+      "required": true,
+      "enabled": true,
+      "interaction_radius": 90,
+      "costs": {
+        "1": {
+          "wood": 8,
+          "stone": 4
+        },
+        "2": {
+          "wood": 16,
+          "stone": 8
+        },
+        "3": {
+          "wood": 32,
+          "stone": 16
+        },
+        "4": {
+          "wood": 64,
+          "stone": 32
+        },
+        "5": {
+          "wood": 128,
+          "stone": 64
+        }
+      },
+      "art": {
+        "broken": "station.map_stand.broken",
+        "1": "station.map_stand.level1",
+        "2": "station.map_stand.level2",
+        "3": "station.map_stand.level3",
+        "4": "station.map_stand.level4",
+        "5": "station.map_stand.level5"
+      }
+    },
+    "fishing_pier": {
+      "id": "fishing_pier",
+      "job": "forager",
+      "label": "Fishing pier",
+      "required": false,
+      "enabled": false,
+      "interaction_radius": 90,
+      "costs": {},
+      "art": {}
+    }
+  },
+  "ui": {
+    "contribute_1": "Contribute 1",
+    "contribute_all": "Contribute all",
+    "source_bag": "Bag",
+    "source_cache": "Supply cache",
+    "level_label": "Level %d",
+    "cook": "Cook",
+    "collect": "Collect",
+    "close_hint": "E or Esc closes",
+    "no_items": "None in this source.",
+    "complete": "Nothing left to contribute.",
+    "bag_label": "Bag",
+    "cache_label": "Cache",
+    "shared_label": "Shared",
+    "deposit": "Deposit",
+    "withdraw": "Withdraw",
+    "one": "1",
+    "all": "All",
+    "source_group": "Item source",
+    "assigned_label": "Assigned cats",
+    "close_button": "Close"
+  }
+}

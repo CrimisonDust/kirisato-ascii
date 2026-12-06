@@ -23,7 +23,14 @@
    "scripts/server/player_inventory.gd": "3bcfeef5566da305f8b60e8c09f68fe4afd6a89c539506dff36c7cd1756633d9",
    "scripts/server/new_world.gd": "173e32f75931f4174d7c59706198614b26a7edf0817255b504dbe425e6ab14c8",
    "scripts/player/traveler_animation.gd": "9a9da3034c29f9d64c0796f459da6154fd65232f5bd6448a49b39c57c84966cc",
-   "web/inventory.js": "fba2d701d7ad3b698fe60adb75bd60309fe5ae76b83d6cb4d224d0271ab410bf"
+   "web/inventory.js": "fba2d701d7ad3b698fe60adb75bd60309fe5ae76b83d6cb4d224d0271ab410bf",
+   "scripts/server/shrine/stations.gd": "3b4c716cd5b6b7d6458fcf524541eb9a53b8948db68543ae1f34f44e04028f91",
+   "scripts/server/shrine/shrine.gd": "597f867b54c675576f6c5bec85174cfd269dcb32dd8f2f87834ce9bdf9252f3e",
+   "scripts/server/cats/cat_jobs.gd": "498341c6f6d6deb311318c90a6002d91f0b87bc8806be962cd7e937afaf56687",
+   "scripts/server/hearth_activity.gd": "b146107311be6c491badec69927a38b0c0cd4747816fc61ad23918911d206b6c",
+   "scripts/world/station_visual.gd": "05155ac29addf77964e73f665c6070354e13b8b831bbbbb7fdad071993c42bb5",
+   "scripts/world/cat_station.gd": "df7062f5e1ac1556bfe959aa98cfc40d2e59e3af5eb4c48e64b3decd5d853ad8",
+   "web/station.js": "c67fa07a08194161bd0df53f0bcf77e745036cdeb854d2b2b5fb2ba0ba5870bd"
   },
   "artRulesFrom": [
    "scripts/world/nature.gd",
@@ -203,6 +210,9 @@
   "items.json": "data/items.json",
   "gathering.json": "data/gathering.json",
   "inventory.json": "data/inventory.json",
-  "new_world.json": "data/new_world.json"
+  "new_world.json": "data/new_world.json",
+  "stations.json": "data/stations.json",
+  "odori.json": "data/shrines/odori.json",
+  "jobs.json": "data/cats/jobs.json"
  }
 }

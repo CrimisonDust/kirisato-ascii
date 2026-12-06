@@ -11,6 +11,7 @@ KA.world = (() => {
   const regions = [];
   const props = [];
   const sites = []; // clearing.gd sites: the pick-ups, on the world plane
+  const stations = []; // clearing.gd stations: where each shrine station stands
   let ready = null;
 
   async function getJson(url) {
@@ -61,6 +62,7 @@ KA.world = (() => {
       const radius = +((prop.collision || {}).radius ?? prop.radius ?? 0);
       props.push({ id: String(prop.id), point: pt(prop.point[0], prop.point[1]), radius, mapId: id });
     }
+    for (const st of data.stations || []) stations.push({ type: String(st.type), region: String(st.region || 'shrine'), point: pt(+st.point[0], +st.point[1]), mapId: id });
     for (const [key, v] of Object.entries(data.spawns || {})) row.spawns[key] = pt(v[0], v[1]);
     for (const exit of data.exits || []) {
       row.exits.push({ id: String(exit.id), polygon: poly(exit.polygon), targetMap: String(exit.target_map), targetSpawn: String(exit.target_spawn), gate: String(exit.gate || '') });
@@ -451,6 +453,6 @@ KA.world = (() => {
   return {
     load, mapAt, canStand, move, spawn, exitAt, regionName, areaAt, cellOf, drawCell, paintCell, makeMasks, motionOf, inFront,
     resolve, navSafe, route, nearestOpen, loadTitle,
-    get glyphs() { return glyphs; }, get maps() { return maps; }, sites,
+    get glyphs() { return glyphs; }, get maps() { return maps; }, sites, stations, props,
   };
 })();

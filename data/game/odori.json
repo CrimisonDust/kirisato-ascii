@@ -1,0 +1,97 @@
+{
+  "shrines": {
+    "odori": {
+      "id": "odori",
+      "kami": "Odori",
+      "region": "shrine",
+      "label": "Odori's shrine",
+      "max_level_enabled": 1,
+      "levels": {
+        "1": {
+          "cost": {
+            "wood": 15,
+            "stone": 15,
+            "herbs": 5
+          },
+          "unlocks": {
+            "wild_cats": true,
+            "regions": []
+          }
+        },
+        "2": {
+          "cost": {
+            "wood": 30,
+            "stone": 30,
+            "herbs": 10
+          },
+          "unlocks": {}
+        },
+        "3": {
+          "cost": {
+            "wood": 60,
+            "stone": 60,
+            "herbs": 20
+          },
+          "unlocks": {
+            "garden": true
+          }
+        },
+        "4": {
+          "cost": {
+            "wood": 120,
+            "stone": 120,
+            "herbs": 40
+          },
+          "unlocks": {}
+        },
+        "5": {
+          "cost": {
+            "wood": 240,
+            "stone": 240,
+            "herbs": 80
+          },
+          "unlocks": {}
+        }
+      },
+      "art": {
+        "broken": "shrine.odori.broken",
+        "1": "shrine.odori.level1"
+      },
+      "strings": {
+        "broken": "Broken",
+        "level": "Level %d",
+        "raise_first": "Raise every station to level %d first.",
+        "max_level": "This shrine only supports level %d for now.",
+        "no_items": "You have none to contribute.",
+        "panel_level": "Level %d",
+        "panel_hint": "E · Odori's shrine",
+        "panel_raise": "Raise every station to level %d first.",
+        "panel_max": "This shrine only supports level %d for now.",
+        "panel_no_items": "None in this source.",
+        "panel_complete": "Nothing left to contribute.",
+        "unlock_wild_cats": "New wild cats can be tamed.",
+        "unlock_garden": "The rest garden can be restored.",
+        "panel_unknown_item": "That item is not needed here.",
+        "close_button": "Close"
+      },
+      "prop_id": "shrine",
+      "ui": {
+        "level_label": "Level %d",
+        "close_hint": "E or Esc closes",
+        "no_items": "None in this source.",
+        "complete": "Nothing left to contribute.",
+        "bag_label": "Bag",
+        "cache_label": "Cache",
+        "shared_label": "Shared",
+        "deposit": "Deposit",
+        "withdraw": "Withdraw",
+        "one": "1",
+        "all": "All",
+        "source_group": "Item source",
+        "assigned_label": "Assigned cats",
+        "close_button": "Close"
+      },
+      "interaction_radius": 90
+    }
+  }
+}

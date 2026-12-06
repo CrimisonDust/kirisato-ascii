@@ -2,6 +2,19 @@
 
 Newest first.
 
+## Step 6: stations and the shrine (2026-12-06)
+
+- **The five stations and Odori's shrine, from the :8444 test server.** The fireplace, wood pile, mining pile, supply cache and map stand stand at their spots in Shrine Hollow. Until their pictures arrive, the test server draws each as a small hut, grey with a ring round it while broken; here it's the same hut in characters, with a label like "Fireplace · Broken" or "Level 1". The trail cache, where working cats leave what they find, is there too.
+- **E opens a station or the shrine** when it's in reach and nearer than every cat and pick-up, as in the game. The hint line says "E · Fireplace". Walking away closes the panel.
+- **Repairing.** A station's panel shows what the next level costs and what's been put in. Contribute 1 or Contribute all, from your bag or from shared storage. A station can go one level above the shrine at most, and the test server only allows level 1 for now. The shrine needs every station at its next level; its panel shows which are ready. Shrine level 1 unlocks wild cats (taming comes in step 7).
+- **The fireplace cooks:** one herb into two rations, with a small fire while it burns. **The supply cache** moves items between your bag and shared storage, 1 or all at a time, and collects the trail cache into your bag. Like the game, storage works even while the cache is broken.
+- **Cats at work.** Once its station is repaired, a tamed cat goes there and works its talent job, at the game's speeds: the hearthkeeper cooks shared herbs into rations, foragers and miners fill the trail cache (a gem every 5th mining task), couriers carry it into shared storage, and pathfinders scout (there are no wild cats to find yet). A cat's card shows where it works and how many tasks it has done. Cats keep their talent job, because changing jobs needs trust hearts.
+- **Saves keep** each station's and the shrine's level and progress, the trail cache, and each cat's work. A world from step 5 opens with everything broken and an empty trail cache, as a New Game starts on the test server. A save with broken station data is turned away, not patched up.
+- **Developer view:** "Repair everything" and "Break everything".
+- With a panel open on the right, messages show in the space left of it.
+- The sync now copies the game's station, shrine and job data, and flags "rules behind" if the station, shrine or job code changes.
+- **The plan changed:** step 7 is now taming, the journal and the Action Log, and step 8 the sync and nightly. Mugi's tutorial is left out, because the test server has it switched off.
+
 ## Step 5: gathering and the bag (2026-12-06)
 
 - **Gathering, from the :8444 test server.** Walk up to a branch, a rock or a herb patch and press E (or tap E): it takes 1¼ seconds, and the items go into your bag. Moving, or walking out of reach, stops it. After that the pick-up rests for 45 seconds. A cat in reach still comes first, as in the game.
