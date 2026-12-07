@@ -157,6 +157,8 @@ export async function smoke() {
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'kirisato-smoke-'));
+  // Edge's saved note that Windows has a password. Without it, each new profile counts as one wrong password.
+  try { fs.copyFileSync(path.join(os.homedir(), 'kirisato-play/guard/edge-seed.json'), path.join(profile, 'Local State')); } catch {}
   const child = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--window-size=1280,800', 'about:blank'], { stdio: 'ignore' });
   let ws;
   try {
